@@ -10,7 +10,7 @@ export default function PoliticaCookies() {
   }, []);
 
   return (
-    <LegalLayout title="Política de Cookies" lastUpdated="15/05/2026">
+    <LegalLayout title="Política de Cookies" lastUpdated="30/11/2026">
       <p>
         Esta política explica o que são cookies, quais utilizamos no <strong>Calcula Ai</strong> e como você pode
         gerenciar suas preferências a qualquer momento.
@@ -49,8 +49,10 @@ export default function PoliticaCookies() {
 
       <h3>3. Marketing (opcionais)</h3>
       <p>
-        Categoria reservada para futuras campanhas. Atualmente <strong>não carregamos</strong> pixels de
-        remarketing nem cookies de terceiros publicitários.
+        Com sua autorização, enviamos à Meta o início do teste gratuito e um identificador aleatório do evento
+        para medir nossos anúncios. O navegador também transmite dados técnicos da conexão, como IP e
+        navegador, e pode enviar cookies da Meta conforme suas configurações. Não incluímos seu nome,
+        e-mail, telefone ou conteúdo de receitas no evento.
       </p>
 
       <h2>Transferência internacional</h2>

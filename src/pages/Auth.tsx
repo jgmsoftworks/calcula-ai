@@ -33,7 +33,7 @@ import { acquisitionDestination, consumeAcquisition, rememberAcquisition } from 
 import { trackFunnel } from '@/lib/funnel-analytics';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/integrations/supabase/client';
-import { CONSENT_VERSION } from '@/lib/consent';
+import { LEGAL_CONSENT_VERSION } from '@/lib/consent';
 import { AuthAnimation } from '@/components/AuthAnimation';
 import authLogo from '@/assets/logo-calculaai-auth.webp';
 import './Auth.css';
@@ -238,8 +238,8 @@ const Auth = () => {
         const ua = typeof navigator !== 'undefined' ? navigator.userAgent : null;
         try {
           await supabase.from('user_consents').insert([
-            { user_id: newUserId, consent_type: 'terms_of_use', accepted: true, version: CONSENT_VERSION, user_agent: ua },
-            { user_id: newUserId, consent_type: 'privacy_policy', accepted: true, version: CONSENT_VERSION, user_agent: ua },
+            { user_id: newUserId, consent_type: 'terms_of_use', accepted: true, version: LEGAL_CONSENT_VERSION, user_agent: ua },
+            { user_id: newUserId, consent_type: 'privacy_policy', accepted: true, version: LEGAL_CONSENT_VERSION, user_agent: ua },
           ]);
         } catch (consentErr) {
           console.warn('[auth] Falha ao registrar consentimentos legais', consentErr);

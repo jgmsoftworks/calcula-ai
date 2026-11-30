@@ -1,4 +1,5 @@
 import type { BusinessCountry, AppLanguage } from '@/lib/business-region';
+import { canTrackTrial, trackNewTrial } from '@/lib/meta-trial';
 import { authReturnUrl } from '@/lib/acquisition';
 import { startGoogleSignIn } from '@/lib/google-auth';
 import { useState, useEffect } from 'react';
@@ -102,12 +103,14 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const signUp = async (email: string, password: string, fullName?: string, businessName?: string, phone?: string, country?: BusinessCountry, language?: AppLanguage) => {
     const redirectUrl = authReturnUrl();
 
+    const proof = canTrackTrial() ? crypto.randomUUID() : null;
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
         emailRedirectTo: redirectUrl,
         data: {
+          ...(proof ? { meta_trial_proof: proof } : {}),
           full_name: fullName,
           business_name: businessName,
           phone: phone,
@@ -116,6 +119,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         }
       }
     });
+    if (proof && !error && data.user && data.user.identities?.length) {
+      void trackNewTrial(data.user.id, proof);
+    }
     return { data, error };
   };
 

@@ -7,7 +7,8 @@
  * - Integrado com Google Consent Mode v2
  */
 
-export const CONSENT_VERSION = '1.0.0';
+export const LEGAL_CONSENT_VERSION = '1.0.0';
+export const CONSENT_VERSION = '2.0.0';
 export const CONSENT_STORAGE_KEY = 'calculaai_cookie_consent_v1';
 export const ANON_ID_KEY = 'calculaai_anon_id';
 

@@ -10,6 +10,13 @@ GA4, somente com consentimento de métricas: landing_view, trial_cta_click, sign
 
 first_recipe_created exige receita de sequência 1 salva integralmente; deduplicação local por conta. Não é contagem financeira nem garante unicidade entre dispositivos, limpeza de armazenamento ou exclusão de receitas. plans_view conta aberturas da tela. O painel de jornadas da landing continua separado; estes eventos novos não foram adicionados a ele. Não há medição de cadastro Google concluído nesta alteração; o clique inicial não deve ser confundido com conta criada. Purchase do navegador não substitui o registro de pagamentos do servidor.
 
+O Pixel 2283285768777067 mede `StartTrial` com a permissão de marketing do aplicativo.
+O banco cria um evento apenas para um novo perfil com teste efetivamente provisionado.
+O cadastro por e-mail pode enviá-lo antes de confirmar o endereço com a prova aleatória
+daquela tentativa. O Google usa a sessão retornada. Uma reserva atômica impede o envio
+simultâneo em duas abas; após falha, a próxima tentativa usa o mesmo ID por até 24 horas.
+Sem consentimento ou com bloqueio de anúncios, o teste continua disponível normalmente.
+
 ## Próximo teste de anúncios (preparado, não ativado)
 
 Mesma landing, mesma oferta, três mensagens. Links usam utm_source=meta, utm_medium=paid_social e utm_campaign=teste_7dias. Variar utm_content entre custo_receita, preco_venda e demonstracao. Comparar custo por cadastro, proporção que salva a primeira receita e assinaturas pagas; três leads isolados não identificam qual etapa falhou.

@@ -46,6 +46,7 @@ await db.exec(`alter table profiles enable row level security; create policy own
 await db.exec(migration);
 await db.exec(await readFile(new URL('../supabase/migrations/20261022232245_rename_lite_to_iniciante.sql', import.meta.url), 'utf8'));
 await db.exec(await readFile(new URL('../supabase/migrations/20261022235500_plan_limit_prompts_and_pdf_quota.sql', import.meta.url), 'utf8'));
+await db.exec(await readFile(new URL('../supabase/migrations/20261130233000_meta_trial_events.sql', import.meta.url), 'utf8'));
 let passed = 0;
 const q = async sql => (await db.query(sql)).rows;
 const admin = () => db.exec("reset role; select set_config('request.jwt.claim.sub','',false), set_config('request.jwt.claim.role','',false);");
@@ -62,6 +63,39 @@ try {
     const [p] = await q(`select plan, is_admin, extract(epoch from trial_ends_at-trial_started_at) as duration from profiles where user_id='${ids.trial}'`);
     assert.equal(p.plan,'lite'); assert.equal(p.is_admin,false); assert.equal(Number(p.duration),604800);
     await asUser(ids.trial); assert.equal((await access()).can_access,true);
+  });
+  await test('Meta trial is claimed once for Google, survives a failed delivery, and ignores returning accounts', async () => {
+    const claim = async (id, receipt = 'null') =>
+      (await q(`select public.meta_trial_delivery('${id}', null, ${receipt}) as event`))[0].event;
+    await asUser(ids.legacy);
+    assert.equal(await claim(ids.legacy), null);
+    assert.equal(await claim(ids.trial), null);
+    await asUser(ids.trial);
+    const first = await claim(ids.trial);
+    assert.ok(first && first !== ids.trial);
+    assert.equal(await claim(ids.trial), null);
+    await admin();
+    await db.exec(`update public.meta_trial_events set lease_until = now() - interval '1 second' where user_id='${ids.trial}'`);
+    await asUser(ids.trial);
+    assert.equal(await claim(ids.trial), first);
+    assert.equal(await claim(ids.trial, `'${first}'`), first);
+    assert.equal(await claim(ids.trial), null);
+  });
+  await test('email before confirmation requires the matching signup proof and cannot expose other trials', async () => {
+    const id = '00000000-0000-4000-8000-000000000005';
+    const proof = '12345678-1234-4123-8123-123456789012';
+    await admin();
+    await db.exec(`insert into auth.users(id,raw_user_meta_data) values('${id}','{"meta_trial_proof":"${proof}"}'); set role anon`);
+    const call = async (user, key, ack = 'null') => (await q(`select public.meta_trial_delivery('${user}','${key}',${ack}) as event`))[0].event;
+    assert.equal(await call(ids.other, proof), null);
+    assert.equal(await call(id, ids.legacy), null);
+    const event = await call(id, proof);
+    assert.ok(event && event !== id && event !== proof);
+    assert.equal(await call(id, proof, `'${event}'`), event);
+    await denied('select * from public.meta_trial_events');
+    await asUser(id);
+    assert.equal((await q(`select public.meta_trial_delivery('${id}') as event`))[0].event, null);
+    await asUser(ids.trial);
   });
   await test('client cannot extend a trial, change its owner, or grant itself a paid plan', async () => {
     const original = await access();
