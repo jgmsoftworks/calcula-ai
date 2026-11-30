@@ -13,10 +13,10 @@ describe('Meta StartTrial', () => {
     vi.clearAllMocks();
     vi.stubGlobal('window', { location: new URL('https://calculaaibr.com/?code=private'), setTimeout });
     pixels = [];
-    vi.stubGlobal('Image', class {
-      onload?: () => void;
-      set src(value: string) { pixels.push(new URL(value)); queueMicrotask(() => this.onload?.()); }
-    });
+    vi.stubGlobal('fetch', vi.fn(async (url: URL) => {
+      pixels.push(url);
+      return new Response(null, { status: 204 });
+    }));
     consent.mockReturnValue({ marketing: true });
     rpc.mockResolvedValue({ data: eventId, error: null });
   });
@@ -24,8 +24,11 @@ describe('Meta StartTrial', () => {
     await Promise.all([trackNewTrial('account'), trackNewTrial('account')]);
     expect(pixels).toHaveLength(1);
     expect(Object.fromEntries(pixels[0].searchParams)).toEqual({
-      id: TRIAL_PIXEL, ev: 'StartTrial', eid: eventId, dl: 'https://calculaaibr.com/', noscript: '1',
+      id: TRIAL_PIXEL, ev: 'StartTrial', eid: eventId, dl: 'https://calculaaibr.com/',
     });
+    expect(fetch).toHaveBeenCalledWith(pixels[0], expect.objectContaining({
+      mode: 'no-cors', credentials: 'include', referrerPolicy: 'origin', keepalive: true,
+    }));
     expect(rpc).toHaveBeenLastCalledWith('meta_trial_delivery', { p_user: 'account', p_proof: null, p_received: eventId });
   });
   it('does not send a visit, an existing trial, or a preview event', async () => {
@@ -45,10 +48,7 @@ describe('Meta StartTrial', () => {
     expect(pixels).toHaveLength(0);
   });
   it('keeps a blocked event unacknowledged and never interrupts signup', async () => {
-    vi.stubGlobal('Image', class {
-      onerror?: () => void;
-      set src(_value: string) { queueMicrotask(() => this.onerror?.()); }
-    });
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Request blocked')));
     await trackNewTrial('account', 'email-proof');
     expect(rpc).toHaveBeenCalledTimes(1);
     expect(rpc).toHaveBeenCalledWith('meta_trial_delivery', { p_user: 'account', p_proof: 'email-proof', p_received: null });
