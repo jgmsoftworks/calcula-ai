@@ -15,26 +15,23 @@ export function canTrackTrial() {
     && getStoredConsent()?.marketing === true;
 }
 
-// The image transport keeps third-party JavaScript out of the authenticated app.
-// Send a fixed public URL instead of the current URL (OAuth can put tokens in it).
-export function sendTrialPixel(eventId: string): Promise<boolean> {
-  return new Promise(resolve => {
-    const pixel = new Image();
-    const url = new URL('https://www.facebook.com/tr/');
-    url.search = new URLSearchParams({
-      id: TRIAL_PIXEL, ev: 'StartTrial', eid: eventId, dl: 'https://calculaaibr.com/', noscript: '1',
-    }).toString();
-    pixel.referrerPolicy = 'no-referrer';
-    const finish = (ok: boolean) => {
-      clearTimeout(timeout);
-      pixel.onload = pixel.onerror = null;
-      resolve(ok);
-    };
-    const timeout = window.setTimeout(() => finish(false), 10000);
-    pixel.onload = () => finish(true);
-    pixel.onerror = () => finish(false);
-    pixel.src = url.href;
-  });
+// Meta can complete the tracking request with an empty response. An image
+// decoder treats that as an error even when the network request succeeded.
+export async function sendTrialPixel(eventId: string): Promise<boolean> {
+  const url = new URL('https://www.facebook.com/tr/');
+  url.search = new URLSearchParams({
+    id: TRIAL_PIXEL, ev: 'StartTrial', eid: eventId, dl: 'https://calculaaibr.com/',
+  }).toString();
+  try {
+    // Only disclose the origin. The actual page URL may contain OAuth parameters.
+    await fetch(url, {
+      mode: 'no-cors', credentials: 'include', referrerPolicy: 'origin',
+      cache: 'no-store', keepalive: true, signal: AbortSignal.timeout(10_000),
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 async function deliver(userId: string, proof: string | null) {
