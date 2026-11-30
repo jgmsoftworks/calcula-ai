@@ -52,7 +52,7 @@ export function CookieBanner() {
                   </h2>
                   <p className="text-xs sm:text-sm text-muted-foreground mt-1 leading-relaxed">
                     Usamos cookies necessários para o funcionamento do app e, com seu consentimento, cookies de
-                    análise e marketing para melhorar sua experiência. Você pode personalizar ou recusar a qualquer
+                    análise e marketing. O marketing informa à Meta quando começa seu teste grátis. Você pode personalizar ou recusar a qualquer
                     momento. Saiba mais na{' '}
                     <Link to="/politica-de-privacidade" className="text-primary underline underline-offset-2">
                       Política de Privacidade
@@ -141,8 +141,7 @@ export function CookieBanner() {
               <div className="space-y-1">
                 <p className="text-sm font-semibold">Marketing</p>
                 <p className="text-xs text-muted-foreground">
-                  Permite mensurar campanhas e personalizar conteúdo promocional. Atualmente não usamos pixel de
-                  remarketing, mas reservamos a categoria.
+                  Permite enviar à Meta o início do teste gratuito para medir os anúncios da Calcula Aí.
                 </p>
               </div>
               <Switch checked={marketing} onCheckedChange={setMarketing} aria-label="Cookies de marketing" />
