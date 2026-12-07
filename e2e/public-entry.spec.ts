@@ -26,9 +26,28 @@ test('protected recipe editor redirects an anonymous browser to login', async ({
 test('unknown route offers a working return to the application', async ({ page }) => {
   await page.goto('/e2e-route-that-does-not-exist');
   await expect(page.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible();
-  const cookies = page.getByRole('dialog', { name: 'Aviso de cookies' });
-  await cookies.getByRole('button', { name: 'Recusar opcionais', exact: true }).click();
-  await expect(cookies).toBeHidden();
   await page.getByRole('link', { name: 'Voltar ao Dashboard' }).click();
   await expect(page).toHaveURL(/\/auth(?:\?|$)/);
+});
+
+test('signup opens without a cookie prompt and preferences are optional and editable', async ({ page }) => {
+  await page.goto('/auth?mode=signup&trial=1');
+  await expect(page.locator('#signupEmail')).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const manage = page.getByRole('button', { name: 'Gerenciar cookies', exact: true });
+  await manage.click();
+  const dialog = page.getByRole('dialog', { name: 'Preferências de cookies' });
+  const analytics = dialog.getByRole('switch', { name: 'Cookies de análise' });
+  const marketing = dialog.getByRole('switch', { name: 'Cookies de marketing' });
+  await expect(analytics).not.toBeChecked();
+  await expect(marketing).not.toBeChecked();
+  await analytics.click();
+  await page.keyboard.press('Escape');
+  await manage.click();
+  await expect(analytics).not.toBeChecked();
+  await dialog.getByRole('button', { name: 'Recusar opcionais' }).click();
+  await expect(dialog).toBeHidden();
+  await page.reload();
+  await expect(page.locator('#signupEmail')).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });

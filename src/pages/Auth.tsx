@@ -34,6 +34,7 @@ import { trackFunnel } from '@/lib/funnel-analytics';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/integrations/supabase/client';
 import { LEGAL_CONSENT_VERSION } from '@/lib/consent';
+import { ManageCookiesButton } from '@/components/legal/CookieBanner';
 import { AuthAnimation } from '@/components/AuthAnimation';
 import authLogo from '@/assets/logo-calculaai-auth.webp';
 import './Auth.css';
@@ -531,6 +532,9 @@ const Auth = () => {
               </div>
             </div>
 
+            <div className="text-center lg:text-left">
+              <ManageCookiesButton />
+            </div>
             <p className="text-center text-[11px] text-muted-foreground/60 lg:text-left">
               {t('auth.copyright')}
             </p>

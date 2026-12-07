@@ -52,16 +52,6 @@ export function CookieConsentProvider({ children }: { children: ReactNode }) {
     await recordConsentRows(data?.user?.id ?? null, next);
   }, []);
 
-  const acceptAll = useCallback(async () => {
-    await persist({
-      necessary: true,
-      analytics: true,
-      marketing: true,
-      version: CONSENT_VERSION,
-      acceptedAt: new Date().toISOString(),
-    });
-  }, [persist]);
-
   const rejectAll = useCallback(async () => {
     await persist({
       necessary: true,
@@ -88,15 +78,13 @@ export function CookieConsentProvider({ children }: { children: ReactNode }) {
   const value = useMemo<ConsentContextValue>(
     () => ({
       consent,
-      needsDecision: consent === null,
       showPreferences,
       openPreferences: () => setShowPreferences(true),
       closePreferences: () => setShowPreferences(false),
-      acceptAll,
       rejectAll,
       saveCustom,
     }),
-    [consent, showPreferences, acceptAll, rejectAll, saveCustom]
+    [consent, showPreferences, rejectAll, saveCustom]
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

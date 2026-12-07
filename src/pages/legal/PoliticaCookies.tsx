@@ -10,7 +10,7 @@ export default function PoliticaCookies() {
   }, []);
 
   return (
-    <LegalLayout title="Política de Cookies" lastUpdated="30/11/2026">
+    <LegalLayout title="Política de Cookies" lastUpdated="07/12/2026">
       <p>
         Esta política explica o que são cookies, quais utilizamos no <strong>Calcula Ai</strong> e como você pode
         gerenciar suas preferências a qualquer momento.
@@ -75,8 +75,8 @@ export default function PoliticaCookies() {
 
       <h2>Mudanças</h2>
       <p>
-        Esta política pode ser atualizada. Em mudanças relevantes, voltaremos a solicitar seu consentimento via
-        banner.
+        Esta política pode ser atualizada. Se as finalidades mudarem, as novas opções ficarão desativadas até você
+        autorizá-las em Gerenciar cookies.
       </p>
 
       <h2>Contato</h2>

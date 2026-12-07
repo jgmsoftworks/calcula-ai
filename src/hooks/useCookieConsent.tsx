@@ -4,11 +4,9 @@ import { CookieConsent } from '@/lib/consent';
 
 export type ConsentContextValue = {
   consent: CookieConsent | null;
-  needsDecision: boolean;
   showPreferences: boolean;
   openPreferences: () => void;
   closePreferences: () => void;
-  acceptAll: () => Promise<void>;
   rejectAll: () => Promise<void>;
   saveCustom: (analytics: boolean, marketing: boolean) => Promise<void>;
 };
