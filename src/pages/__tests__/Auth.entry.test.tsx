@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { CookieConsentProvider } from '@/contexts/CookieConsentProvider';
 import Auth from '../Auth';
 
 const { googleLogin, toast } = vi.hoisted(() => ({ googleLogin: vi.fn(), toast: vi.fn() }));
@@ -15,7 +16,11 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'pt-BR' } }),
 }));
 
-const openAuth = (entry = '/auth') => render(<MemoryRouter initialEntries={[entry]}><Auth /></MemoryRouter>);
+const openAuth = (entry = '/auth') => render(
+  <MemoryRouter initialEntries={[entry]}>
+    <CookieConsentProvider><Auth /></CookieConsentProvider>
+  </MemoryRouter>
+);
 
 beforeEach(() => {
   googleLogin.mockReset();
