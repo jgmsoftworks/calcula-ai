@@ -1,17 +1,19 @@
 import { localizeText } from '@/i18n/localizeText';
 import { useTranslation as usePortugalTranslation } from 'react-i18next';
 import { getBusinessRegion } from '@/lib/business-region';
-import { useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { addMonths, endOfMonth, format, parseISO } from 'date-fns';
 import { formatInTimeZone } from 'date-fns-tz';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Trash2, Package, ChefHat, AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Plus, Trash2, Package, ChefHat, AlertTriangle, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { usePerdas, type Perda } from '@/hooks/usePerdas';
 import { usePerdasConsulta } from '@/hooks/usePerdasConsulta';
 import { RegistrarPerdaModal } from '@/components/estoque/perdas/RegistrarPerdaModal';
 import { formatBRL } from '@/lib/formatters';
+import type { FiltrosPerdas } from '@/lib/perdasData';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 
 export default function Perdas() {
@@ -19,14 +21,20 @@ export default function Perdas() {
   const { locale, timeZone } = getBusinessRegion();
   const mesAtual = formatInTimeZone(new Date(), timeZone, 'yyyy-MM-01');
   const [mesSelecionado, setMesSelecionado] = useState<string | null>(null);
+  const [editandoPeriodo, setEditandoPeriodo] = useState(false);
+  const [periodoAplicado, setPeriodoAplicado] = useState<FiltrosPerdas | null>(null);
+  const [erroPeriodo, setErroPeriodo] = useState<string | null>(null);
+  const periodoId = useId();
+  const botaoMes = useRef<HTMLButtonElement>(null);
+  const devolverFoco = useRef(false);
   const mes = mesSelecionado ?? mesAtual;
-  const filtros = useMemo(() => ({
+  const filtrosMes = useMemo(() => ({
     dataInicio: mes,
     dataFim: format(endOfMonth(parseISO(mes)), 'yyyy-MM-dd'),
   }), [mes]);
   const mesLabel = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(parseISO(mes));
   const { excluirPerda } = usePerdas();
-  const { perdas, loading, error, reload: load } = usePerdasConsulta(filtros);
+  const { perdas, loading, error, reload: load } = usePerdasConsulta(periodoAplicado ?? filtrosMes);
   const [modalOpen, setModalOpen] = useState(false);
   const [perdaParaExcluir, setPerdaParaExcluir] = useState<Perda | null>(null);
 
@@ -35,6 +43,13 @@ export default function Perdas() {
   const totalReceitas = perdas.filter(p => p.tipo === 'receita').length;
   const totaisDisponiveis = !loading && !error;
 
+  useEffect(() => {
+    if (!editandoPeriodo && devolverFoco.current) {
+      botaoMes.current?.focus({ preventScroll: true });
+      devolverFoco.current = false;
+    }
+  }, [editandoPeriodo]);
+
   const mudarMes = (passo: number) => {
     setMesSelecionado(anterior => {
       const proximo = format(addMonths(parseISO(anterior ?? mesAtual), passo), 'yyyy-MM-01');
@@ -42,7 +57,36 @@ export default function Perdas() {
     });
   };
 
+  const limparPeriodo = () => {
+    setEditandoPeriodo(false);
+    setPeriodoAplicado(null);
+    setErroPeriodo(null);
+  };
+
+  const fecharPeriodo = () => {
+    devolverFoco.current = true;
+    limparPeriodo();
+  };
+
+  const filtrarPeriodo = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!event.currentTarget.checkValidity()) {
+      setErroPeriodo('Informe as datas inicial e final válidas.');
+      return;
+    }
+    const datas = new FormData(event.currentTarget);
+    const dataInicio = String(datas.get('inicio'));
+    const dataFim = String(datas.get('fim'));
+    if (dataInicio > dataFim) {
+      setErroPeriodo('A data final deve ser igual ou posterior à data inicial.');
+      return;
+    }
+    setErroPeriodo(null);
+    setPeriodoAplicado({ dataInicio, dataFim });
+  };
+
   const handleSaved = () => {
+    limparPeriodo();
     setMesSelecionado(null);
     load();
   };
@@ -58,20 +102,75 @@ export default function Perdas() {
     <div className="space-y-4 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-lg font-semibold">Histórico de perdas</h3>
-        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-          <div role="group" aria-label="Período das perdas" className="flex flex-1 items-center justify-between rounded-lg border bg-card sm:flex-none">
-            <Button type="button" variant="ghost" size="icon" className="shrink-0" aria-label="Mês anterior" onClick={() => mudarMes(-1)}>
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <div aria-live="polite" className="min-w-36 overflow-hidden px-2 text-center text-sm font-medium">
-              <span key={mes} className="block first-letter:uppercase motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-200">
-                {mesLabel}
-              </span>
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
+          {editandoPeriodo ? (
+            <form
+              aria-label="Filtrar perdas por período"
+              className="flex w-full flex-wrap items-center justify-end gap-2 rounded-lg border bg-card p-2 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-200 sm:w-auto"
+              noValidate
+              onSubmit={filtrarPeriodo}
+              onInput={() => setErroPeriodo(null)}
+              onKeyDown={event => {
+                if (event.key === 'Escape') {
+                  event.preventDefault();
+                  fecharPeriodo();
+                }
+              }}
+            >
+              <div className="flex w-full items-center gap-2 sm:w-auto">
+                <label htmlFor={`${periodoId}-inicio`} className="min-w-20 text-sm font-medium sm:min-w-0">Período de</label>
+                <Input
+                  id={`${periodoId}-inicio`}
+                  className="h-9 flex-1 px-2 sm:w-36 sm:flex-none"
+                  name="inicio"
+                  aria-label="Data inicial"
+                  type="date"
+                  autoFocus
+                  required
+                  min="1900-01-01"
+                  max="9999-12-31"
+                  defaultValue={filtrosMes.dataInicio}
+                  aria-describedby={erroPeriodo ? `${periodoId}-erro` : undefined}
+                />
+              </div>
+              <div className="flex w-full items-center gap-2 sm:w-auto">
+                <label htmlFor={`${periodoId}-fim`} className="min-w-20 text-sm font-medium sm:min-w-0">até</label>
+                <Input
+                  id={`${periodoId}-fim`}
+                  className="h-9 flex-1 px-2 sm:w-36 sm:flex-none"
+                  name="fim"
+                  aria-label="Data final"
+                  type="date"
+                  required
+                  min="1900-01-01"
+                  max="9999-12-31"
+                  defaultValue={filtrosMes.dataFim}
+                  aria-describedby={erroPeriodo ? `${periodoId}-erro` : undefined}
+                />
+              </div>
+              <Button type="submit" variant="outline" size="sm">Filtrar</Button>
+              <Button type="button" variant="ghost" size="icon" className="h-9 w-9" aria-label="Voltar ao mês inteiro" title="Voltar ao mês inteiro" onClick={fecharPeriodo}>
+                <X className="h-4 w-4" />
+              </Button>
+              {erroPeriodo && <p id={`${periodoId}-erro`} role="alert" className="w-full text-sm text-destructive">{erroPeriodo}</p>}
+            </form>
+          ) : (
+            <div role="group" aria-label="Período das perdas" className="flex flex-1 items-center justify-between rounded-lg border bg-card sm:flex-none">
+              <Button type="button" variant="ghost" size="icon" className="shrink-0" aria-label="Mês anterior" onClick={() => mudarMes(-1)}>
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <Button ref={botaoMes} type="button" variant="ghost" className="min-w-36 flex-1 overflow-hidden px-2" title="Escolher período por data" onClick={() => setEditandoPeriodo(true)}>
+                <span aria-live="polite" className="overflow-hidden">
+                  <span key={mes} className="block first-letter:uppercase motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-200">
+                    {mesLabel}
+                  </span>
+                </span>
+              </Button>
+              <Button type="button" variant="ghost" size="icon" className="shrink-0" aria-label="Próximo mês" disabled={mes >= mesAtual} onClick={() => mudarMes(1)}>
+                <ChevronRight className="h-4 w-4" />
+              </Button>
             </div>
-            <Button type="button" variant="ghost" size="icon" className="shrink-0" aria-label="Próximo mês" disabled={mes >= mesAtual} onClick={() => mudarMes(1)}>
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
+          )}
           <Button onClick={() => setModalOpen(true)} className="flex-1 gap-2 whitespace-nowrap sm:flex-none">
             <Plus className="h-4 w-4" /> Registrar perda
           </Button>
@@ -103,7 +202,7 @@ export default function Perdas() {
       ) : perdas.length === 0 ? (
         <Card className="p-10 text-center glass-card">
           <AlertTriangle className="h-10 w-10 mx-auto text-muted-foreground/50 mb-3" />
-          <p className="text-muted-foreground">Nenhuma perda registrada neste mês.</p>
+          <p className="text-muted-foreground">{periodoAplicado ? 'Nenhuma perda registrada neste período.' : 'Nenhuma perda registrada neste mês.'}</p>
         </Card>
       ) : (
         <div className="space-y-2">
