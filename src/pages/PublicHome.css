@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap');
+
 .public-home {
   --site-paper: #efeeea;
   --site-muted: rgb(239 238 234 / 72%);
@@ -23,13 +25,6 @@
   font-family: var(--font-display);
   font-weight: 800;
   text-wrap: balance;
-}
-
-.public-home h1 {
-  max-width: 13ch;
-  font-size: clamp(2.6rem, 5.35vw, 4.65rem);
-  line-height: 1.06;
-  letter-spacing: -0.053em;
 }
 
 .public-home h2 {
@@ -82,6 +77,8 @@
   background: #000;
   border-bottom: 1px solid var(--site-line);
 }
+.public-home .site-header,
+.public-home .site-hero { font-family: Montserrat, var(--font-body); }
 .public-home .site-nav,
 .public-home .site-footer-layout {
   display: flex;
@@ -90,6 +87,7 @@
   justify-content: space-between;
   gap: 1rem;
 }
+.public-home .site-nav { min-height: 88px; }
 .public-home .site-logo { width: clamp(6.6rem, 13vw, 10rem); height: auto; }
 .public-home nav {
   display: flex;
@@ -125,25 +123,92 @@
 .public-home .site-text-link { font-weight: 600; text-decoration: underline; text-underline-offset: 0.3em; }
 
 .public-home .site-hero {
-  border-bottom: 3px solid transparent;
-  border-image: var(--gradient-brand-horizontal) 1;
-  padding-block: clamp(3rem, 7.25vw, 6.25rem);
+  position: relative;
+  padding-block: 56px;
+  font-size: 15px;
+  line-height: 1.75;
+}
+.public-home .site-hero::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--gradient-brand-horizontal);
+  content: "";
 }
 .public-home .site-hero-layout {
+  width: min(1280px, calc(100% - 96px));
   display: grid;
-  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
   align-items: center;
-  gap: clamp(1.75rem, 5vw, 5rem);
+  gap: 36px;
 }
-.public-home .site-lead { max-width: 52ch; margin-top: 1.2rem; font-size: clamp(1rem, 1.35vw, 1.125rem); }
-.public-home .site-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem 1.4rem; margin-top: 1.7rem; }
+.public-home .site-hero-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-self: stretch;
+}
+.public-home .site-hero-eyebrow {
+  margin: 0 0 12px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.65;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.public-home .site-hero h1 {
+  font-family: inherit;
+  font-size: clamp(44px, 4.4vw, 64px);
+  line-height: 1.04;
+  letter-spacing: -0.045em;
+}
+.public-home .site-hero h1 span {
+  display: inline;
+  background-image: var(--gradient-brand-horizontal);
+  background-size: 300% 100%;
+  filter: brightness(1.25) drop-shadow(0 0 16px hsl(var(--brand-purple) / 0.22));
+}
+.public-home .site-lead {
+  max-width: 560px;
+  margin-top: 16px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.public-home .site-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin-top: 18px;
+}
+.public-home .site-hero .site-button {
+  min-height: 48px;
+  padding: 12px 20px;
+  gap: 12px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.public-home .site-hero .site-text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 13px;
+  text-underline-offset: 5px;
+}
+.public-home .site-hero-caption {
+  margin-top: 14px;
+  font-size: 14px;
+  line-height: 1.6;
+}
 .public-home .site-hero-mascots {
   position: relative;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  border: 1px solid var(--site-line);
-  border-radius: 1rem;
+  border-radius: 20px;
   background: var(--site-soft);
+  box-shadow: 0 20px 50px rgb(0 0 0 / 30%);
 }
 .public-home .site-hero-mascots img,
 .public-home .site-hero-mascots video {
@@ -238,8 +303,6 @@
 @media (max-width: 720px) {
   .public-home .site-wrap { width: calc(100% - 2rem); }
   .public-home .site-nav { min-height: 4rem; }
-  .public-home .site-hero-mascots { aspect-ratio: 1080 / 500; }
-  .public-home .site-hero-layout,
   .public-home .site-grid,
   .public-home .site-faq { grid-template-columns: minmax(0, 1fr); }
   .public-home .site-footer-layout { flex-direction: column; align-items: flex-start; }
@@ -253,6 +316,48 @@
   .public-home .site-features article:last-child { grid-column: auto; }
 }
 
+@media (min-width: 1001px) and (max-width: 1199px) {
+  .public-home .site-hero h1 { font-size: clamp(32px, 3.6vw, 43px); }
+  .public-home .site-lead { font-size: 14px; }
+  .public-home .site-actions { column-gap: 14px; }
+  .public-home .site-hero .site-button { gap: 8px; padding-inline: 14px; font-size: 12px; }
+}
+
+@media (max-width: 1000px) {
+  .public-home .site-hero-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+  .public-home .site-hero-mascots { grid-row: 1; }
+  .public-home .site-hero-copy {
+    width: 100%;
+    max-width: 640px;
+    margin-inline: auto;
+    text-align: center;
+  }
+  .public-home .site-hero h1 { font-size: clamp(44px, 5.6vw, 56px); }
+  .public-home .site-lead { margin-inline: auto; }
+  .public-home .site-actions { justify-content: center; }
+}
+
+@media (max-width: 800px) {
+  .public-home .site-hero { padding-block: 28px 40px; }
+  .public-home .site-hero-layout { width: calc(100% - 48px); gap: 48px; }
+  .public-home .site-hero h1 { font-size: clamp(40px, 6.5vw, 56px); }
+  .public-home .site-hero-mascots { aspect-ratio: 1080 / 500; border-radius: 16px; }
+}
+
+@media (max-width: 520px) {
+  .public-home .site-hero { padding-top: 24px; }
+  .public-home .site-hero-layout { width: calc(100% - 40px); gap: 28px; }
+  .public-home .site-hero h1 { font-size: clamp(38px, 11.3vw, 50px); }
+  .public-home .site-hero-eyebrow { font-size: 10px; }
+  .public-home .site-lead { margin-top: 24px; font-size: 16px; }
+  .public-home .site-actions { flex-direction: column; align-items: stretch; }
+  .public-home .site-hero .site-text-link { justify-content: center; }
+}
+
 @media (forced-colors: active) {
   .public-home h1 span, .public-home h2 span { -webkit-text-fill-color: currentColor; }
+  .public-home .site-hero h1 span { filter: none; }
 }
