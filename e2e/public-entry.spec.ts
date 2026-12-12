@@ -3,8 +3,10 @@ import { test, expect } from '../playwright-fixture';
 test('visitors see the public home and can open login', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: 'Precificação de alimentos. Saiba quanto sobra.' })).toBeVisible();
-  await expect(page.locator('form, input[type="file"], video, iframe')).toHaveCount(0);
-  await expect(page.locator('main img')).toHaveCount(0);
+  await expect(page.locator('form, input[type="file"], iframe')).toHaveCount(0);
+  await expect(page.locator('main img')).toHaveCount(1);
+  await expect(page.getByRole('img', { name: 'Mascotes da Calcula Aí trabalhando na cozinha' })).toBeVisible();
+  await expect(page.locator('main video')).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 
   await page.getByRole('link', { name: 'O sistema', exact: true }).click();
@@ -14,6 +16,21 @@ test('visitors see the public home and can open login', async ({ page }) => {
   await page.getByRole('link', { name: 'Entrar', exact: true }).click();
   await expect(page).toHaveURL(/\/auth$/);
   await expect(page.locator('#email')).toBeVisible();
+});
+
+test('hero uses the original robot scene for the viewport and respects reduced motion', async ({ page, isMobile }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const mascots = page.getByRole('img', { name: 'Mascotes da Calcula Aí trabalhando na cozinha' });
+  await mascots.scrollIntoViewIfNeeded();
+  const variant = isMobile ? 'mobile' : 'desktop';
+  await expect.poll(() => mascots.evaluate(image => (image as HTMLImageElement).currentSrc))
+    .toContain(`hero-calculaai-${variant}-poster`);
+  await expect.poll(() => mascots.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  const video = page.locator('main video');
+  await expect(video).not.toHaveAttribute('src', /.+/);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(video).toHaveAttribute('src', new RegExp(`hero-calculaai-${variant}-loop`));
 });
 
 test('public plans show the catalog period and preserve trial attribution', async ({ page }) => {

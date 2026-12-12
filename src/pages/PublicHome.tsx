@@ -5,19 +5,20 @@ import {
   ClipboardList, Coins, Package, Percent,
 } from 'lucide-react';
 import logo from '@/assets/logo-calculaai-auth.webp';
+import desktopMascotVideo from '@/assets/hero-calculaai-desktop-loop.mp4';
+import mobileMascotVideo from '@/assets/hero-calculaai-mobile-loop.mp4';
+import desktopMascotPoster from '@/assets/hero-calculaai-desktop-poster.webp';
+import mobileMascotPoster from '@/assets/hero-calculaai-mobile-poster.webp';
 import { ManageCookiesButton } from '@/components/legal/CookieBanner';
 import { planBenefits, planPositioning } from '@/components/planos/plan-presentation';
 import { useBusinessRegion } from '@/contexts/BusinessRegionContext';
 import { formatPreco, planPriceAvailable, precoDoPlano, usePlanos } from '@/hooks/usePlanos';
 import type { Billing, PlanSlug } from '@/hooks/usePlanos';
+import { useVisibleLoopVideo } from '@/hooks/useVisibleLoopVideo';
 import { parseAcquisition } from '@/lib/acquisition';
 import './PublicHome.css';
 
-const pricingSteps = [
-  [ClipboardList, 'Ficha técnica', 'Some ingredientes, embalagens e mão de obra por receita.'],
-  [Calculator, 'Custo por porção', 'Use o rendimento da receita para saber quanto custa cada unidade.'],
-  [Percent, 'Preço de venda', 'Considere despesas, taxas do canal e a margem que você quer atingir.'],
-] as const;
+const mobileMascots = { src: mobileMascotVideo, media: '(max-width: 720px)' };
 
 const challenges = [
   ['Preço no achismo', 'Conheça seus custos antes de definir o preço de cada produto.'],
@@ -73,6 +74,36 @@ function trialUrl(search: string, plan?: PlanSlug, billing?: Billing) {
   const params = parseAcquisition(query.toString());
   params.set('mode', 'signup');
   return `/auth?${params}`;
+}
+
+function HomeMascots() {
+  const { hostRef, videoRef } = useVisibleLoopVideo(desktopMascotVideo, mobileMascots);
+
+  return (
+    <div className="site-hero-mascots" ref={hostRef}>
+      <picture>
+        <source media={mobileMascots.media} srcSet={mobileMascotPoster} width={1080} height={500} />
+        <img
+          alt="Mascotes da Calcula Aí trabalhando na cozinha"
+          src={desktopMascotPoster}
+          width={1280}
+          height={720}
+          decoding="async"
+        />
+      </picture>
+      <video
+        ref={videoRef}
+        muted
+        loop
+        playsInline
+        preload="none"
+        disablePictureInPicture
+        disableRemotePlayback
+        tabIndex={-1}
+        aria-hidden="true"
+      />
+    </div>
+  );
 }
 
 function PublicPlans({ search }: { search: string }) {
@@ -167,17 +198,7 @@ export default function PublicHome() {
                 <a className="site-text-link" href="#produto">Explorar recursos</a>
               </div>
             </div>
-            <aside className="site-recipe-flow" aria-labelledby="site-flow-title">
-              <h2 id="site-flow-title">Da receita ao preço de venda</h2>
-              <ol>
-                {pricingSteps.map(([Icon, title, text]) => (
-                  <li key={title}>
-                    <span className="site-icon"><Icon size={21} aria-hidden="true" /></span>
-                    <div><strong>{title}</strong><p>{text}</p></div>
-                  </li>
-                ))}
-              </ol>
-            </aside>
+            <HomeMascots />
           </div>
         </section>
 
