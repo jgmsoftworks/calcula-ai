@@ -4,6 +4,9 @@ Leia este arquivo e os documentos do domínio afetado antes de editar. No ChatGP
 Work via GitHub, leia-os explicitamente na revisão atual; não presuma carregamento
 automático de arquivos de configuração de outro cliente.
 
+Consulte o [roteiro de qualidade e segurança](.agents/skills/calcula-ai-quality/SKILL.md)
+para escolher os testes e as verificações de uma mudança.
+
 ## Identidade e fontes
 
 - Este repositório é o aplicativo: React 18, Vite 5, TypeScript, Tailwind 3,
