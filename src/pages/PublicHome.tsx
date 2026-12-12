@@ -1,0 +1,280 @@
+import { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import {
+  ArrowRight, BarChart3, Calculator, CalendarDays, Check, ChevronDown,
+  ClipboardList, Coins, Package, Percent,
+} from 'lucide-react';
+import logo from '@/assets/logo-calculaai-auth.webp';
+import { ManageCookiesButton } from '@/components/legal/CookieBanner';
+import { planBenefits, planPositioning } from '@/components/planos/plan-presentation';
+import { useBusinessRegion } from '@/contexts/BusinessRegionContext';
+import { formatPreco, planPriceAvailable, precoDoPlano, usePlanos } from '@/hooks/usePlanos';
+import type { Billing, PlanSlug } from '@/hooks/usePlanos';
+import { parseAcquisition } from '@/lib/acquisition';
+import './PublicHome.css';
+
+const pricingSteps = [
+  [ClipboardList, 'Ficha técnica', 'Some ingredientes, embalagens e mão de obra por receita.'],
+  [Calculator, 'Custo por porção', 'Use o rendimento da receita para saber quanto custa cada unidade.'],
+  [Percent, 'Preço de venda', 'Considere despesas, taxas do canal e a margem que você quer atingir.'],
+] as const;
+
+const challenges = [
+  ['Preço no achismo', 'Conheça seus custos antes de definir o preço de cada produto.'],
+  ['Custos esquecidos', 'Inclua embalagem, mão de obra, gás, energia e taxas na conta.'],
+  ['Mais vendas, menos resultado', 'Acompanhe quanto sobra de cada venda para decidir o que vale produzir.'],
+];
+
+const features = [
+  [ClipboardList, 'Fichas técnicas', 'Padronize ingredientes, preparo e rendimento. Confira o custo de cada receita.'],
+  [Coins, 'Custos da operação', 'Reúna despesas fixas, folha de pagamento e encargos de venda.'],
+  [Package, 'Estoque', 'Acompanhe entradas, saídas, perdas e o histórico de movimentações.'],
+  [Calculator, 'Precificação', 'Calcule o preço por produto e compare o resultado em cada canal de venda.'],
+  [Percent, 'Markup', 'Considere despesas, taxas e margem desejada ao formar o preço.'],
+  [BarChart3, 'Produtividade', 'Acompanhe o desempenho da produção e o que sai da cozinha.'],
+  [CalendarDays, 'Rotina da cozinha', 'Organize o cronograma e acompanhe as tarefas da equipe.'],
+] as const;
+
+const segments = [
+  'Docerias', 'Restaurantes', 'Hamburguerias', 'Pizzarias', 'Bares', 'Food trucks', 'Cozinhas industriais',
+];
+
+const gettingStarted = [
+  ['Crie sua conta grátis', 'Comece seus 7 dias de teste sem informar cartão.'],
+  ['Calcule sua primeira receita', 'Cadastre os ingredientes e confira o custo e o preço de venda.'],
+  ['Escolha como continuar', 'Ao terminar o teste, escolha um plano dentro do aplicativo e siga com seus cadastros.'],
+];
+
+const questions = [
+  ['Como começo a usar?', 'Crie sua conta e experimente por 7 dias. O teste usa os limites do Iniciante. Ao final, escolha um plano na mesma conta.'],
+  ['Serve para o meu tipo de negócio?', 'A Calcula Aí atende negócios de alimentação que precisam organizar receitas, custos e estoque, como docerias, restaurantes, bares e operações de delivery.'],
+  ['Preciso entender de finanças?', 'Você começa registrando ingredientes, receitas e despesas da sua operação. A plataforma organiza esses dados para ajudar na formação dos preços.'],
+  ['Como funciona a precificação?', 'O sistema usa o custo da ficha técnica e as despesas e taxas do markup. A precisão do resultado depende dos dados que você cadastrar.'],
+  ['Consigo usar pelo celular?', 'Sim. Acesse pelo navegador do celular, tablet ou computador com conexão à internet.'],
+  ['Todos os planos têm suporte?', 'Sim. O suporte ajuda com dúvidas de uso da plataforma.'],
+  ['Qual é a diferença entre mensal e anual?', 'Os limites são do plano escolhido. A opção mensal é cobrada por mês e a anual é cobrada pelo total de 12 meses.'],
+  ['Como funciona o cancelamento?', 'Você gerencia sua assinatura no sistema. As condições de cancelamento e renovação estão nos Termos de Uso.'],
+];
+
+const guides = [
+  ['precificacao-de-alimentos', 'Precificação de alimentos', 'Parta do custo por porção. Inclua embalagem, despesas e taxas do canal de venda para saber quanto sobra no preço que você pratica.'],
+  ['ficha-tecnica-de-alimentos', 'Ficha técnica de alimentos', 'Registre os ingredientes, as quantidades e o rendimento do preparo. Com a ficha, você consegue repetir a receita e acompanhar o custo por porção.'],
+  ['cmv-restaurante', 'CMV de restaurante', 'O custo da mercadoria vendida indica quanto do faturamento foi usado nas mercadorias. Acompanhe o indicador por período para entender o impacto do estoque no resultado.'],
+];
+
+function trialUrl(search: string, plan?: PlanSlug, billing?: Billing) {
+  const query = new URLSearchParams(search);
+  query.set('source', 'landing');
+  query.set('trial', '1');
+  if (plan && billing) {
+    query.set('plan', plan);
+    query.set('billing', billing);
+  }
+  const params = parseAcquisition(query.toString());
+  params.set('mode', 'signup');
+  return `/auth?${params}`;
+}
+
+function PublicPlans({ search }: { search: string }) {
+  const [billing, setBilling] = useState<Billing>('monthly');
+  const { country } = useBusinessRegion();
+  const { planos, loading, error, reload } = usePlanos();
+  const hasAnnualAnalysis = country === 'BR';
+
+  return (
+    <section id="planos" className="site-section site-soft" aria-labelledby="site-plans-title">
+      <div className="site-wrap">
+        <h2 id="site-plans-title">O plano certo para o seu momento.</h2>
+        <p className="site-intro">Compare a capacidade de cada plano e comece com 7 dias de teste grátis.</p>
+        {loading ? <p role="status">Carregando planos…</p> : error || !planos.length ? (
+          <div className="site-plan-fallback">
+            <p>Consulte os planos também dentro da Calcula Aí.</p>
+            <button type="button" className="site-button site-button-outline" onClick={reload}>Recarregar planos</button>
+          </div>
+        ) : (
+          <>
+            <div className="site-billing" role="group" aria-label="Período da assinatura">
+              <button type="button" aria-pressed={billing === 'monthly'} onClick={() => setBilling('monthly')}>Mensal</button>
+              <button type="button" aria-pressed={billing === 'yearly'} onClick={() => setBilling('yearly')}>Anual</button>
+            </div>
+            <div className="site-grid" aria-live="polite">
+              {planos.map((plan) => {
+                const price = precoDoPlano(plan, billing);
+                const available = price > 0 && planPriceAvailable(plan, billing);
+                return (
+                  <article className={`site-card site-plan${plan.slug === 'professional' ? ' site-plan-featured' : ''}`} key={plan.id}>
+                    <h3>{plan.nome_publico}</h3>
+                    <p>{planPositioning[plan.slug]?.description ?? plan.descricao}</p>
+                    <p className="site-price">
+                      {available ? <><strong>{formatPreco(price, plan.moeda)}</strong> /{billing === 'yearly' ? 'ano' : 'mês'}</> : 'Consulte a disponibilidade no app'}
+                    </p>
+                    {available && billing === 'yearly' && (
+                      <p className="site-plan-note">Equivale a {formatPreco(Math.round(price / 12), plan.moeda)} por mês, com cobrança anual.</p>
+                    )}
+                    <ul className="site-benefits">
+                      {planBenefits(plan).map(({ label, included }) => (
+                        <li key={label}>{included && <Check size={16} aria-hidden="true" />}<span>{label}</span></li>
+                      ))}
+                    </ul>
+                    {available && billing === 'yearly' && hasAnnualAnalysis && (
+                      <p className="site-plan-note">Inclui 1 Análise do Negócio durante a vigência anual.</p>
+                    )}
+                    <Link className="site-button site-button-outline" to={trialUrl(search, plan.slug, billing)}>
+                      Experimentar por 7 dias <ArrowRight size={16} aria-hidden="true" />
+                    </Link>
+                  </article>
+                );
+              })}
+            </div>
+            <p className="site-plan-note">O teste começa no Iniciante. Depois, você escolhe o plano dentro do aplicativo.</p>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export default function PublicHome() {
+  const { search, hash } = useLocation();
+  const trial = trialUrl(search);
+  const { country } = useBusinessRegion();
+
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash]);
+
+  return (
+    <div className="public-home" id="inicio" lang="pt-BR">
+      <a className="site-skip" href="#conteudo">Pular para o conteúdo</a>
+      <header className="site-header">
+        <div className="site-wrap site-nav">
+          <a href="#inicio"><img className="site-logo" src={logo} alt="Calcula Aí" width="160" height="50" /></a>
+          <nav aria-label="Navegação principal">
+            <a href="#produto">O sistema</a>
+            <a href="#planos">Planos</a>
+            <Link className="site-button site-button-outline" to="/auth">Entrar</Link>
+          </nav>
+        </div>
+      </header>
+      <main id="conteudo" tabIndex={-1}>
+        <section className="site-hero" aria-labelledby="site-title">
+          <div className="site-wrap site-hero-layout">
+            <div>
+              <h1 id="site-title">Precificação de alimentos. <span>Saiba quanto sobra.</span></h1>
+              <p className="site-lead">Calcule o custo das receitas e o preço de venda. A Calcula Aí reúne ficha técnica, markup e controle de estoque para negócios de alimentação.</p>
+              <div className="site-actions">
+                <Link className="site-button" to={trial}>Experimentar grátis por 7 dias <ArrowRight size={18} aria-hidden="true" /></Link>
+                <a className="site-text-link" href="#produto">Explorar recursos</a>
+              </div>
+            </div>
+            <aside className="site-recipe-flow" aria-labelledby="site-flow-title">
+              <h2 id="site-flow-title">Da receita ao preço de venda</h2>
+              <ol>
+                {pricingSteps.map(([Icon, title, text]) => (
+                  <li key={title}>
+                    <span className="site-icon"><Icon size={21} aria-hidden="true" /></span>
+                    <div><strong>{title}</strong><p>{text}</p></div>
+                  </li>
+                ))}
+              </ol>
+            </aside>
+          </div>
+        </section>
+
+        <section className="site-section" aria-labelledby="site-challenges-title">
+          <div className="site-wrap">
+            <h2 id="site-challenges-title">Seu negócio merece mais <span>do que achismo.</span></h2>
+            <div className="site-grid site-challenges">
+              {challenges.map(([title, text]) => <article key={title}><h3>{title}</h3><p>{text}</p></article>)}
+            </div>
+          </div>
+        </section>
+
+        <section id="produto" className="site-section site-soft" aria-labelledby="site-product-title">
+          <div className="site-wrap">
+            <h2 id="site-product-title">Ficha técnica, custos e preços conectados.</h2>
+            <div className="site-features">
+              {features.map(([Icon, title, text]) => (
+                <article className="site-card" key={title}>
+                  <span className="site-icon"><Icon size={21} aria-hidden="true" /></span>
+                  <h3>{title}</h3>
+                  <p>{text}</p>
+                </article>
+              ))}
+            </div>
+            <ul className="site-segments" aria-label="Segmentos atendidos">
+              {segments.map((segment) => <li key={segment}>{segment}</li>)}
+            </ul>
+          </div>
+        </section>
+
+        <section className="site-section" aria-labelledby="site-start-title">
+          <div className="site-wrap">
+            <h2 id="site-start-title">Um caminho simples para começar.</h2>
+            <ol className="site-grid site-steps">
+              {gettingStarted.map(([title, text]) => <li className="site-card" key={title}><h3>{title}</h3><p>{text}</p></li>)}
+            </ol>
+          </div>
+        </section>
+
+        <PublicPlans search={search} />
+
+        <section id="sobre" className="site-section" aria-labelledby="site-about-title">
+          <div className="site-wrap site-grid site-about">
+            <h2 id="site-about-title">Cozinha e tecnologia, mais próximas.</h2>
+            <div><h3>Guilherme Gottardi</h3><p>Cofundador, cozinha e gestão operacional.</p></div>
+            <div><h3>Matheus Dorta</h3><p>Cofundador, administração e desenvolvimento.</p></div>
+          </div>
+        </section>
+
+        <section id="perguntas" className="site-section site-soft" aria-labelledby="site-faq-title">
+          <div className="site-wrap site-faq">
+            <h2 id="site-faq-title">Perguntas frequentes</h2>
+            <div>
+              {questions.map(([question, answer]) => (
+                <details key={question}>
+                  <summary>{question}<ChevronDown size={18} aria-hidden="true" /></summary>
+                  <p>{answer}</p>
+                </details>
+              ))}
+              {country === 'BR' && (
+                <details>
+                  <summary>O que é a Análise do Negócio?<ChevronDown size={18} aria-hidden="true" /></summary>
+                  <p>É um encontro durante a assinatura anual para revisar seus custos, preços e os números cadastrados. Combine a data com o suporte após contratar o plano.</p>
+                </details>
+              )}
+            </div>
+          </div>
+        </section>
+
+        <section id="guias" className="site-section" aria-labelledby="site-guides-title">
+          <div className="site-wrap">
+            <h2 id="site-guides-title">Entenda os números da sua cozinha.</h2>
+            <div className="site-grid">
+              {guides.map(([id, title, text]) => <article className="site-card" id={id} key={id}><h3>{title}</h3><p>{text}</p></article>)}
+            </div>
+          </div>
+        </section>
+
+        <section className="site-section site-closing" aria-labelledby="site-cta-title">
+          <div className="site-wrap">
+            <h2 id="site-cta-title">Calcule o custo da sua primeira receita.</h2>
+            <Link className="site-button" to={trial}>Experimentar grátis por 7 dias <ArrowRight size={18} aria-hidden="true" /></Link>
+          </div>
+        </section>
+      </main>
+      <footer className="site-footer">
+        <div className="site-wrap site-footer-layout">
+          <a href="#inicio"><img className="site-logo" src={logo} alt="Calcula Aí" width="160" height="50" /></a>
+          <nav aria-label="Rodapé">
+            <Link to="/termos-de-uso">Termos de Uso</Link>
+            <Link to="/politica-de-privacidade">Privacidade</Link>
+            <ManageCookiesButton className="site-footer-button" />
+            <a href="https://www.instagram.com/calculaaii">Instagram</a>
+            <a href="mailto:calculaai.adm@gmail.com">E-mail</a>
+          </nav>
+        </div>
+      </footer>
+    </div>
+  );
+}

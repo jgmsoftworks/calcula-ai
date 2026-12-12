@@ -1,5 +1,50 @@
 import { test, expect } from '../playwright-fixture';
 
+test('visitors see the public home and can open login', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1, name: 'Precificação de alimentos. Saiba quanto sobra.' })).toBeVisible();
+  await expect(page.locator('form, input[type="file"], video, iframe')).toHaveCount(0);
+  await expect(page.locator('main img')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+
+  await page.getByRole('link', { name: 'O sistema', exact: true }).click();
+  await expect(page).toHaveURL(/#produto$/);
+  await expect(page.getByRole('heading', { name: 'Ficha técnica, custos e preços conectados.' })).toBeInViewport();
+
+  await page.getByRole('link', { name: 'Entrar', exact: true }).click();
+  await expect(page).toHaveURL(/\/auth$/);
+  await expect(page.locator('#email')).toBeVisible();
+});
+
+test('public plans show the catalog period and preserve trial attribution', async ({ page }) => {
+  await page.route('**/rest/v1/planos?**', route => route.fulfill({
+    json: [{
+      id: 'fixture-lite',
+      slug: 'lite',
+      nome_publico: 'Iniciante',
+      preco_centavos: 990,
+      preco_anual_centavos: 9590,
+      moeda: 'brl',
+      limites: { produtos: 30, receitas: 5, markups: 1, movimentacoes: -1, pdf_exports: 0 },
+      features: ['Suporte da plataforma'],
+    }],
+  }));
+
+  await page.goto('/?utm_campaign=teste-home#planos');
+  const plans = page.getByRole('region', { name: 'O plano certo para o seu momento.' });
+  await expect(plans.getByRole('heading', { name: 'Iniciante' })).toBeVisible();
+  await expect(plans.getByText('R$ 9,90', { exact: true })).toBeVisible();
+  await plans.getByRole('button', { name: 'Anual', exact: true }).click();
+  await expect(plans.getByText('R$ 95,90', { exact: true })).toBeVisible();
+
+  await plans.getByRole('link', { name: 'Experimentar por 7 dias' }).click();
+  await expect(page.locator('#signupEmail')).toBeVisible();
+  const query = new URL(page.url()).searchParams;
+  expect(query.get('plan')).toBe('lite');
+  expect(query.get('billing')).toBe('yearly');
+  expect(query.get('utm_campaign')).toBe('teste-home');
+});
+
 test('login renders, preserves input and toggles password visibility on desktop/mobile', async ({ page }) => {
   const crashes: string[] = [];
   page.on('pageerror', error => crashes.push(error.message));

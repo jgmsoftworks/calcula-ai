@@ -1,0 +1,249 @@
+.public-home {
+  --site-paper: #efeeea;
+  --site-muted: rgb(239 238 234 / 72%);
+  --site-line: rgb(239 238 234 / 17%);
+  --site-soft: #0c0c0e;
+  --site-card: #121215;
+  min-height: 100vh;
+  background: #000;
+  color: var(--site-paper);
+  font-family: var(--font-body);
+  line-height: 1.6;
+}
+
+.public-home .site-wrap {
+  width: min(1180px, calc(100% - 3rem));
+  margin-inline: auto;
+}
+
+.public-home h1,
+.public-home h2,
+.public-home h3 {
+  color: inherit;
+  font-family: var(--font-display);
+  font-weight: 800;
+  text-wrap: balance;
+}
+
+.public-home h1 {
+  max-width: 13ch;
+  font-size: clamp(2.6rem, 5.35vw, 4.65rem);
+  line-height: 1.06;
+  letter-spacing: -0.053em;
+}
+
+.public-home h2 {
+  max-width: 24ch;
+  font-size: clamp(1.8rem, 3.45vw, 3rem);
+  line-height: 1.13;
+  letter-spacing: -0.04em;
+}
+
+.public-home h3 {
+  font-size: 1.125rem;
+  line-height: 1.3;
+  letter-spacing: -0.018em;
+}
+
+.public-home h1 span,
+.public-home h2 span {
+  display: block;
+  color: hsl(var(--brand-azure));
+  background: var(--gradient-ocean);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.public-home p { margin-top: 0.75rem; color: var(--site-muted); }
+.public-home [id] { scroll-margin-top: 6rem; }
+.public-home a, .public-home summary, .public-home button { -webkit-tap-highlight-color: transparent; }
+.public-home :is(a, summary, button):focus-visible {
+  outline: 2px solid hsl(var(--brand-azure));
+  outline-offset: 4px;
+}
+
+.public-home .site-skip {
+  position: fixed;
+  z-index: 30;
+  top: 0.75rem;
+  left: 0.75rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.45rem;
+  color: #000;
+  background: var(--site-paper);
+  transform: translateY(-150%);
+}
+.public-home .site-skip:focus { transform: none; }
+
+.public-home .site-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: #000;
+  border-bottom: 1px solid var(--site-line);
+}
+.public-home .site-nav,
+.public-home .site-footer-layout {
+  display: flex;
+  min-height: 4.75rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.public-home .site-logo { width: clamp(6.6rem, 13vw, 10rem); height: auto; }
+.public-home nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: clamp(0.75rem, 2.4vw, 2rem);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.public-home nav > a:not(.site-button),
+.public-home .site-footer-button { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.public-home nav > a:not(.site-button):hover,
+.public-home .site-footer-button:hover { text-decoration: underline; text-underline-offset: 0.25em; }
+
+.public-home .site-button {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  padding: 0.65rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: hsl(var(--brand-blue));
+  color: var(--site-paper);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.public-home .site-button:hover { filter: brightness(1.15); }
+.public-home .site-button-outline { background: transparent; border-color: var(--site-line); }
+.public-home .site-button-outline:hover { border-color: hsl(var(--brand-azure)); }
+.public-home .site-text-link { font-weight: 600; text-decoration: underline; text-underline-offset: 0.3em; }
+
+.public-home .site-hero {
+  border-bottom: 3px solid transparent;
+  border-image: var(--gradient-brand-horizontal) 1;
+  padding-block: clamp(3rem, 7.25vw, 6.25rem);
+}
+.public-home .site-hero-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
+  align-items: center;
+  gap: clamp(1.75rem, 5vw, 5rem);
+}
+.public-home .site-lead { max-width: 52ch; margin-top: 1.2rem; font-size: clamp(1rem, 1.35vw, 1.125rem); }
+.public-home .site-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem 1.4rem; margin-top: 1.7rem; }
+.public-home .site-recipe-flow {
+  padding: clamp(1.15rem, 3vw, 2rem);
+  border: 1px solid var(--site-line);
+  border-radius: 1rem;
+  background: radial-gradient(ellipse at top right, hsl(var(--brand-blue) / 0.2), transparent 70%), var(--site-soft);
+}
+.public-home .site-recipe-flow h2 { max-width: none; font-size: 1.2rem; letter-spacing: -0.02em; }
+.public-home .site-recipe-flow ol { margin-top: 1.25rem; }
+.public-home .site-recipe-flow li { display: flex; gap: 0.9rem; padding-block: 1rem; align-items: flex-start; }
+.public-home .site-recipe-flow li + li { border-top: 1px solid var(--site-line); }
+.public-home .site-recipe-flow li:last-child { padding-bottom: 0; }
+.public-home .site-recipe-flow p { margin-top: 0.25rem; font-size: 0.9rem; }
+.public-home .site-icon {
+  display: grid;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border: 1px solid hsl(var(--brand-azure) / 0.35);
+  border-radius: 0.6rem;
+  background: hsl(var(--brand-azure) / 0.11);
+  color: hsl(var(--brand-azure));
+}
+
+.public-home .site-section { padding-block: clamp(2.75rem, 6.8vw, 5.5rem); }
+.public-home .site-soft { border-block: 1px solid var(--site-line); background: var(--site-soft); }
+.public-home .site-intro { max-width: 59ch; }
+.public-home .site-grid,
+.public-home .site-features {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: clamp(1.5rem, 3vw, 2.25rem);
+}
+.public-home .site-challenges { gap: 1.5rem 2.5rem; }
+.public-home .site-challenges article { padding-top: 1rem; border-top: 1px solid var(--site-line); }
+.public-home .site-card { min-width: 0; padding: 1.4rem; border: 1px solid var(--site-line); border-radius: 0.875rem; background: var(--site-card); }
+.public-home .site-card p { font-size: 0.9375rem; }
+.public-home .site-card .site-icon { margin-bottom: 0.95rem; }
+.public-home .site-features { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.public-home .site-features article:last-child { grid-column: span 2; }
+.public-home .site-segments { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 1.5rem; }
+.public-home .site-segments li { border: 1px solid var(--site-line); border-radius: 2rem; padding: 0.3rem 0.75rem; font-size: 0.875rem; color: var(--site-muted); }
+.public-home .site-steps { list-style: decimal inside; }
+.public-home .site-steps h3 { display: inline; }
+.public-home .site-steps li::marker { color: hsl(var(--brand-azure)); font-weight: 800; }
+
+.public-home .site-billing {
+  display: inline-flex;
+  gap: 0.2rem;
+  margin-top: 1.4rem;
+  padding: 0.22rem;
+  border: 1px solid var(--site-line);
+  border-radius: 0.6rem;
+}
+.public-home .site-billing button { min-height: 2.5rem; padding-inline: 1.25rem; border-radius: 0.4rem; font-size: 0.875rem; font-weight: 700; }
+.public-home .site-billing [aria-pressed="true"] { background: hsl(var(--brand-blue)); }
+.public-home .site-plan { display: flex; flex-direction: column; align-items: flex-start; }
+.public-home .site-plan-featured { border-color: hsl(var(--brand-azure) / 0.65); }
+.public-home .site-plan .site-price { color: var(--site-paper); margin-top: 1.3rem; }
+.public-home .site-price strong { font-size: 1.95rem; line-height: 1.1; letter-spacing: -0.045em; }
+.public-home .site-plan-note, .public-home .site-plan .site-plan-note { font-size: 0.875rem; }
+.public-home .site-benefits { display: grid; gap: 0.45rem; margin-block: 1.15rem auto; font-size: 0.875rem; }
+.public-home .site-benefits li { display: flex; align-items: baseline; gap: 0.5rem; }
+.public-home .site-benefits svg { flex: none; color: hsl(var(--brand-azure)); align-self: center; }
+.public-home .site-benefits li:not(:has(svg)) { color: var(--site-muted); padding-left: 1.5rem; }
+.public-home .site-plan .site-button { width: 100%; margin-top: 1.35rem; }
+.public-home .site-plan-fallback .site-button { margin-top: 0.75rem; }
+
+.public-home .site-about { align-items: center; margin-top: 0; gap: 1.5rem 2.5rem; }
+.public-home .site-faq { display: grid; grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); gap: 1.5rem 3rem; align-items: start; }
+.public-home .site-faq details { border-bottom: 1px solid var(--site-line); }
+.public-home .site-faq details:first-child { border-top: 1px solid var(--site-line); }
+.public-home .site-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1rem; cursor: pointer; font-weight: 650; list-style: none; }
+.public-home .site-faq summary::-webkit-details-marker { display: none; }
+.public-home .site-faq summary svg { flex: none; }
+.public-home .site-faq [open] summary svg { transform: rotate(180deg); }
+.public-home .site-faq details p { margin-top: 0; padding-bottom: 1rem; }
+
+.public-home .site-closing { text-align: center; background: radial-gradient(ellipse at bottom center, hsl(var(--brand-blue) / 0.19), transparent 65%); border-top: 1px solid var(--site-line); }
+.public-home .site-closing h2 { margin-inline: auto; }
+.public-home .site-closing .site-button { margin-top: 1.5rem; }
+.public-home .site-footer { border-top: 1px solid var(--site-line); }
+.public-home .site-footer-layout { padding-block: 0.9rem; }
+.public-home .site-footer nav { gap: 0 1.25rem; color: var(--site-muted); }
+
+@media (max-width: 940px) {
+  .public-home .site-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 720px) {
+  .public-home .site-wrap { width: calc(100% - 2rem); }
+  .public-home .site-nav { min-height: 4rem; }
+  .public-home .site-hero-layout,
+  .public-home .site-grid,
+  .public-home .site-faq { grid-template-columns: minmax(0, 1fr); }
+  .public-home .site-footer-layout { flex-direction: column; align-items: flex-start; }
+}
+
+@media (max-width: 430px) {
+  .public-home .site-nav { gap: 0.5rem; }
+  .public-home .site-nav nav { font-size: 0.75rem; gap: 0.5rem; }
+  .public-home .site-nav .site-button { font-size: inherit; padding-inline: 0.6rem; }
+  .public-home .site-features { grid-template-columns: minmax(0, 1fr); }
+  .public-home .site-features article:last-child { grid-column: auto; }
+}
+
+@media (forced-colors: active) {
+  .public-home h1 span, .public-home h2 span { -webkit-text-fill-color: currentColor; }
+}

@@ -1,10 +1,12 @@
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Home, AlertTriangle } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
 
 const NotFound = () => {
   const location = useLocation();
+  const { user } = useAuth();
 
   useEffect(() => {
     console.error(
@@ -31,10 +33,10 @@ const NotFound = () => {
         </div>
         
         <Button asChild variant="gradient" size="lg">
-          <a href="/" className="inline-flex items-center space-x-2">
+          <Link to={user ? "/" : "/auth"} className="inline-flex items-center space-x-2">
             <Home className="h-4 w-4" />
             <span>Voltar ao Dashboard</span>
-          </a>
+          </Link>
         </Button>
       </div>
     </div>

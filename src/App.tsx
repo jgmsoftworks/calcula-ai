@@ -1,4 +1,5 @@
 import { BusinessRegionProvider } from '@/contexts/BusinessRegionProvider';
+import { Capacitor } from '@capacitor/core';
 import { lazy, Suspense } from 'react';
 import { AcquisitionReturn } from '@/components/AcquisitionReturn';
 import '@/i18n';
@@ -6,17 +7,19 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
 import { AuthProvider } from '@/contexts/AuthProvider';
 import { ActivityProvider } from '@/contexts/ActivityProvider';
 import ScrollToTop from "@/components/ScrollToTop";
 import { CookieConsentProvider } from '@/contexts/CookieConsentProvider';
 import { CookieBanner } from "@/components/legal/CookieBanner";
+import { useAuth } from '@/hooks/useAuth';
 
 const AppLayoutRoute = lazy(() => import("@/components/layout/AppLayoutRoute"));
 const Auth = lazy(() => import("./pages/Auth"));
 const Index = lazy(() => import("./pages/Index"));
+const PublicHome = lazy(() => import("./pages/PublicHome"));
 const AuthSuccess = lazy(() => import("./pages/AuthSuccess"));
 const Afiliados = lazy(() => import("./pages/Afiliados"));
 const AuthStripeComplete = lazy(() => import("./pages/AuthStripeComplete"));
@@ -63,6 +66,21 @@ const TermosUso = lazy(() => import("./pages/legal/TermosUso"));
 const PoliticaCookies = lazy(() => import("./pages/legal/PoliticaCookies"));
 
 const queryClient = new QueryClient();
+const routeLoading = <div role="status" className="flex min-h-[50vh] items-center justify-center text-sm text-muted-foreground">Carregando…</div>;
+
+function AppEntryLayout() {
+  const { pathname, hash } = useLocation();
+  const { user, loading } = useAuth();
+  const isWebHome = pathname === '/' && !Capacitor.isNativePlatform();
+  const hasAuthFragment = hash.includes('access_token') || hash.includes('error');
+
+  if (isWebHome && !hasAuthFragment) {
+    if (loading) return routeLoading;
+    if (!user) return <PublicHome />;
+  }
+
+  return <AppLayoutRoute />;
+}
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -83,7 +101,7 @@ const App = () => (
               <ScrollToTop />
               <AcquisitionReturn />
               <CookieBanner />
-              <Suspense fallback={<div role="status" className="flex min-h-[50vh] items-center justify-center text-sm text-muted-foreground">Carregando…</div>}>
+              <Suspense fallback={routeLoading}>
               <Routes>
                 <Route path="/auth" element={<Auth />} />
                 <Route path="/politica-de-privacidade" element={<PoliticaPrivacidade />} />
@@ -97,7 +115,7 @@ const App = () => (
                 <Route path="/affiliate/:code" element={<AffiliatePlanSelector />} />
                 <Route path="/reset-password" element={<ResetPassword />} />
                 <Route path="/producao-compartilhada/:token" element={<ProducaoCompartilhadaPage />} />
-                <Route element={<AppLayoutRoute />}>
+                <Route element={<AppEntryLayout />}>
                   <Route path="/afiliados" element={<Afiliados />} />
                   <Route path="/admin/usuarios" element={<AdminUsers />} />
                   <Route path="/admin/settings" element={<AdminSettings />} />
