@@ -137,18 +137,26 @@
 }
 .public-home .site-lead { max-width: 52ch; margin-top: 1.2rem; font-size: clamp(1rem, 1.35vw, 1.125rem); }
 .public-home .site-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem 1.4rem; margin-top: 1.7rem; }
-.public-home .site-recipe-flow {
-  padding: clamp(1.15rem, 3vw, 2rem);
+.public-home .site-hero-mascots {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
   border: 1px solid var(--site-line);
   border-radius: 1rem;
-  background: radial-gradient(ellipse at top right, hsl(var(--brand-blue) / 0.2), transparent 70%), var(--site-soft);
+  background: var(--site-soft);
 }
-.public-home .site-recipe-flow h2 { max-width: none; font-size: 1.2rem; letter-spacing: -0.02em; }
-.public-home .site-recipe-flow ol { margin-top: 1.25rem; }
-.public-home .site-recipe-flow li { display: flex; gap: 0.9rem; padding-block: 1rem; align-items: flex-start; }
-.public-home .site-recipe-flow li + li { border-top: 1px solid var(--site-line); }
-.public-home .site-recipe-flow li:last-child { padding-bottom: 0; }
-.public-home .site-recipe-flow p { margin-top: 0.25rem; font-size: 0.9rem; }
+.public-home .site-hero-mascots img,
+.public-home .site-hero-mascots video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.public-home .site-hero-mascots video {
+  opacity: 0;
+  pointer-events: none;
+}
 .public-home .site-icon {
   display: grid;
   flex: none;
@@ -230,6 +238,7 @@
 @media (max-width: 720px) {
   .public-home .site-wrap { width: calc(100% - 2rem); }
   .public-home .site-nav { min-height: 4rem; }
+  .public-home .site-hero-mascots { aspect-ratio: 1080 / 500; }
   .public-home .site-hero-layout,
   .public-home .site-grid,
   .public-home .site-faq { grid-template-columns: minmax(0, 1fr); }
