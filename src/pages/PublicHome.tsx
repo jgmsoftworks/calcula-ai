@@ -18,7 +18,7 @@ import { useVisibleLoopVideo } from '@/hooks/useVisibleLoopVideo';
 import { parseAcquisition } from '@/lib/acquisition';
 import './PublicHome.css';
 
-const mobileMascots = { src: mobileMascotVideo, media: '(max-width: 720px)' };
+const mobileMascots = { src: mobileMascotVideo, media: '(max-width: 800px)' };
 
 const challenges = [
   ['Preço no achismo', 'Conheça seus custos antes de definir o preço de cada produto.'],
@@ -190,13 +190,21 @@ export default function PublicHome() {
       <main id="conteudo" tabIndex={-1}>
         <section className="site-hero" aria-labelledby="site-title">
           <div className="site-wrap site-hero-layout">
-            <div>
-              <h1 id="site-title">Precificação de alimentos. <span>Saiba quanto sobra.</span></h1>
-              <p className="site-lead">Calcule o custo das receitas e o preço de venda. A Calcula Aí reúne ficha técnica, markup e controle de estoque para negócios de alimentação.</p>
+            <div className="site-hero-copy">
+              <p className="site-hero-eyebrow">Calcula Aí · Gestão para negócios de alimentação</p>
+              <h1 id="site-title">
+                Precificação de alimentos.<br />
+                <span>Saiba quanto sobra.</span>
+              </h1>
+              <p className="site-lead">
+                Com a Calcula Aí, calcule o custo das receitas e o preço de venda com ficha técnica,
+                markup e controle de estoque. Para docerias e restaurantes que querem vender com mais clareza.
+              </p>
               <div className="site-actions">
                 <Link className="site-button" to={trial}>Experimentar grátis por 7 dias <ArrowRight size={18} aria-hidden="true" /></Link>
                 <a className="site-text-link" href="#produto">Explorar recursos</a>
               </div>
+              <p className="site-hero-caption">Comece grátis e descubra quanto custa sua receita.</p>
             </div>
             <HomeMascots />
           </div>

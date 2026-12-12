@@ -27,6 +27,19 @@ test('hero uses the original robot scene for the viewport and respects reduced m
   await expect.poll(() => mascots.evaluate(image => (image as HTMLImageElement).currentSrc))
     .toContain(`hero-calculaai-${variant}-poster`);
   await expect.poll(() => mascots.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  const opening = page.locator('.site-hero-layout');
+  const [layout, title, scene] = await Promise.all([
+    opening.boundingBox(),
+    opening.getByRole('heading', { level: 1 }).boundingBox(),
+    mascots.boundingBox(),
+  ]);
+  if (!layout || !title || !scene) throw new Error('The public opening did not render');
+  if (isMobile) {
+    expect(scene.y + scene.height).toBeLessThan(title.y);
+  } else {
+    expect(scene.x).toBeGreaterThan(title.x + title.width);
+    expect(scene.width / layout.width).toBeGreaterThan(0.57);
+  }
   const video = page.locator('main video');
   await expect(video).not.toHaveAttribute('src', /.+/);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
