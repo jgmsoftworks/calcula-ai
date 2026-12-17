@@ -29,7 +29,8 @@ it('abre legado com 13º zero, salva rubricas separadas e restringe a escrita à
   render(<FolhaPagamento />);
   fireEvent.click(await screen.findByRole('button', { name: 'Editar Pessoa sintética' }));
   expect(screen.getByLabelText('13º salário em percentual')).toHaveValue('0');
-  expect(screen.getByText(/Cadastros antigos podem conter/)).toBeInTheDocument();
+  expect(screen.queryByText(/Cadastros antigos podem conter/)).not.toBeInTheDocument();
+  expect(screen.getByLabelText('Férias em percentual')).toHaveValue('15');
   fireEvent.change(screen.getByLabelText('Férias em percentual'), { target: { value: '10' } });
   fireEvent.change(screen.getByLabelText('13º salário em percentual'), { target: { value: '5' } });
   fireEvent.click(screen.getByRole('button', { name: /^Atualizar$/ }));

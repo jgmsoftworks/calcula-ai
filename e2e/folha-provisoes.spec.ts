@@ -18,10 +18,16 @@ test('folha separa férias e 13º sem cobrar legado, com edição responsiva e e
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(request.method() === 'GET' ? [person] : null) });
   });
   await page.goto('/e2e/fixtures/folha-provisoes.html');
+  const lista = page.getByRole('list', { name: 'Funcionários' });
+  await expect(lista.getByText('Pessoa sintética')).toBeVisible();
+  await expect(lista.getByText('R$ 2.300,00', { exact: true })).toBeVisible();
+  await expect(lista.getByRole('button', { name: 'Duplicar Pessoa sintética' })).toBeVisible();
+  await expect(lista.getByRole('button', { name: 'Excluir Pessoa sintética' })).toBeVisible();
   await page.getByRole('button', { name: 'Editar Pessoa sintética', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByLabel('13º salário em percentual', { exact: true })).toHaveValue('0');
-  await expect(dialog.getByText(/Cadastros antigos podem conter/)).toBeVisible();
+  await expect(dialog.getByText(/Cadastros antigos podem conter/)).toHaveCount(0);
+  await expect(dialog.getByRole('heading', { name: 'Dados do funcionário' })).toBeVisible();
   await dialog.getByLabel('Férias em percentual', { exact: true }).fill('10');
   await dialog.getByLabel('13º salário em percentual', { exact: true }).fill('5');
   await expect(dialog.getByLabel('13º salário em reais', { exact: true })).toHaveValue(/^R\$\s100,00$/);
@@ -29,6 +35,8 @@ test('folha separa férias e 13º sem cobrar legado, com edição responsiva e e
   const bounds = await dialog.boundingBox();
   expect(bounds!.x).toBeGreaterThanOrEqual(0);
   expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(page.viewportSize()!.width + 1);
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  await expect(dialog.getByRole('button', { name: 'Atualizar', exact: true })).toBeInViewport();
   await dialog.getByRole('button', { name: 'Atualizar', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   expect(writes).toHaveLength(1);

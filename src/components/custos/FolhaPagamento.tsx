@@ -12,7 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, Edit, Trash2, User, Copy } from 'lucide-react';
+import { Plus, Edit, Trash2, User, Users, Copy } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
@@ -661,133 +661,127 @@ function FolhaPagamentoConta() {
   };
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold font-display text-foreground">{localizeText("Folha de Pagamento")}</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Total da Folha: <span className="font-bold text-foreground">{formatCurrency(getTotalFolha())}</span>
-          </p>
-        </div>
+    <div className="space-y-5 animate-fade-in">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h1 className="text-2xl font-bold font-display text-foreground">{localizeText("Folha de Pagamento")}</h1>
         <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
           <DialogTrigger asChild>
-            <Button onClick={handleNewFuncionario} size="sm" className="h-10 w-full gap-1.5 rounded-xl sm:h-9 sm:w-auto">
-              <Plus className="h-3.5 w-3.5" />
+            <Button onClick={handleNewFuncionario} size="sm" className="h-10 w-full gap-2 rounded-xl sm:w-auto">
+              <Plus className="h-4 w-4" />
               Novo Funcionário
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
+          <DialogContent className="flex max-h-[calc(100dvh-1rem)] max-w-5xl flex-col gap-0 overflow-hidden p-0 sm:max-h-[90dvh] sm:p-0">
+            <DialogHeader className="shrink-0 border-b border-border px-5 py-5 pr-14 text-left sm:px-6 sm:pr-16">
               <DialogTitle className="font-display">
                 {editingFuncionario ? 'Editar Funcionário' : 'Novo Funcionário'}
               </DialogTitle>
-              <DialogDescription>Edite os dados, as provisões mensais e a jornada do funcionário.</DialogDescription>
+              <DialogDescription className="sr-only">Edite os dados e encargos do funcionário.</DialogDescription>
             </DialogHeader>
-            <div className="space-y-6">
-              {/* Dados básicos */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="tipo_mao_obra" className="text-xs">Tipo de Mão de Obra *</Label>
-                  <Select value={formData.tipo_mao_obra} onValueChange={(value) => setFormData({ ...formData, tipo_mao_obra: value })}>
-                    <SelectTrigger><SelectValue placeholder="Selecione o tipo" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="direta">Direta</SelectItem>
-                      <SelectItem value="indireta">Indireta</SelectItem>
-                    </SelectContent>
-                  </Select>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">
+              <div className="grid gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+                <div className="min-w-0 space-y-5">
+                  <section className="space-y-4 rounded-xl border border-border bg-card p-4">
+                    <h3 className="text-sm font-semibold font-display text-foreground">Dados do funcionário</h3>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="nome" className="text-xs">Nome *</Label>
+                      <Input id="nome" value={formData.nome} onChange={(e) => setFormData({ ...formData, nome: e.target.value })} placeholder="Ex: João Silva" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="cargo" className="text-xs">Cargo *</Label>
+                      <Input id="cargo" value={formData.cargo} onChange={(e) => setFormData({ ...formData, cargo: e.target.value })} placeholder="Ex: Vendedor, Gerente..." />
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="tipo_mao_obra" className="text-xs">Tipo de Mão de Obra *</Label>
+                        <Select value={formData.tipo_mao_obra} onValueChange={(value) => setFormData({ ...formData, tipo_mao_obra: value })}>
+                          <SelectTrigger id="tipo_mao_obra"><SelectValue placeholder="Selecione o tipo" /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="direta">Direta</SelectItem>
+                            <SelectItem value="indireta">Indireta</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="salario_base" className="text-xs">Salário Bruto *</Label>
+                        <NumericInputPtBr id="salario_base" tipo="valor" min={0} value={parseCurrencyValue(formData.salario_base)} onChange={(value) => handleSalarioBaseChange(formatCurrencyInput(value))} />
+                      </div>
+                    </div>
+                  </section>
+                  <section className="space-y-4 rounded-xl border border-border bg-card p-4">
+                    <h3 className="text-sm font-semibold font-display text-foreground">Calculadora de Horas</h3>
+                    <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="horas_por_dia" className="text-xs leading-tight">Horas por Dia</Label>
+                        <Input id="horas_por_dia" type="text" key={`horas-${formData.horas_por_dia}`} defaultValue={formatDecimalNumber(formData.horas_por_dia)} onBlur={(e) => { const parsed = parseInputValue(e.target.value); handleHorasChange('horas_por_dia', e.target.value); e.target.value = formatDecimalNumber(parsed); }} placeholder="8" autoComplete="off" />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="dias_por_semana" className="text-xs leading-tight">Dias por Semana</Label>
+                        <Input id="dias_por_semana" type="text" key={`dias-${formData.dias_por_semana}`} defaultValue={formatDecimalNumber(formData.dias_por_semana)} onBlur={(e) => { const parsed = parseInputValue(e.target.value); handleHorasChange('dias_por_semana', e.target.value); e.target.value = formatDecimalNumber(parsed); }} placeholder="5" autoComplete="off" />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="semanas_por_mes" className="text-xs leading-tight">Semanas por Mês</Label>
+                        <Input id="semanas_por_mes" type="text" key={`semanas-${formData.semanas_por_mes}`} defaultValue={formatDecimalNumber(formData.semanas_por_mes)} onBlur={(e) => { const parsed = parseInputValue(e.target.value); handleHorasChange('semanas_por_mes', e.target.value); e.target.value = formatDecimalNumber(parsed); }} placeholder="4,33" autoComplete="off" />
+                      </div>
+                    </div>
+                  </section>
                 </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="nome" className="text-xs">Nome *</Label>
-                  <Input id="nome" value={formData.nome} onChange={(e) => setFormData({ ...formData, nome: e.target.value })} placeholder="Ex: João Silva" />
+                <section className="min-w-0 self-start overflow-hidden rounded-xl border border-border bg-card">
+                  <h3 className="border-b border-border px-4 py-3 text-sm font-semibold font-display text-foreground">Encargos sobre o Salário</h3>
+                  <div className="grid grid-cols-[minmax(0,1fr)_72px_minmax(0,116px)] gap-2 bg-muted/50 px-3 py-2 text-xs font-medium text-muted-foreground sm:grid-cols-[minmax(0,1fr)_76px_minmax(0,128px)] sm:gap-3">
+                    <span>Encargo</span>
+                    <span className="text-center">%</span>
+                    <span className="text-right">Valor</span>
+                  </div>
+                  <div className="divide-y divide-border/50">
+                    {[
+                      { label: 'FGTS', percentKey: 'fgts_percent', valorKey: 'fgts_valor' },
+                      { label: 'INSS', percentKey: 'inss_percent', valorKey: 'inss_valor' },
+                      { label: 'RAT', percentKey: 'rat_percent', valorKey: 'rat_valor' },
+                      { label: 'Férias', percentKey: 'ferias_percent', valorKey: 'ferias_valor' },
+                      { label: '13º salário', percentKey: 'decimo_terceiro_percent', valorKey: 'decimo_terceiro_valor' },
+                      { label: 'Vale Transporte', percentKey: 'vale_transporte_percent', valorKey: 'vale_transporte_valor' },
+                      { label: 'Vale Alimentação', percentKey: 'vale_alimentacao_percent', valorKey: 'vale_alimentacao_valor' },
+                      { label: 'Vale Refeição', percentKey: 'vale_refeicao_percent', valorKey: 'vale_refeicao_valor' },
+                      { label: 'Plano de Saúde', percentKey: 'plano_saude_percent', valorKey: 'plano_saude_valor' },
+                      { label: 'Outros', percentKey: 'outros_percent', valorKey: 'outros_valor' }
+                    ].map((encargo) => (
+                      <div key={encargo.label} className="grid grid-cols-[minmax(0,1fr)_72px_minmax(0,116px)] items-center gap-2 px-3 py-2 sm:grid-cols-[minmax(0,1fr)_76px_minmax(0,128px)] sm:gap-3">
+                        <Label className="text-xs font-medium leading-tight">{encargo.label}</Label>
+                        <div className="relative">
+                          <Input aria-label={`${encargo.label} em percentual`} type="text" value={formData[encargo.percentKey as keyof typeof formData]} onChange={(e) => handlePercentChange(encargo.percentKey, e.target.value)} onKeyDown={handleInputKeyDown} onWheel={handleInputWheel} placeholder="0,00" className="h-9 min-w-0 pl-2 pr-5 text-sm tabular-nums" autoComplete="off" />
+                          <span className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground text-xs">%</span>
+                        </div>
+                        <NumericInputPtBr tipo="valor" min={0} aria-label={`${encargo.label} em reais`} value={parseCurrencyValue(String(formData[encargo.valorKey as keyof typeof formData]))} onChange={(value) => handleValueChange(encargo.valorKey, formatCurrencyInput(value))} className="h-9 min-w-0 text-sm tabular-nums" />
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              </div>
+            </div>
+            <div className="shrink-0 space-y-3 border-t border-border bg-card px-4 py-3 sm:px-6 sm:py-4">
+              <div className="grid grid-cols-3 gap-2 rounded-xl bg-primary/5 px-3 py-3 sm:gap-4 sm:px-4">
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-muted-foreground">Custo mensal</p>
+                  <p className="mt-1 text-sm font-bold font-display tabular-nums text-primary sm:text-xl">{formatMoney(calculateCustoTotalFormulario())}</p>
                 </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="cargo" className="text-xs">Cargo *</Label>
-                  <Input id="cargo" value={formData.cargo} onChange={(e) => setFormData({ ...formData, cargo: e.target.value })} placeholder="Ex: Vendedor, Gerente..." />
+                <div className="min-w-0 border-l border-border pl-3 sm:pl-4">
+                  <p className="text-xs font-medium text-muted-foreground">Horas/Mês</p>
+                  <p className="mt-1 text-sm font-semibold font-display tabular-nums text-foreground sm:text-base">{calculateHorasTotais()}h</p>
                 </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="salario_base" className="text-xs">Salário Bruto *</Label>
-                  <NumericInputPtBr id="salario_base" tipo="valor" min={0} value={parseCurrencyValue(formData.salario_base)} onChange={(value) => handleSalarioBaseChange(formatCurrencyInput(value))} />
+                <div className="min-w-0 border-l border-border pl-3 sm:pl-4">
+                  <p className="text-xs font-medium text-muted-foreground">Custo/Hora</p>
+                  <p className="mt-1 text-sm font-semibold font-display tabular-nums text-magenta-purple sm:text-base">
+                    {calculateHorasTotais() > 0 ? formatMoney(calculateCustoPorHora(), { minimumFractionDigits: 4, maximumFractionDigits: 4 }) : "—"}
+                  </p>
                 </div>
               </div>
-
-              {/* Encargos */}
-              <div>
-                <h4 className="text-sm font-semibold font-display mb-3">Encargos sobre o Salário</h4>
-                <p className="mb-3 rounded-xl border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
-                  Férias e 13º são provisões separadas sobre o salário bruto, sem percentual obrigatório.
-                  Cadastros antigos podem conter férias e 13º combinados em “Férias”. Revise manualmente antes de acrescentar 13º para não contar duas vezes.
-                </p>
-                <div className="space-y-2">
-                  {[
-                    { label: 'FGTS', percentKey: 'fgts_percent', valorKey: 'fgts_valor' },
-                    { label: 'INSS', percentKey: 'inss_percent', valorKey: 'inss_valor' },
-                    { label: 'RAT', percentKey: 'rat_percent', valorKey: 'rat_valor' },
-                    { label: 'Férias', percentKey: 'ferias_percent', valorKey: 'ferias_valor' },
-                    { label: '13º salário', percentKey: 'decimo_terceiro_percent', valorKey: 'decimo_terceiro_valor' },
-                    { label: 'Vale Transporte', percentKey: 'vale_transporte_percent', valorKey: 'vale_transporte_valor' },
-                    { label: 'Vale Alimentação', percentKey: 'vale_alimentacao_percent', valorKey: 'vale_alimentacao_valor' },
-                    { label: 'Vale Refeição', percentKey: 'vale_refeicao_percent', valorKey: 'vale_refeicao_valor' },
-                    { label: 'Plano de Saúde', percentKey: 'plano_saude_percent', valorKey: 'plano_saude_valor' },
-                    { label: 'Outros', percentKey: 'outros_percent', valorKey: 'outros_valor' }
-                  ].map((encargo) => (
-                    <div key={encargo.label} className="grid grid-cols-2 md:grid-cols-[1fr_110px_130px] gap-2 md:gap-3 items-center">
-                      <Label className="text-xs font-medium col-span-2 md:col-span-1">{encargo.label}</Label>
-                      <div className="relative">
-                        <Input aria-label={`${encargo.label} em percentual`} type="text" value={formData[encargo.percentKey as keyof typeof formData]} onChange={(e) => handlePercentChange(encargo.percentKey, e.target.value)} onKeyDown={handleInputKeyDown} onWheel={handleInputWheel} placeholder="0,00" className="pr-6 h-8 text-sm" autoComplete="off" />
-                        <span className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground text-xs">%</span>
-                      </div>
-                      <NumericInputPtBr tipo="valor" min={0} aria-label={`${encargo.label} em reais`} value={parseCurrencyValue(String(formData[encargo.valorKey as keyof typeof formData]))} onChange={(value) => handleValueChange(encargo.valorKey, formatCurrencyInput(value))} className="h-8 text-sm" />
-                    </div>
-
-                  ))}
-                </div>
-
-                {/* Calculadora de Horas */}
-                <div className="mt-6">
-                  <h4 className="text-sm font-semibold font-display mb-3">Calculadora de Horas</h4>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="horas_por_dia" className="text-xs">Horas por Dia</Label>
-                      <Input id="horas_por_dia" type="text" key={`horas-${formData.horas_por_dia}`} defaultValue={formatDecimalNumber(formData.horas_por_dia)} onBlur={(e) => { const parsed = parseInputValue(e.target.value); handleHorasChange('horas_por_dia', e.target.value); e.target.value = formatDecimalNumber(parsed); }} placeholder="8" autoComplete="off" />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="dias_por_semana" className="text-xs">Dias por Semana</Label>
-                      <Input id="dias_por_semana" type="text" key={`dias-${formData.dias_por_semana}`} defaultValue={formatDecimalNumber(formData.dias_por_semana)} onBlur={(e) => { const parsed = parseInputValue(e.target.value); handleHorasChange('dias_por_semana', e.target.value); e.target.value = formatDecimalNumber(parsed); }} placeholder="5" autoComplete="off" />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="semanas_por_mes" className="text-xs">Semanas por Mês</Label>
-                      <Input id="semanas_por_mes" type="text" key={`semanas-${formData.semanas_por_mes}`} defaultValue={formatDecimalNumber(formData.semanas_por_mes)} onBlur={(e) => { const parsed = parseInputValue(e.target.value); handleHorasChange('semanas_por_mes', e.target.value); e.target.value = formatDecimalNumber(parsed); }} placeholder="4,33" autoComplete="off" />
-                    </div>
-                  </div>
-                  
-                  <div className="mt-4 p-4 rounded-xl bg-[#0483e4]/5 border border-[#0483e4]/20">
-                    <div className="text-center mb-3">
-                      <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Custo Total deste Funcionário</p>
-                      <p className="text-xl font-bold font-display text-[#0483e4]">{formatMoney(calculateCustoTotalFormulario())}</p>
-                    </div>
-                    <div className="grid grid-cols-2 gap-4 text-center">
-                      <div>
-                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Horas/Mês</p>
-                        <p className="text-sm font-bold font-display">{calculateHorasTotais()}h</p>
-                      </div>
-                      <div>
-                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Custo/Hora</p>
-                        <p className="text-sm font-bold font-display text-[#7328b1]">
-                          {calculateHorasTotais() > 0 ? `${formatMoney(calculateCustoPorHora(), { minimumFractionDigits: 4, maximumFractionDigits: 4 })}` : "—"}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex gap-2">
-                <Button onClick={handleSave} className="flex-1 rounded-xl">
-                  {editingFuncionario ? 'Atualizar' : 'Salvar'}
-                </Button>
-                <Button variant="outline" onClick={() => setIsModalOpen(false)} className="flex-1 rounded-xl">
+              <div className="flex gap-2 sm:justify-end">
+                <Button variant="outline" onClick={() => setIsModalOpen(false)} className="flex-1 rounded-xl sm:flex-none sm:px-6">
                   Cancelar
+                </Button>
+                <Button onClick={handleSave} className="flex-1 rounded-xl sm:flex-none sm:px-8">
+                  {editingFuncionario ? 'Atualizar' : 'Salvar'}
                 </Button>
               </div>
             </div>
@@ -795,82 +789,81 @@ function FolhaPagamentoConta() {
         </Dialog>
       </div>
 
-      {/* Lista de funcionários */}
+      <Card className="overflow-hidden border-border/70">
+        <div className="h-1 bg-gradient-brand-horizontal" />
+        <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6 sm:py-5">
+          <div>
+            <p className="text-xs font-medium text-muted-foreground">Total da Folha</p>
+            <p className="mt-1 text-2xl font-bold font-display tracking-tight tabular-nums text-primary">{formatCurrency(getTotalFolha())}</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <Users className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">Funcionários</p>
+              <p className="text-lg font-semibold font-display tabular-nums text-foreground">{funcionarios.length}</p>
+            </div>
+          </div>
+        </div>
+      </Card>
       {funcionarios.length === 0 ? (
-        <Card className="glass-card overflow-hidden">
-          <div className="h-1 bg-gradient-brand-horizontal" />
+        <Card className="border-border/70">
           <CardContent className="p-12 text-center">
-            <User className="h-10 w-10 text-muted-foreground mx-auto mb-3 opacity-30" />
+            <User className="h-10 w-10 text-muted-foreground mx-auto mb-3 opacity-40" />
             <p className="text-sm font-medium font-display mb-1">{localizeText("Nenhum funcionário cadastrado")}</p>
             <p className="text-xs text-muted-foreground">Clique em "Novo Funcionário" para começar</p>
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-3">
-          {funcionarios.map((funcionario, i) => (
-            <Card key={funcionario.id} className="glass-card overflow-hidden group hover:shadow-elevated transition-all duration-300 animate-slide-up" style={{ animationDelay: `${i * 50}ms` }}>
-              <div className={`h-1 bg-gradient-to-r ${funcionario.tipo_mao_obra === 'direta' ? 'from-[#16a34a] to-[#15803d]' : 'from-[#0483e4] to-[#2c4dc7]'}`} />
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <div className={`p-2 rounded-xl ${funcionario.tipo_mao_obra === 'direta' ? 'bg-[#16a34a]/10' : 'bg-[#0483e4]/10'}`}>
-                      <User className={`h-5 w-5 ${funcionario.tipo_mao_obra === 'direta' ? 'text-[#16a34a]' : 'text-[#0483e4]'}`} />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <p className="text-sm font-medium font-display truncate">{funcionario.nome}</p>
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${
-                          funcionario.tipo_mao_obra === 'direta' 
-                            ? 'bg-[#16a34a]/10 text-[#16a34a]' 
-                            : 'bg-[#0483e4]/10 text-[#0483e4]'
-                        }`}>
-                          {funcionario.tipo_mao_obra === 'direta' ? 'Direta' : 'Indireta'}
-                        </span>
-                      </div>
-                      <p className="text-xs text-muted-foreground">{funcionario.cargo}</p>
-                    </div>
+        <Card className="overflow-hidden border-border/70">
+          <div className="hidden grid-cols-[minmax(0,1fr)_92px_100px_112px_108px] items-center gap-3 border-b border-border bg-muted/50 px-5 py-3 text-xs font-medium text-muted-foreground lg:grid">
+            <span>Funcionário</span>
+            <span>Tipo</span>
+            <span className="text-right">Custo/Hora</span>
+            <span className="text-right">Custo mensal</span>
+            <span className="text-right">Ações</span>
+          </div>
+          <ul aria-label="Funcionários" className="divide-y divide-border/60">
+            {funcionarios.map((funcionario) => (
+              <li key={funcionario.id} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 px-4 py-4 transition-colors hover:bg-muted/30 lg:grid-cols-[minmax(0,1fr)_92px_100px_112px_108px] lg:gap-y-0 lg:px-5 lg:py-3">
+                <div className="col-span-2 col-start-1 row-start-1 flex min-w-0 items-center gap-3 lg:col-span-1">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-xs font-semibold font-display text-primary" aria-hidden="true">
+                    {funcionario.nome.trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase()).join('') || '—'}
                   </div>
-
-                  <div className="flex items-center gap-4">
-                    <div className="hidden md:flex items-center gap-6">
-                      <div className="text-right">
-                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Custo/Hora</p>
-                        <p className="text-sm font-bold font-display text-[#7328b1]">{formatMoney(calculateCustoPorHoraFuncionario(funcionario))}</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Total</p>
-                        <p className="text-sm font-bold font-display text-foreground">{formatMoney(calculateCustoTotal(funcionario))}</p>
-                      </div>
-                    </div>
-                    <div className="flex gap-0.5">
-                      <Button aria-label={`Editar ${funcionario.nome}`} size="sm" variant="ghost" onClick={() => handleEdit(funcionario)} className="h-8 w-8 p-0 rounded-xl">
-                        <Edit className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button size="sm" variant="ghost" onClick={() => handleDuplicate(funcionario)} className="h-8 w-8 p-0 rounded-xl" title="Duplicar">
-                        <Copy className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button size="sm" variant="ghost" onClick={() => handleDelete(funcionario.id)} className="h-8 w-8 p-0 rounded-xl text-destructive hover:text-destructive hover:bg-destructive/10">
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
+                  <div className="min-w-0">
+                    <p className="break-words text-sm font-semibold font-display leading-tight text-foreground">{funcionario.nome}</p>
+                    <p className="mt-1 break-words text-xs text-muted-foreground">{funcionario.cargo}</p>
                   </div>
                 </div>
-
-                {/* Mobile: show values */}
-                <div className="flex md:hidden items-center gap-4 mt-2 pt-2 border-t border-border/30">
-                  <div>
-                    <p className="text-[10px] text-muted-foreground">Custo/Hora</p>
-                    <p className="text-xs font-bold text-[#7328b1]">{formatMoney(calculateCustoPorHoraFuncionario(funcionario))}</p>
-                  </div>
-                  <div>
-                    <p className="text-[10px] text-muted-foreground">Total</p>
-                    <p className="text-xs font-bold">{formatMoney(calculateCustoTotal(funcionario))}</p>
-                  </div>
+                <div className="col-start-1 row-start-2 lg:col-start-2 lg:row-start-1">
+                  <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${funcionario.tipo_mao_obra === 'direta' ? 'bg-green-500/10 text-green-700 dark:text-green-400' : 'bg-primary/10 text-primary'}`}>
+                    {funcionario.tipo_mao_obra === 'direta' ? 'Direta' : 'Indireta'}
+                  </span>
                 </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+                <div className="col-start-2 row-start-2 min-w-0 text-right lg:col-start-3 lg:row-start-1">
+                  <p className="text-xs text-muted-foreground lg:hidden">Custo/Hora</p>
+                  <p className="text-sm font-semibold tabular-nums text-magenta-purple">{formatMoney(calculateCustoPorHoraFuncionario(funcionario))}</p>
+                </div>
+                <div className="col-start-3 row-start-2 min-w-0 text-right lg:col-start-4 lg:row-start-1">
+                  <p className="text-xs text-muted-foreground lg:hidden">Custo mensal</p>
+                  <p className="text-sm font-bold font-display tabular-nums text-foreground">{formatMoney(calculateCustoTotal(funcionario))}</p>
+                </div>
+                <div className="col-start-3 row-start-1 flex justify-end gap-1 lg:col-start-5">
+                  <Button aria-label={`Editar ${funcionario.nome}`} title="Editar" size="sm" variant="ghost" onClick={() => handleEdit(funcionario)} className="h-8 w-8 rounded-lg p-0 text-muted-foreground hover:text-primary">
+                    <Edit className="h-4 w-4" />
+                  </Button>
+                  <Button aria-label={`Duplicar ${funcionario.nome}`} title="Duplicar" size="sm" variant="ghost" onClick={() => handleDuplicate(funcionario)} className="h-8 w-8 rounded-lg p-0 text-muted-foreground hover:text-primary">
+                    <Copy className="h-4 w-4" />
+                  </Button>
+                  <Button aria-label={`Excluir ${funcionario.nome}`} title="Excluir" size="sm" variant="ghost" onClick={() => handleDelete(funcionario.id)} className="h-8 w-8 rounded-lg p-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive">
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Card>
       )}
     </div>
   );
