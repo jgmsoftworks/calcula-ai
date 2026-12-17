@@ -746,13 +746,13 @@ function FolhaPagamentoConta() {
                       { label: 'Plano de Saúde', percentKey: 'plano_saude_percent', valorKey: 'plano_saude_valor' },
                       { label: 'Outros', percentKey: 'outros_percent', valorKey: 'outros_valor' }
                     ].map((encargo) => (
-                      <div key={encargo.label} className="grid grid-cols-[minmax(0,1fr)_72px_minmax(0,116px)] items-center gap-2 px-3 py-2 sm:grid-cols-[minmax(0,1fr)_76px_minmax(0,128px)] sm:gap-3">
+                      <div key={encargo.label} className="grid grid-cols-[minmax(0,1fr)_72px_minmax(0,116px)] items-center gap-2 px-3 py-1.5 sm:grid-cols-[minmax(0,1fr)_76px_minmax(0,128px)] sm:gap-3 lg:py-1">
                         <Label className="text-xs font-medium leading-tight">{encargo.label}</Label>
                         <div className="relative">
-                          <Input aria-label={`${encargo.label} em percentual`} type="text" value={formData[encargo.percentKey as keyof typeof formData]} onChange={(e) => handlePercentChange(encargo.percentKey, e.target.value)} onKeyDown={handleInputKeyDown} onWheel={handleInputWheel} placeholder="0,00" className="h-9 min-w-0 pl-2 pr-5 text-sm tabular-nums" autoComplete="off" />
+                          <Input aria-label={`${encargo.label} em percentual`} type="text" value={formData[encargo.percentKey as keyof typeof formData]} onChange={(e) => handlePercentChange(encargo.percentKey, e.target.value)} onKeyDown={handleInputKeyDown} onWheel={handleInputWheel} placeholder="0,00" className="h-9 min-w-0 pl-2 pr-5 text-sm tabular-nums lg:h-8" autoComplete="off" />
                           <span className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground text-xs">%</span>
                         </div>
-                        <NumericInputPtBr tipo="valor" min={0} aria-label={`${encargo.label} em reais`} value={parseCurrencyValue(String(formData[encargo.valorKey as keyof typeof formData]))} onChange={(value) => handleValueChange(encargo.valorKey, formatCurrencyInput(value))} className="h-9 min-w-0 text-sm tabular-nums" />
+                        <NumericInputPtBr tipo="valor" min={0} aria-label={`${encargo.label} em reais`} value={parseCurrencyValue(String(formData[encargo.valorKey as keyof typeof formData]))} onChange={(value) => handleValueChange(encargo.valorKey, formatCurrencyInput(value))} className="h-9 min-w-0 text-sm tabular-nums lg:h-8" />
                       </div>
                     ))}
                   </div>
