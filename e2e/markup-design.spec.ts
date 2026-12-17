@@ -2,15 +2,18 @@ import { test, expect } from '../playwright-fixture';
 
 const expenses = Array.from({ length: 14 }, (_, index) => ({
   id: 'synthetic-expense-' + index, nome: 'Despesa sintética ' + index,
-  descricao: 'Descrição de teste', valor: 100 + index, categoria_id: null, ativo: true, created_at: '',
+  descricao: 'Descrição de teste', valor: index === 0 ? 5343 : 100 + index, categoria_id: null, ativo: true, created_at: '',
 }));
 
 test('despesas e markups mantêm seus controles acessíveis sem rolagem horizontal', async ({ page }, testInfo) => {
   const configs: Record<string, unknown> = {
     markups_blocos: [{ id: 'synthetic-retail', nome: 'Varejo sintético', gastoSobreFaturamento: 0, impostos: 0,
-      taxasMeiosPagamento: 0, comissoesPlataformas: 0, outros: 0, valorEmReal: 0, lucroDesejado: 20, periodo: 'todos' }],
+      taxasMeiosPagamento: 0, comissoesPlataformas: 0, outros: 0, valorEmReal: 0, lucroDesejado: 15, periodo: 'todos' },
+      { id: 'synthetic-fixed', nome: 'Taxa fixa sintética', gastoSobreFaturamento: 0, impostos: 0,
+        taxasMeiosPagamento: 0, comissoesPlataformas: 0, outros: 0, valorEmReal: 0, lucroDesejado: 15, periodo: 'todos' }],
     faturamentos_historicos: [{ id: 'synthetic-revenue', mes: new Date().toISOString(), valor: 10000 }],
-    'checkbox-states-synthetic-retail': { 'synthetic-expense-0': true },
+    'checkbox-states-synthetic-retail': { 'synthetic-expense-0': true, 'tax-1': true, 'fee-1': true, 'other-1': true },
+    'checkbox-states-synthetic-fixed': { 'synthetic-expense-0': true, 'tax-1': true, 'fee-1': true, 'other-1': true, 'fixed-1': true },
   };
   const categoryWrites: string[] = [];
   await page.route('**/rest/v1/**', async route => {
@@ -20,6 +23,12 @@ test('despesas e markups mantêm seus controles acessíveis sem rolagem horizont
     let data: unknown = [];
     if (table === 'get_my_access') data = { can_access: true, reason: 'active', server_now: new Date().toISOString(), access_mode: 'legacy', plan: 'Empresarial', trial_ends_at: null, subscription_status: 'active', is_admin: false, has_subscription: true };
     if (table === 'despesas_fixas') data = expenses;
+    if (table === 'encargos_venda') data = [
+      { id: 'tax-1', nome: 'Imposto sintético', valor_percentual: 3.95, valor_fixo: 0, ativo: true },
+      { id: 'fee-1', nome: 'Taxa sintética', valor_percentual: 3.89, valor_fixo: 0, ativo: true },
+      { id: 'other-1', nome: 'Outro sintético', valor_percentual: 3.86, valor_fixo: 0, ativo: true },
+      { id: 'fixed-1', nome: 'Taxa fixa sintética', valor_percentual: 0, valor_fixo: 2, ativo: true },
+    ];
     if (table === 'categorias_despesas_fixas' && request.method() !== 'GET') categoryWrites.push(request.method());
     if (table === 'categorias_despesas_fixas') data = [
       { id: 'synthetic-category-1', nome: 'Despesas administrativas e operacionais', descricao: 'Categoria de teste', ativo: true, created_at: '' },
@@ -76,7 +85,27 @@ test('despesas e markups mantêm seus controles acessíveis sem rolagem horizont
   await expect(subrecipeCard.getByRole('button')).toHaveCount(0);
   await expect(subrecipeCard.getByRole('textbox')).toHaveCount(0);
   await expect(subrecipeCard.getByRole('combobox')).toHaveCount(0);
-  await expect(retailCard.getByLabel('Lucro desejado', { exact: true })).toBeVisible();
+  const desiredProfit = retailCard.getByLabel('Lucro desejado', { exact: true });
+  const cmv = retailCard.getByRole('group', { name: 'CMV máximo', exact: true });
+  await expect(desiredProfit).toBeVisible();
+  await expect(cmv).toContainText('19,87%');
+  await expect(retailCard.getByText('5,0327', { exact: true })).toBeVisible();
+  await expect(cmv.getByText('Antes da taxa fixa')).toHaveCount(0);
+  await expect(subrecipeCard.getByRole('group', { name: 'CMV máximo', exact: true })).toHaveCount(0);
+  const fixedCmv = page.getByRole('region', { name: 'Taxa fixa sintética', exact: true }).getByRole('group', { name: 'CMV máximo', exact: true });
+  await expect(fixedCmv).toContainText('19,87%');
+  await expect(fixedCmv.getByText('Antes da taxa fixa')).toBeVisible();
+  const configure = retailCard.getByRole('button', { name: 'Configurar', exact: true });
+  await expect(configure).toHaveText('');
+  if (page.viewportSize()!.width >= 1280) {
+    const period = await retailCard.getByRole('combobox', { name: 'Período:' }).boundingBox();
+    const gear = await configure.boundingBox();
+    expect(Math.abs(period!.y - gear!.y)).toBeLessThan(8);
+  }
+  await desiredProfit.fill('10');
+  await desiredProfit.blur();
+  await expect(cmv).toContainText('24,87%');
+  await expect(fixedCmv).toContainText('19,87%');
   await expect.poll(async () => {
     const sub = await subrecipeCard.boundingBox();
     const retail = await retailCard.boundingBox();

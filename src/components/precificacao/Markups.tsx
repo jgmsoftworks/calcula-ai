@@ -25,6 +25,7 @@ import { PlanRestrictedArea } from '@/components/planos/PlanRestrictedArea';
 import { formatBRL, formatNumber } from '@/lib/formatters';
 import {
   calculateMarkupMultiplier,
+  MARKUP_PERCENTAGE_LIMIT,
   isValidMarkupPercentageTotal,
   maxAllowedProfitPercentage,
   sumMarkupPercentages,
@@ -971,18 +972,23 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
         const blocoInvalido = hasCalculated && !isValidMarkupPercentageTotal(totalPercentuais);
         const markupIdeal = hasCalculated ? calcularMarkupIdealParaExibicao(bloco, calculated) : 1;
         const lucroMaximo = maxAllowedProfitPercentage(totalCustosPercentuais);
+        const faturamentoMedio = calcularValorPeriodoBloco(bloco.periodo);
+        const cmvMaximo = hasCalculated && !blocoInvalido && faturamentoMedio > 0
+          ? MARKUP_PERCENTAGE_LIMIT - totalPercentuais
+          : null;
+        const temTaxaFixa = (calculated?.valorEmReal ?? 0) > 0;
         
         return (
           <Card key={bloco.id} role="region" aria-label={bloco.nome} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border-border/80 bg-card shadow-sm animate-slide-up" style={{ animationDelay: `${index * 100}ms` }}>
-            <CardHeader className="space-y-3 p-4 pb-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex min-w-0 flex-1 items-center gap-2">
+            <CardHeader className="p-4 pb-3">
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 xl:grid-cols-[minmax(0,1fr)_auto_auto_auto] xl:gap-x-5">
+                <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-2">
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10">
                     <Calculator className="h-4 w-4 text-primary" aria-hidden="true" />
                   </div>
                   <CardTitle className="min-w-0 break-words text-base font-display capitalize">{bloco.nome}</CardTitle>
                 </div>
-                <div className="ml-auto flex shrink-0 items-center justify-end gap-1">
+                <div className="col-start-2 row-start-1 flex shrink-0 items-center justify-end gap-1 xl:col-start-4">
                   <Button 
                     size="sm" 
                     variant="ghost" 
@@ -996,10 +1002,10 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
                     size="sm" 
                     variant="outline" 
                     onClick={() => abrirConfiguracaoCompleta(bloco.id)}
-                    className="h-9 gap-1.5 rounded-lg px-3 text-xs"
+                    className="h-9 w-9 rounded-lg p-0 text-muted-foreground hover:text-primary"
+                    aria-label="Configurar" title="Configurar"
                   >
-                    <Settings className="h-3 w-3" />
-                    Configurar
+                    <Settings className="h-4 w-4" aria-hidden="true" />
                   </Button>
                   <Button 
                     size="sm" 
@@ -1011,14 +1017,11 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
                     <Trash2 className="h-3 w-3" />
                   </Button>
                 </div>
-              </div>
-              
-              {/* Período + Média */}
-              <div className="flex flex-wrap items-end justify-between gap-3 border-t border-border/70 pt-3">
-                <div className="flex min-w-0 items-center gap-2">
+
+                <div className="col-start-1 row-start-2 flex min-w-0 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2 xl:col-start-2 xl:row-start-1">
                   <Label className="text-xs font-medium text-muted-foreground whitespace-nowrap" htmlFor={`periodo-${bloco.id}`}>Período:</Label>
                   <Select value={bloco.periodo} onValueChange={(value) => atualizarBloco(bloco.id, 'periodo', value)}>
-                    <SelectTrigger id={`periodo-${bloco.id}`} className="h-9 min-w-0 w-[144px] rounded-lg text-xs">
+                    <SelectTrigger id={`periodo-${bloco.id}`} className="h-9 w-full max-w-[180px] min-w-0 rounded-lg text-xs sm:w-[180px]">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -1030,10 +1033,10 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="ml-auto text-right">
+                <div className="col-start-2 row-start-2 text-right xl:col-start-3 xl:row-start-1">
                   <p className="text-xs text-muted-foreground">{localizeText("Média de faturamento")}</p>
                   <p className="text-sm font-semibold font-display tabular-nums text-foreground">
-                    {formatCurrency(calcularValorPeriodoBloco(bloco.periodo))}
+                    {formatCurrency(faturamentoMedio)}
                   </p>
                 </div>
               </div>
@@ -1042,7 +1045,7 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
             <CardContent className="flex flex-1 flex-col gap-3 p-4 pt-0">
               {renderMarkupGrid(bloco, calculated, hasCalculated)}
               
-              {/* Lucro + Markup ideal */}
+              {/* Lucro, CMV e markup */}
               <div className="mt-auto flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/15 bg-primary/5 px-3 py-3">
                 <div className="space-y-1">
                   <Label htmlFor={`lucro-${bloco.id}`} className="text-xs font-medium text-muted-foreground">Lucro desejado</Label>
@@ -1057,6 +1060,32 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
                       className="h-9 font-semibold tabular-nums"
                     />
                   </div>
+                </div>
+                <div className="min-w-0 space-y-0.5" role="group" aria-label="CMV máximo">
+                  <div className="flex items-center gap-1.5">
+                    <p className="text-xs font-medium text-muted-foreground">CMV máximo</p>
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button type="button" className="rounded text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Como calcular o CMV máximo">
+                            <Info className="h-3 w-3" aria-hidden="true" />
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-xs">
+                          <p>100% menos despesas sobre faturamento, encargos percentuais e lucro desejado. Se houver taxa fixa, desconte também sua participação no preço de venda.</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  </div>
+                  <p className="text-2xl font-bold font-display tabular-nums text-primary" aria-live="polite">
+                    {cmvMaximo === null ? '—' : `${formatNumber(cmvMaximo, 2)}%`}
+                  </p>
+                  {cmvMaximo === null && !blocoInvalido && hasCalculated && faturamentoMedio <= 0 && (
+                    <p className="text-xs text-muted-foreground">Sem faturamento de referência</p>
+                  )}
+                  {cmvMaximo !== null && temTaxaFixa && (
+                    <p className="text-xs text-muted-foreground">Antes da taxa fixa</p>
+                  )}
                 </div>
                 <div className="text-right space-y-0.5">
                   <div className="flex items-center gap-1.5 justify-end">
