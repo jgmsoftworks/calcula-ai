@@ -143,7 +143,10 @@ export async function fetchReceitasPage(
   if (signal) query = query.abortSignal(signal);
   const { data, error, count } = await query;
   if (error) throw error;
-  return { receitas: (data || []).map(calcularDadosReceita) as ReceitaResumo[], total: count || 0 };
+  // Both projections fetch the same cost components; PostgREST's type parser
+  // cannot infer a conditional select string.
+  const rows = (data || []) as unknown as ComponentesCusto[];
+  return { receitas: rows.map(calcularDadosReceita) as unknown as ReceitaResumo[], total: count || 0 };
 }
 
 // Export all filtered records, including records outside the visible page and
