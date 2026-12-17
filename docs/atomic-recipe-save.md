@@ -86,8 +86,8 @@ eventualmente alterados antes desta correção não são reconstruídos.
 ## Listagem compacta e carregamento de receitas (17/12/2026)
 
 A listagem apresenta custo unitário, preço e lucro por unidade no mesmo eixo
-do CMV; custo total do lote, rendimento, tempos e composição permanecem na
-linha expansível. O CMV máximo e o equilíbrio continuam na etapa Precificação.
+do CMV. Cada receita tem um cartão individual, com custo total do lote,
+rendimento, tempos, contagem e composição de custos sempre visíveis, sem expansão. O CMV máximo e o equilíbrio continuam na etapa Precificação.
 Na lista, o CMV fica em vermelho quando ultrapassa a meta do markup; a indicação
 distingue margem abaixo da meta de prejuízo. Sem preço, não há CMV calculável.
 Nenhuma fórmula de preço, persistência ou política de acesso foi alterada.

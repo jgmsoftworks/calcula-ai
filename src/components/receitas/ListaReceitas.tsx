@@ -15,8 +15,7 @@ import { useReceitas } from '@/hooks/useReceitas';
 import { useExportReceitas } from '@/hooks/useExportReceitas';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import { ReceitaCard, RECEITA_ROW_GRID } from './ReceitaCard';
-import { cn } from '@/lib/utils';
+import { ReceitaCard } from './ReceitaCard';
 import { Skeleton } from '@/components/ui/skeleton';
 import { preloadRoute } from '@/lib/routePreload';
 import { useTranslation } from 'react-i18next';
@@ -285,20 +284,15 @@ export function ListaReceitas() {
           {!loading && receitasQuery.isFetching && <span className="flex items-center gap-1.5 text-xs"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Atualizando…</span>}
         </div>
         {loading ? (
-          <div className="rounded-xl border bg-card" aria-hidden="true">
-            {Array.from({ length: 6 }, (_, index) => <div key={index} className="flex items-center gap-3 border-b px-4 py-4 last:border-b-0"><Skeleton className="h-9 w-9 shrink-0" /><Skeleton className="h-4 w-1/3" /><Skeleton className="ml-auto h-4 w-1/6" /></div>)}
+          <div className="space-y-3" aria-hidden="true">
+            {Array.from({ length: 4 }, (_, index) => <div key={index} className="space-y-3 rounded-xl border bg-card p-4"><div className="flex items-center gap-3"><Skeleton className="h-10 w-10 shrink-0" /><Skeleton className="h-4 w-1/3" /></div><Skeleton className="h-3 w-2/3" /><Skeleton className="h-12 w-full" /><Skeleton className="h-3 w-3/4" /></div>)}
           </div>
         ) : receitas.length === 0 ? (
           <div className="text-center py-12 text-muted-foreground">
             {!receitasQuery.isError && t('receitas.noRecipes')}
           </div>
         ) : (
-          <div className="min-w-0 overflow-hidden rounded-xl border border-border/70 bg-card">
-            <div className={cn('hidden items-center gap-3 border-b border-border/70 bg-muted/35 px-4 py-3 text-xs font-medium text-muted-foreground xl:grid', RECEITA_ROW_GRID)}>
-              <span>Receita</span>
-              {['Custo unitário', 'Preço de venda', 'CMV', 'Lucro bruto', 'Lucro líquido'].map(label => <span key={label} className="text-right">{label}</span>)}
-              <span className="text-right pr-2">Ações</span>
-            </div>
+          <div className="min-w-0 space-y-3">
             {receitas.map((receita) => {
               const configKey = receita.markup?.nome
                 ? `markup_${receita.markup.nome.toLowerCase().replace(/\s+/g, '_')}`

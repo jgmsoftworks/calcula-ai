@@ -67,7 +67,8 @@ test('recipe list keeps pricing and recipe actions visible, filters work without
   await expect(filling).toBeVisible();
   const subRow = page.locator('[data-recipe-id="recipe-2"]');
   await expect(subRow.getByText('R$ 4,00', {exact: true})).toBeVisible();
-  await expect(subRow.getByText('R$ 12,00', {exact: true})).toHaveCount(0);
+  await expect(subRow.getByText('R$ 12,00', {exact: true})).toBeVisible();
+  await expect(subRow.getByText('Rendimento', { exact: false })).toContainText('3 un');
   await expect(page.getByText('5 receitas', { exact: true })).toBeVisible();
   await expect(toolbar.getByRole('button', { name: 'Exportar Excel' })).toBeEnabled();
   await expect(page.getByText('CMV máximo', { exact: true })).toHaveCount(0);
@@ -80,11 +81,16 @@ test('recipe list keeps pricing and recipe actions visible, filters work without
   const loss = page.locator('[data-recipe-id="recipe-5"] [data-cmv-status="loss"]');
   await expect(loss.getByText('60,0%', { exact: true })).toHaveClass(/text-destructive/);
   await expect(loss.getByText('Prejuízo', { exact: true })).toBeVisible();
-  const details = page.getByRole('button', { name: `Detalhes de ${recipes[0].nome}` });
-  await details.click();
-  await expect(page.locator('[data-recipe-id="recipe-1"]').getByText('Custo total', {exact: false})).toBeVisible();
-  await details.click();
-  await expect(page.locator('[data-recipe-id="recipe-1"]').getByText('Custo total', {exact: false})).toHaveCount(0);
+  // All recipe details are immediately visible, without expanding a row.
+  const firstCard = page.locator('[data-recipe-id="recipe-1"]');
+  for (const label of ['Rendimento', 'Tempo M.O.', 'Ingredientes', 'Sub-receitas', 'Embalagens', 'Custo total', 'Mão de obra', 'Matéria-prima', 'Embalagem', 'Sub-receitas (custo)']) {
+    await expect(firstCard.getByText(label, { exact: false }).first()).toBeVisible();
+  }
+  await expect(firstCard.getByText('30 min', { exact: true })).toBeVisible();
+  await expect(firstCard.getByText('10 min', { exact: true })).toBeVisible();
+  await expect(firstCard.getByText('R$ 10,00', { exact: true })).toBeVisible();
+  await expect(firstCard.getByText('R$ 2,00', { exact: true })).toBeVisible();
+  await expect(firstCard.getByRole('button', { name: /Detalhes de/ })).toHaveCount(0);
   await expect(page.getByText('Sem preço definido', { exact: true })).toBeVisible();
   await expect(page.getByText('>100%', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Editar', exact: true })).toHaveCount(5);
@@ -94,7 +100,7 @@ test('recipe list keeps pricing and recipe actions visible, filters work without
     expect(Math.abs(searchBox.y - addBox.y)).toBeLessThan(3);
     expect(addBox.x).toBeGreaterThan(searchBox.x + searchBox.width);
     expect((await filling.boundingBox())!.y).toBeGreaterThan((await cake.boundingBox())!.y);
-    expect((await page.locator('[data-recipe-id="recipe-1"]').boundingBox())!.height).toBeLessThan(120);
+    expect((await page.locator('[data-recipe-id="recipe-1"]').boundingBox())!.height).toBeLessThan(225);
   }
   expect(await page.evaluate(() => {
     const main = document.querySelector('main')!;
