@@ -6,7 +6,7 @@ const makeRecipe = (id: string, nome: string, index: number, isSub = false) => (
   tipo_produto_id: isSub ? 'filling' : 'cake', tipo_produto: types[isSub ? 1 : 0],
   markup_id: isSub ? 'sub' : 'credit',
   markup: { id: isSub ? 'sub' : 'credit', nome: isSub ? 'Sub-receita' : 'Crédito', tipo: isSub ? 'sub_receita' : 'normal', margem_lucro: 7 },
-  preco_venda: isSub ? 12 : 40, rendimento_valor: 1, rendimento_unidade: 'un', status: 'finalizada',
+  preco_venda: isSub ? 12 : 40, rendimento_valor: isSub ? 3 : 1, rendimento_unidade: 'un', status: 'finalizada',
   tempo_preparo_total: 30, tempo_preparo_mao_obra: 10,
   ingredientes: [{ quantidade: 1, produto: { custo_unitario: 10, unidade_uso: null, fator_conversao: null } }],
   embalagens: [], mao_obra: [{ valor_total: 2 }], sub_receitas: [],
@@ -65,6 +65,9 @@ test('recipe list keeps pricing and recipe actions visible, filters work without
   const filling = page.getByRole('heading', { name: recipes[1].nome });
   await expect(cake).toBeVisible();
   await expect(filling).toBeVisible();
+  const subRow = page.locator('[data-recipe-id="recipe-2"]');
+  await expect(subRow.getByText('R$ 4,00', {exact: true})).toBeVisible();
+  await expect(subRow.getByText('R$ 12,00', {exact: true})).toHaveCount(0);
   await expect(page.getByText('5 receitas', { exact: true })).toBeVisible();
   await expect(toolbar.getByRole('button', { name: 'Exportar Excel' })).toBeEnabled();
   await expect(page.getByText('CMV máximo', { exact: true })).toHaveCount(0);

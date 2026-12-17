@@ -52,6 +52,8 @@ export function ReceitaCard({ receita, onEdit, onDelete, preloadedDetalhes: mark
     (receita.custo_mao_obra || 0) + (receita.custo_sub_receitas || 0);
   const isSubReceita = receita.markup?.tipo === 'sub_receita';
   const custoBase = sheetBaseCost(custoTotal, receita.rendimento_valor, isSubReceita);
+  // Preparations are stored at batch cost; the list's unit-cost column is per yield unit.
+  const custoUnitario = sheetBaseCost(custoTotal, receita.rendimento_valor, false);
   const hasPrice = receita.preco_venda > 0;
   const lucroBruto = receita.preco_venda - custoBase;
   const calcularLucroLiquido = () => {
@@ -116,8 +118,8 @@ export function ReceitaCard({ receita, onEdit, onDelete, preloadedDetalhes: mark
             </p>
           </div>
         </div>
-        <Metric label="Custo unitário"><span className={cn(moneyClass, 'text-primary')}>{formatMoney(custoBase)}</span></Metric>
-        <Metric label="Preço de venda"><span className={moneyClass}>{hasPrice ? formatMoney(receita.preco_venda) : '—'}</span></Metric>
+        <Metric label="Custo unitário"><span className={cn(moneyClass, 'text-primary')}>{formatMoney(custoUnitario)}</span></Metric>
+        <Metric label="Preço de venda"><span className={moneyClass}>{!isSubReceita && hasPrice ? formatMoney(receita.preco_venda) : '—'}</span></Metric>
         <Metric label="CMV">
           <RecipeCmvCompact cost={custoBase} price={receita.preco_venda} markup={receita.markup} details={markupDetalhes}
             loading={isLoadingDetalhes} valueClassName={moneyClass} />
