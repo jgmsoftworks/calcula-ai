@@ -36,7 +36,7 @@ const ActionButton = ({ icon: Icon, title, onClick, disabled, variant = "ghost" 
         <Button
           variant={variant}
           size="icon"
-          className="h-11 w-11 rounded-xl text-muted-foreground hover:bg-muted/80 hover:text-foreground"
+          className="h-10 w-10 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground sm:h-9 sm:w-9"
           onClick={onClick}
           disabled={disabled}
           aria-label={title}
@@ -178,113 +178,107 @@ export function ReceitaCard({ receita, onEdit, onDelete, preloadedDetalhes, isLo
   };
 
   return (
-    <Card className="group hover:shadow-xl hover:shadow-primary/5 transition-all duration-300 overflow-hidden border-border/40">
-      <CardContent className="p-0">
-        {/* Top gradient accent line */}
-        <div className="h-1 w-full bg-gradient-to-r from-[hsl(205,96%,46%)] via-[hsl(273,63%,42%)] to-[hsl(25,95%,51%)]" />
-        
-        <div className="p-3 md:p-5">
-          {/* Header row */}
-          <div className="flex flex-wrap items-start gap-3 md:gap-4 mb-3 md:mb-4">
-            {/* Number badge */}
-            <div className="flex-shrink-0 w-10 h-10 md:w-14 md:h-14 rounded-xl md:rounded-2xl bg-gradient-to-br from-primary to-secondary text-primary-foreground flex items-center justify-center shadow-lg shadow-primary/20">
-              <span className="text-base md:text-xl font-bold font-display">{receita.numero_sequencial}</span>
-            </div>
-
-            {/* Title & meta */}
-            <div className="flex-1 min-w-0">
-              <h3 className="text-base md:text-lg font-bold font-display truncate">{receita.nome}</h3>
-              <div className="flex items-center gap-1.5 md:gap-2 mt-1 md:mt-1.5 flex-wrap">
-                {receita.tipo_produto?.nome && (
-                  <Badge variant="secondary" className="text-[10px] md:text-xs font-medium bg-accent/10 text-accent border-accent/20 gap-1">
-                    <Tag className="h-3 w-3" />
-                    {receita.tipo_produto.nome}
-                  </Badge>
-                )}
-                {isSubReceita && (
-                  <Badge className="text-[10px] md:text-xs font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20 gap-1" variant="outline">
-                    <Package className="h-3 w-3" />
-                    Sub-receita
-                  </Badge>
-                )}
-                {receita.markup?.nome && !isSubReceita && (
-                  <Badge variant="outline" className="text-[10px] md:text-xs font-medium bg-primary/5 text-primary border-primary/20 gap-1">
-                    <TrendingUp className="h-3 w-3" />
-                    {receita.markup.nome}
-                  </Badge>
-                )}
-                <span className="text-[10px] md:text-xs text-muted-foreground">
-                  Rend: {receita.rendimento_valor || 0} {receita.rendimento_unidade || 'un'}
-                </span>
-              </div>
-            </div>
-
-            {/* Actions — full width row on mobile */}
-            <div className="flex w-full items-center justify-end gap-0.5 opacity-100 transition-opacity group-hover:opacity-100 xl:w-auto xl:opacity-60">
-              <ActionButton icon={Download} title="Baixar PDF" onClick={handleDownloadPDF} disabled={exportingPDF} />
-              <ActionButton icon={Eye} title="Visualizar" onClick={handleOpenPreview} disabled={loadingPreview} />
-              <ActionButton icon={Edit} title="Editar" onClick={() => onEdit(receita)} />
-              <ActionButton icon={Copy} title="Duplicar" onClick={handleDuplicate} disabled={duplicating} />
-              <ActionButton icon={Trash2} title={localizeText("Excluir")} onClick={() => setDeleteOpen(true)} />
-              {deleteOpen && <ExcluirReceitaModal receitaId={receita.id} nome={receita.nome}
-                onClose={() => setDeleteOpen(false)} onDeleted={onDelete} />}
-            </div>
+    <Card className="min-w-0 overflow-hidden rounded-xl border-border/70 shadow-none transition-colors hover:border-primary/30">
+      <CardContent className="space-y-3 p-3 sm:p-4">
+        {/* Header row */}
+        <div className="flex min-w-0 flex-wrap items-start gap-2.5 sm:items-center sm:gap-3">
+          {/* Number badge */}
+          <div className="flex h-10 min-w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 px-2 text-primary">
+            <span className="text-sm font-semibold tabular-nums">{receita.numero_sequencial}</span>
           </div>
 
-          {/* Stats pills row */}
-          <div className="mb-3 grid grid-cols-3 gap-1.5 md:mb-4 md:gap-2 xl:flex xl:items-center">
-            <StatPill icon={Clock} label="Tempo" value={`${receita.tempo_preparo_total || 0} min`} />
-            <StatPill icon={Users} label="M.O." value={`${receita.tempo_preparo_mao_obra || 0} min`} />
-            <StatPill label="Ingredientes" value={receita.total_ingredientes || 0} />
-            <StatPill icon={Layers} label="Sub-rec." value={receita.total_sub_receitas || 0} />
-            <StatPill icon={BoxSelect} label="Embal." value={receita.total_embalagens || 0} />
-          </div>
-
-          {/* Financial grid */}
-          <div className="mb-2 grid grid-cols-2 gap-1.5 md:mb-3 md:gap-2 xl:grid-cols-4">
-            <FinancialCell label="Mão de Obra" value={receita.custo_mao_obra || 0} />
-            <FinancialCell label="Matéria-Prima" value={receita.custo_ingredientes || 0} />
-            <FinancialCell label="Embalagem" value={receita.custo_embalagens || 0} />
-            <FinancialCell label="Custo Total" value={custoTotal} highlight />
-          </div>
-
-          {/* Bottom financial row */}
-          <div className="grid grid-cols-2 gap-1.5 md:gap-2 xl:grid-cols-4">
-            <div className="rounded-xl bg-muted/50 p-2 md:p-3 text-center">
-              <div className="text-[10px] md:text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-0.5 md:mb-1">Preço Venda</div>
-              <div className="text-sm md:text-lg font-bold font-display">{formatMoney(receita.preco_venda)}</div>
-            </div>
-            <div className="rounded-xl bg-muted/50 p-2 md:p-3 text-center">
-              <div className="text-[10px] md:text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-0.5 md:mb-1">
-                CMV
-              </div>
-              <div className={cn("text-sm md:text-lg font-bold font-display", isSubReceita ? 'text-foreground' : cmvColor)}>
-                {isSubReceita ? '—' : cmvDisplay}
-              </div>
-            </div>
-            <div className="rounded-xl bg-muted/50 p-2 md:p-3 text-center">
-              <div className="text-[10px] md:text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-0.5 md:mb-1">Lucro Bruto</div>
-              <div className={cn(
-                "text-sm md:text-lg font-bold font-display",
-                isSubReceita ? 'text-foreground' : lucroBruto > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'
-              )}>
-                {isSubReceita ? '—' : `${formatMoney(lucroBruto)}`}
-              </div>
-            </div>
-            <div className="rounded-xl bg-muted/50 p-2 md:p-3 text-center">
-              <div className="text-[10px] md:text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-0.5 md:mb-1">Lucro Líquido</div>
-              {isLoadingDetalhes && !isSubReceita ? (
-                <Skeleton className="h-5 md:h-7 w-16 md:w-20 mx-auto" />
-              ) : (
-                <div className={cn(
-                  "text-sm md:text-lg font-bold font-display",
-                  isSubReceita ? 'text-foreground' : !markupDetalhes ? 'text-muted-foreground' : lucroLiquido > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'
-                )}>
-                  {isSubReceita ? '—' : markupDetalhes ? `${formatMoney(lucroLiquido)}` : '—'}
-                </div>
+          {/* Title & meta */}
+          <div className="flex-1 min-w-0">
+            <h3 className="break-words text-base font-semibold leading-tight">{receita.nome}</h3>
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+              {receita.tipo_produto?.nome && (
+                <Badge variant="secondary" className="text-[11px] font-medium bg-accent/10 text-accent border-accent/20 gap-1">
+                  <Tag className="h-3 w-3" />
+                  {receita.tipo_produto.nome}
+                </Badge>
               )}
+              {isSubReceita && (
+                <Badge className="text-[11px] font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20 gap-1" variant="outline">
+                  <Package className="h-3 w-3" />
+                  Sub-receita
+                </Badge>
+              )}
+              {receita.markup?.nome && !isSubReceita && (
+                <Badge variant="outline" className="text-[11px] font-medium bg-primary/5 text-primary border-primary/20 gap-1">
+                  <TrendingUp className="h-3 w-3" />
+                  {receita.markup.nome}
+                </Badge>
+              )}
+              <span className="text-xs text-muted-foreground">
+                Rend: {receita.rendimento_valor || 0} {receita.rendimento_unidade || 'un'}
+              </span>
             </div>
           </div>
+
+          {/* Actions — full width row on mobile */}
+          <div className="flex w-full shrink-0 flex-wrap items-center justify-end gap-0.5 sm:w-auto">
+            <ActionButton icon={Download} title="Baixar PDF" onClick={handleDownloadPDF} disabled={exportingPDF} />
+            <ActionButton icon={Eye} title="Visualizar" onClick={handleOpenPreview} disabled={loadingPreview} />
+            <ActionButton icon={Edit} title="Editar" onClick={() => onEdit(receita)} />
+            <ActionButton icon={Copy} title="Duplicar" onClick={handleDuplicate} disabled={duplicating} />
+            <ActionButton icon={Trash2} title={localizeText("Excluir")} onClick={() => setDeleteOpen(true)} />
+            {deleteOpen && <ExcluirReceitaModal receitaId={receita.id} nome={receita.nome}
+              onClose={() => setDeleteOpen(false)} onDeleted={onDelete} />}
+          </div>
+        </div>
+
+        {/* Stats pills row */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+          <StatPill icon={Clock} label="Tempo" value={`${receita.tempo_preparo_total || 0} min`} />
+          <StatPill icon={Users} label="M.O." value={`${receita.tempo_preparo_mao_obra || 0} min`} />
+          <StatPill label="Ingredientes" value={receita.total_ingredientes || 0} />
+          <StatPill icon={Layers} label="Sub-rec." value={receita.total_sub_receitas || 0} />
+          <StatPill icon={BoxSelect} label="Embal." value={receita.total_embalagens || 0} />
+        </div>
+
+        {/* Main pricing metrics */}
+        <div className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-3 border-t border-border/70 pt-3 sm:grid-cols-3 xl:grid-cols-5">
+          <FinancialCell label="Custo Total" value={custoTotal} highlight />
+          <div className="min-w-0">
+            <div className="mb-0.5 text-xs text-muted-foreground">Preço Venda</div>
+            <div className="break-words text-base font-semibold tabular-nums sm:text-lg">{formatMoney(receita.preco_venda)}</div>
+          </div>
+          <div className="min-w-0">
+            <div className="mb-0.5 text-xs text-muted-foreground">
+              CMV
+            </div>
+            <div className={cn("break-words text-base font-semibold tabular-nums sm:text-lg", isSubReceita ? 'text-foreground' : cmvColor)}>
+              {isSubReceita ? '—' : cmvDisplay}
+            </div>
+          </div>
+          <div className="min-w-0">
+            <div className="mb-0.5 text-xs text-muted-foreground">Lucro Bruto</div>
+            <div className={cn(
+              "break-words text-base font-semibold tabular-nums sm:text-lg",
+              isSubReceita ? 'text-foreground' : lucroBruto > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'
+            )}>
+              {isSubReceita ? '—' : `${formatMoney(lucroBruto)}`}
+            </div>
+          </div>
+          <div className="min-w-0">
+            <div className="mb-0.5 text-xs text-muted-foreground">Lucro Líquido</div>
+            {isLoadingDetalhes && !isSubReceita ? (
+              <Skeleton className="h-5 w-20" />
+            ) : (
+              <div className={cn(
+                "break-words text-base font-semibold tabular-nums sm:text-lg",
+                isSubReceita ? 'text-foreground' : !markupDetalhes ? 'text-muted-foreground' : lucroLiquido > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'
+              )}>
+                {isSubReceita ? '—' : markupDetalhes ? `${formatMoney(lucroLiquido)}` : '—'}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 border-t border-border/60 pt-2.5 text-xs">
+          <CostDetail label="Mão de Obra" value={receita.custo_mao_obra || 0} />
+          <CostDetail label="Matéria-Prima" value={receita.custo_ingredientes || 0} />
+          <CostDetail label="Embalagem" value={receita.custo_embalagens || 0} />
         </div>
       </CardContent>
 
@@ -300,10 +294,10 @@ export function ReceitaCard({ receita, onEdit, onDelete, preloadedDetalhes, isLo
 function StatPill({ icon: Icon, label, value }: { icon?: import('lucide-react').LucideIcon; label: string; value: string | number }) {
   usePortugalTranslation();
   return (
-    <div className="flex items-center gap-1 md:gap-1.5 px-2 md:px-2.5 py-1 rounded-lg bg-muted/60 text-[10px] md:text-xs">
-      {Icon && <Icon className="h-3 w-3 text-muted-foreground" />}
-      <span className="hidden md:inline text-muted-foreground">{label}</span>
-      <span className="font-semibold">{value}</span>
+    <div className="flex items-center gap-1.5 text-xs">
+      {Icon && <Icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
+      <span className="text-muted-foreground">{label}</span>
+      <span className="font-medium tabular-nums">{value}</span>
     </div>
   );
 }
@@ -311,21 +305,21 @@ function StatPill({ icon: Icon, label, value }: { icon?: import('lucide-react').
 function FinancialCell({ label, value, highlight = false }: { label: string; value: number; highlight?: boolean }) {
   usePortugalTranslation();
   return (
-    <div className={cn(
-      "rounded-xl p-2 md:p-3 text-center transition-colors",
-      highlight 
-        ? "bg-gradient-to-br from-primary to-secondary text-primary-foreground shadow-md shadow-primary/15" 
-        : "bg-muted/50"
-    )}>
-      <div className={cn(
-        "text-[10px] md:text-[11px] font-medium uppercase tracking-wider mb-0.5 md:mb-1",
-        highlight ? "text-primary-foreground/80" : "text-muted-foreground"
-      )}>
-        {label}
-      </div>
-      <div className={cn("text-xs md:text-sm font-bold font-display", highlight && "text-primary-foreground")}>
+    <div className="min-w-0">
+      <div className="mb-0.5 text-xs text-muted-foreground">{label}</div>
+      <div className={cn("break-words text-base font-semibold tabular-nums sm:text-lg", highlight && "text-primary")}>
         {formatMoney(value)}
       </div>
     </div>
+  );
+}
+
+function CostDetail({ label, value }: { label: string; value: number }) {
+  usePortugalTranslation();
+  return (
+    <span className="flex flex-wrap items-baseline gap-x-1.5">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="font-medium tabular-nums">{formatMoney(value)}</span>
+    </span>
   );
 }

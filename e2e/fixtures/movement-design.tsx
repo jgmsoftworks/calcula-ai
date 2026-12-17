@@ -12,6 +12,7 @@ import Dashboard from '../../src/pages/Dashboard';
 import RelatoriosEstoque from '../../src/pages/RelatoriosEstoque';
 import { PlanLimitProvider } from '../../src/contexts/PlanLimitProvider';
 import ReceitaEditor from '../../src/pages/ReceitaEditor';
+import { ListaReceitas } from '../../src/components/receitas/ListaReceitas';
 import Estoque from '../../src/pages/Estoque';
 import Geladeira from '../../src/pages/Geladeira';
 import Movimentacao from '../../src/pages/Movimentacao';
@@ -23,7 +24,7 @@ const client = new QueryClient({ defaultOptions: { queries: { retry: false } } }
 export default function Fixture() {
   const [open, setOpen] = useState(new URLSearchParams(window.location.search).has('types'));
   const params = new URLSearchParams(window.location.search);
-  const initialPath = params.has('markups') ? '/precificacao/markups' : params.has('expenses') ? '/precificacao/despesas-fixas' : params.has('reports') ? '/relatorios/estoque' : params.has('home') ? '/' : params.has('revenue') ? '/precificacao/media-faturamento' : '/estoque/movimentacoes';
+  const initialPath = params.has('recipes') ? '/receitas' : params.has('markups') ? '/precificacao/markups' : params.has('expenses') ? '/precificacao/despesas-fixas' : params.has('reports') ? '/relatorios/estoque' : params.has('home') ? '/' : params.has('revenue') ? '/precificacao/media-faturamento' : '/estoque/movimentacoes';
   return <AuthContext.Provider value={auth}><QueryClientProvider client={client}><MemoryRouter initialEntries={[initialPath]}><AppLayout>
     <Toaster />
     <Routes>
@@ -36,7 +37,7 @@ export default function Fixture() {
       <Route path="/estoque" element={<PlanLimitProvider><Estoque /></PlanLimitProvider>} />
       <Route path="/estoque/geladeira" element={<Geladeira />} />
       <Route path="/estoque/movimentacoes" element={<Movimentacao />} />
-      <Route path="/receitas" element={<div><p>Lista de receitas de teste</p><div style={{ height: 1800 }} /><p>Fim da lista de receitas de teste</p></div>} />
+      <Route path="/receitas" element={params.has('recipes') ? <PlanLimitProvider><ListaReceitas /></PlanLimitProvider> : <div><p>Lista de receitas de teste</p><div style={{ height: 1800 }} /><p>Fim da lista de receitas de teste</p></div>} />
     </Routes>
     <TiposProdutoModal open={open} onOpenChange={setOpen} />
   </AppLayout></MemoryRouter></QueryClientProvider></AuthContext.Provider>;

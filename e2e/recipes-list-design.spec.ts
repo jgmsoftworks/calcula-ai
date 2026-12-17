@@ -1,0 +1,76 @@
+import { test, expect } from '../playwright-fixture';
+
+const types = [{ id: 'cake', nome: 'Bolos' }, { id: 'filling', nome: 'Recheios' }];
+const makeRecipe = (id: string, nome: string, index: number, isSub = false) => ({
+  id, nome, numero_sequencial: index, user_id: '00000000-0000-4000-8000-000000000001',
+  tipo_produto_id: isSub ? 'filling' : 'cake', tipo_produto: types[isSub ? 1 : 0],
+  markup_id: isSub ? 'sub' : 'credit',
+  markup: { id: isSub ? 'sub' : 'credit', nome: isSub ? 'Sub-receita' : 'Crédito', tipo: isSub ? 'sub_receita' : 'normal' },
+  preco_venda: isSub ? 12 : 40, rendimento_valor: 1, rendimento_unidade: 'un', status: 'finalizada',
+  tempo_preparo_total: 30, tempo_preparo_mao_obra: 10,
+  ingredientes: [{ quantidade: 1, produto: { custo_unitario: 10, unidade_uso: null, fator_conversao: null } }],
+  embalagens: [], mao_obra: [{ valor_total: 2 }], sub_receitas: [],
+});
+const recipes = [
+  makeRecipe('recipe-1', 'Bolo gelado de abacaxi com coco e creme', 2),
+  makeRecipe('recipe-2', 'Recheio de chocolate', 1, true),
+];
+
+test('recipe list keeps pricing and recipe actions visible, filters work without horizontal overflow', async ({ page }, testInfo) => {
+  await page.route('**/rest/v1/**', async route => {
+    const url = new URL(route.request().url());
+    const table = url.pathname.split('/').pop();
+    let data: unknown = [];
+    const headers: Record<string, string> = {};
+    if (table === 'get_my_access') data = { can_access: true, reason: 'active', server_now: new Date().toISOString(), access_mode: 'legacy', plan: 'Empresarial', trial_ends_at: null, subscription_status: 'active', grace_period_ends_at: null, access_blocked_at: null, is_admin: false, has_subscription: true };
+    if (table === 'tipos_produto') data = types;
+    if (table === 'markups') data = [{ id: 'sub' }];
+    if (table === 'user_configurations') data = [{ type: 'markup_crédito', configuration: { gastoSobreFaturamento: 20 } }];
+    if (table === 'receitas') {
+      const search = url.searchParams.get('nome')?.replace(/^ilike\.%|%$/g, '').toLowerCase();
+      const tipo = url.searchParams.get('tipo_produto_id')?.replace('eq.', '');
+      const markup = url.searchParams.get('markup_id');
+      const result = recipes.filter(r => (!search || r.nome.toLowerCase().includes(search)) && (!tipo || r.tipo_produto_id === tipo) && (!markup || markup !== 'in.(sub)' || r.markup_id === 'sub'));
+      data = result;
+      headers['content-range'] = result.length ? `0-${result.length - 1}/${result.length}` : '*/0';
+    }
+    await route.fulfill({ status: 200, headers, contentType: 'application/json', body: JSON.stringify(data) });
+  });
+  if (testInfo.project.name === 'desktop') await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/e2e/fixtures/movement-design.html?recipes');
+  const toolbar = page.getByRole('group', { name: 'Buscar, filtrar e gerenciar receitas' });
+  const search = toolbar.getByRole('textbox');
+  const add = toolbar.getByRole('button', { name: 'Nova Receita', exact: true });
+  await expect(search).toBeVisible();
+  await expect(add).toBeVisible();
+  await expect(toolbar.getByRole('button', { name: 'Exportar Excel' })).toBeEnabled();
+  const cake = page.getByRole('heading', { name: recipes[0].nome });
+  const filling = page.getByRole('heading', { name: recipes[1].nome });
+  await expect(cake).toBeVisible();
+  await expect(filling).toBeVisible();
+  await expect(page.getByText('Custo Total', { exact: true })).toHaveCount(2);
+  await expect(page.getByText('CMV', { exact: true })).toHaveCount(2);
+  await expect(page.getByText('Lucro Líquido', { exact: true })).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'Editar', exact: true })).toHaveCount(2);
+  if (testInfo.project.name === 'desktop') {
+    const searchBox = (await search.boundingBox())!;
+    const addBox = (await add.boundingBox())!;
+    expect(Math.abs(searchBox.y - addBox.y)).toBeLessThan(3);
+    expect(addBox.x).toBeGreaterThan(searchBox.x + searchBox.width);
+    expect((await filling.boundingBox())!.y).toBeGreaterThan((await cake.boundingBox())!.y);
+  }
+  expect(await page.evaluate(() => {
+    const main = document.querySelector('main')!;
+    return main.scrollWidth <= main.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 1;
+  })).toBeTruthy();
+  await page.screenshot({ path: testInfo.outputPath('recipe-list.png'), animations: 'disabled' });
+  await search.fill('Recheio');
+  await expect(cake).toHaveCount(0);
+  await expect(filling).toBeVisible();
+  await search.clear();
+  await expect(cake).toBeVisible();
+  await toolbar.getByRole('combobox', { name: 'Filtrar por tipo de produto' }).click();
+  await page.getByRole('option', { name: 'Bolos', exact: true }).click();
+  await expect(cake).toBeVisible();
+  await expect(filling).toHaveCount(0);
+});
