@@ -60,3 +60,25 @@ export function RecipeCmvLimit({ price, markup, details, loading, valueClassName
     </>
   );
 }
+
+/** Compact list indicator: the target is visible in the editor, not a second column. */
+export function RecipeCmvCompact({ cost, price, markup, details, loading, valueClassName }: CmvProps) {
+  const sub = markup?.tipo === 'sub_receita';
+  const actual = sub ? null : sheetCmvPercent(cost, price);
+  const limits = recipeCmvLimits(markup, details, price);
+  const status = recipeCmvStatus(cost, price, limits);
+  const overLimit = Boolean(!sub && actual !== null && (status === 'loss' || status === 'below-target' ||
+    (status === 'break-even' && limits && limits.target < limits.breakEven)));
+  const hint = sub ? 'Não se aplica' : loading && status === 'unknown' ? 'Calculando limite…' : labels[status];
+  const warning = sub ? null : status === 'loss' ? 'Prejuízo' : status === 'break-even' ? 'Sem lucro' :
+    status === 'below-target' ? 'Abaixo da meta' : status === 'no-price' ? 'Sem preço definido' :
+    status === 'unknown' ? (loading ? 'Calculando…' : 'Limite indisponível') : null;
+  return (
+    <div title={localizeText(hint)} data-cmv-status={sub ? 'not-applicable' : status}>
+      <div className={cn(valueClassName, actual === null || status === 'unknown' ? 'text-muted-foreground' : overLimit ? 'text-destructive' : 'text-foreground')}>
+        {actual === null ? '—' : percent(actual, 1)}
+      </div>
+      {warning && <p className={cn('text-[11px] leading-tight', overLimit ? 'text-destructive' : 'text-muted-foreground')}>{localizeText(warning)}</p>}
+    </div>
+  );
+}

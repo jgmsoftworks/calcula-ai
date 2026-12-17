@@ -15,6 +15,8 @@ const recipes = [
   makeRecipe('recipe-1', 'Bolo gelado de abacaxi com coco e creme', 2),
   makeRecipe('recipe-2', 'Recheio de chocolate', 1, true),
   { ...makeRecipe('recipe-3', 'Bolo sem preço', 3), preco_venda: 0 },
+  { ...makeRecipe('recipe-4', 'Bolo abaixo da meta', 4), preco_venda: 28 },
+  { ...makeRecipe('recipe-5', 'Bolo com prejuízo', 5), preco_venda: 20 },
 ];
 
 test('recipe list keeps pricing and recipe actions visible, filters work without horizontal overflow', async ({ page }, testInfo) => {
@@ -63,23 +65,33 @@ test('recipe list keeps pricing and recipe actions visible, filters work without
   const filling = page.getByRole('heading', { name: recipes[1].nome });
   await expect(cake).toBeVisible();
   await expect(filling).toBeVisible();
-  await expect(page.getByText('3 receitas', { exact: true })).toBeVisible();
+  await expect(page.getByText('5 receitas', { exact: true })).toBeVisible();
   await expect(toolbar.getByRole('button', { name: 'Exportar Excel' })).toBeEnabled();
-  await expect(page.getByText('Custo Total', { exact: true })).toHaveCount(3);
-  await expect(page.getByText('CMV', { exact: true })).toHaveCount(3);
-  await expect(page.getByText('CMV máximo', { exact: true })).toHaveCount(3);
-  await expect(page.getByText('41,33%', { exact: true })).toHaveCount(2);
-  await expect(page.getByText('Equilíbrio: 48,33%', { exact: true })).toHaveCount(2);
+  await expect(page.getByText('CMV máximo', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('41,33%', { exact: true })).toHaveCount(0);
+  const healthy = page.locator('[data-recipe-id="recipe-1"] [data-cmv-status="on-target"]');
+  await expect(healthy.getByText('30,0%', { exact: true })).not.toHaveClass(/text-destructive/);
+  const belowTarget = page.locator('[data-recipe-id="recipe-4"] [data-cmv-status="below-target"]');
+  await expect(belowTarget.getByText('42,9%', { exact: true })).toHaveClass(/text-destructive/);
+  await expect(belowTarget.getByText('Abaixo da meta', { exact: true })).toBeVisible();
+  const loss = page.locator('[data-recipe-id="recipe-5"] [data-cmv-status="loss"]');
+  await expect(loss.getByText('60,0%', { exact: true })).toHaveClass(/text-destructive/);
+  await expect(loss.getByText('Prejuízo', { exact: true })).toBeVisible();
+  const details = page.getByRole('button', { name: `Detalhes de ${recipes[0].nome}` });
+  await details.click();
+  await expect(page.locator('[data-recipe-id="recipe-1"]').getByText('Custo total', {exact: false})).toBeVisible();
+  await details.click();
+  await expect(page.locator('[data-recipe-id="recipe-1"]').getByText('Custo total', {exact: false})).toHaveCount(0);
   await expect(page.getByText('Sem preço definido', { exact: true })).toBeVisible();
   await expect(page.getByText('>100%', { exact: true })).toHaveCount(0);
-  await expect(page.getByText('Lucro Líquido', { exact: true })).toHaveCount(3);
-  await expect(page.getByRole('button', { name: 'Editar', exact: true })).toHaveCount(3);
+  await expect(page.getByRole('button', { name: 'Editar', exact: true })).toHaveCount(5);
   if (testInfo.project.name === 'desktop') {
     const searchBox = (await search.boundingBox())!;
     const addBox = (await add.boundingBox())!;
     expect(Math.abs(searchBox.y - addBox.y)).toBeLessThan(3);
     expect(addBox.x).toBeGreaterThan(searchBox.x + searchBox.width);
     expect((await filling.boundingBox())!.y).toBeGreaterThan((await cake.boundingBox())!.y);
+    expect((await page.locator('[data-recipe-id="recipe-1"]').boundingBox())!.height).toBeLessThan(120);
   }
   expect(await page.evaluate(() => {
     const main = document.querySelector('main')!;

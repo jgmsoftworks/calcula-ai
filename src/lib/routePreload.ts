@@ -8,6 +8,7 @@ const loaders: Record<string, () => Promise<unknown>> = {
   '/estoque/historico': () => import('@/pages/EstoqueHistorico'),
   '/estoque/perdas': () => import('@/pages/Perdas'),
   '/receitas': () => import('@/pages/Receitas'),
+  '/receitas/editar': () => import('@/pages/ReceitaEditor'),
   '/precificacao/media-faturamento': () => import('@/pages/precificacao/MediaFaturamentoPage'),
   '/precificacao/markups': () => import('@/pages/precificacao/MarkupsPage'),
   '/precificacao/despesas-fixas': () => import('@/pages/precificacao/DespesasFixasPage'),

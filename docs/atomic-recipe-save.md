@@ -82,3 +82,22 @@ seleção; elas exigirão uma nova seleção no próximo salvamento completo.
 Nas fichas históricas sem markup, a atualização de custo não substitui mais
 `preco_venda`. Somente o tipo explícito `sub_receita` acompanha o custo. Preços
 eventualmente alterados antes desta correção não são reconstruídos.
+
+## Listagem compacta e carregamento de receitas (17/12/2026)
+
+A listagem apresenta custo unitário, preço e lucro por unidade no mesmo eixo
+do CMV; custo total do lote, rendimento, tempos e composição permanecem na
+linha expansível. O CMV máximo e o equilíbrio continuam na etapa Precificação.
+Na lista, o CMV fica em vermelho quando ultrapassa a meta do markup; a indicação
+distingue margem abaixo da meta de prejuízo. Sem preço, não há CMV calculável.
+Nenhuma fórmula de preço, persistência ou política de acesso foi alterada.
+
+O cache da lista é identificado por conta, filtros e página. A navegação para
+Receitas antecipa a primeira leitura e o bundle; o editor antecipa seu bundle
+quando o usuário aponta para Editar e mantém a leitura de dados ao clicar.
+Eventos realtime de receitas/markups e configurações relevantes são agrupados
+antes de invalidar o cache. O módulo de precificação e o recortador de imagem
+são carregados quando utilizados. Os dados em atualização mantêm o aviso de
+carregamento e a exportação continua bloqueada durante a leitura.
+
+Reversão: reverter o commit de frontend; nenhuma migration ou mudança de dados.

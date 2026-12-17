@@ -77,7 +77,7 @@ async function save(fromStep=1,create=false,selectMarkup=true) {
     fireEvent.click(screen.getByRole('button',{name:'Próximo'}));
     if (create && i===3) await selectTipo();
   }
-  if (create && selectMarkup) fireEvent.change(screen.getByLabelText('Markup'),{target:{value:'markup-normal'}});
+  if (create && selectMarkup) fireEvent.change(await screen.findByLabelText('Markup'),{target:{value:'markup-normal'}});
   fireEvent.click(screen.getByRole('button',{name:create?'Criar':'Atualizar'}));
   await waitFor(()=>expect(screen.getByRole('button',{name:create?'Criar':'Atualizar'})).toBeEnabled());
 }
@@ -92,7 +92,7 @@ describe('Atomic save feedback and retries',()=>{
     open(creating,false,'');
     if(creating) fireEvent.change(screen.getByLabelText('Nome'),{target:{value:'Receita sem tipo'}});
     for(let i=0;i<5;i++) fireEvent.click(screen.getByRole('button',{name:'Próximo'}));
-    if(creating) fireEvent.change(screen.getByLabelText('Markup'),{target:{value:'markup-normal'}});
+    if(creating) fireEvent.change(await screen.findByLabelText('Markup'),{target:{value:'markup-normal'}});
     fireEvent.click(screen.getByRole('button',{name:creating?'Criar':'Atualizar'}));
     expect(m.rpc).not.toHaveBeenCalled();
     expect(screen.getByRole('alert')).toHaveTextContent('Selecione o tipo de produto na etapa Projeção');
@@ -205,8 +205,8 @@ describe('Required recipe markup',()=>{
     await save(0,create,false);
     expect(m.rpc).not.toHaveBeenCalled();expect(m.close).not.toHaveBeenCalled();expect(m.success).not.toHaveBeenCalled();
     expect(screen.getByRole('alert')).toHaveTextContent('Selecione um markup');
-    expect(screen.getByLabelText('Markup')).toBeVisible();
-    fireEvent.change(screen.getByLabelText('Markup'),{target:{value:'markup-normal'}});
+    expect(await screen.findByLabelText('Markup')).toBeVisible();
+    fireEvent.change(await screen.findByLabelText('Markup'),{target:{value:'markup-normal'}});
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     await save(5,create,false);
     expect(m.rpc).toHaveBeenCalledWith('salvar_receita_completa',expect.objectContaining({p_receita:expect.objectContaining({nome:'Nome preservado',markup_id:'markup-normal'})}));
@@ -217,7 +217,7 @@ describe('Required recipe markup',()=>{
     for(let i=0;i<4;i++) fireEvent.click(screen.getByRole('button',{name:'Próximo'}));
     await selectTipo();
     fireEvent.click(screen.getByRole('button',{name:'Próximo'}));
-    fireEvent.change(screen.getByLabelText('Markup'),{target:{value:'markup-sub'}});
+    fireEvent.change(await screen.findByLabelText('Markup'),{target:{value:'markup-sub'}});
     await save(5,true,false);
     expect(m.rpc.mock.calls[0][1].p_receita.markup_id).toBe('markup-sub');
     expect(m.close).toHaveBeenCalledOnce();

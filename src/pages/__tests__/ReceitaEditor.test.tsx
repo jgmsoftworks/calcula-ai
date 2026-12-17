@@ -21,6 +21,11 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/receitasData', () => ({ fetchReceitasPage: mocks.fetchReceitasPage, fetchTodasReceitas: mocks.fetchTodasReceitas, RECEITAS_PAGE_SIZE: 24,
+  receitasListQueryOptions: (owner: string, filters: unknown, page: number) => ({
+    queryKey: ['receitas-lista', owner, filters, page],
+    queryFn: ({signal}: {signal: AbortSignal}) => mocks.fetchReceitasPage(owner, filters, page, 24, signal),
+    staleTime: 5_000, retry: false,
+  }),
   receitaEditorQueryOptions: (owner: string, id: string) => ({
     queryKey: ['receita-editor', owner, id], staleTime: 5000, gcTime: 30000, retry: false,
     queryFn: async () => {
@@ -224,7 +229,7 @@ describe('recipe editor navigation', () => {
     for (let step = 0; step < 4; step++) fireEvent.click(screen.getByRole('button', { name: 'Próximo' }));
     fireEvent.change(screen.getByLabelText('Tipo de Produto'), { target: { value: 'type' } });
     fireEvent.click(screen.getByRole('button', { name: 'Próximo' }));
-    fireEvent.change(screen.getByLabelText('Markup'), { target: { value: 'markup' } });
+    fireEvent.change(await screen.findByLabelText('Markup'), { target: { value: 'markup' } });
     fireEvent.click(screen.getByRole('button', { name: 'Criar' }));
     await waitFor(() => expect(mocks.saveReceitaCompleta).toHaveBeenCalledWith(expect.objectContaining({ p_criar: true, p_receita: expect.objectContaining({ nome: 'Bolo novo' }) })));
     expect(await screen.findByPlaceholderText('Buscar receita')).toBeInTheDocument();

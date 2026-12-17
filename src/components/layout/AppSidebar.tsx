@@ -3,6 +3,7 @@ import { useTranslation as usePortugalTranslation } from 'react-i18next';
 import { preloadRoute } from '@/lib/routePreload';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useState, useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Calculator,
   Home,
@@ -44,9 +45,21 @@ export function AppSidebar({ contained = false }: { contained?: boolean }) {
   const { t } = useTranslation();
   const { state, isMobile, setOpenMobile } = useSidebar();
   const location = useLocation();
-  const { isAdmin } = useAuth();
+  const { isAdmin, user } = useAuth();
+  const queryClient = useQueryClient();
   const currentPath = location.pathname;
   const isCollapsed = !isMobile && state === 'collapsed';
+
+  const prefetchNavigation = (path: string) => {
+    preloadRoute(path);
+    if (path !== '/receitas' || !user?.id || currentPath === '/receitas') return;
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (connection?.saveData || connection?.effectiveType?.includes('2g')) return;
+    const owner = user.id;
+    // Start the authenticated read while the lazy route is downloading.
+    void import('@/lib/receitasData').then(({ receitasListQueryOptions }) =>
+      queryClient.prefetchQuery(receitasListQueryOptions(owner))).catch(() => { /* The route handles loading errors. */ });
+  };
 
   const handleNavigate = () => {
     if (isMobile) setOpenMobile(false);
@@ -202,11 +215,11 @@ export function AppSidebar({ contained = false }: { contained?: boolean }) {
                     <SidebarMenuButton asChild>
                       <NavLink
                         to={item.url}
-                        onPointerEnter={() => preloadRoute(item.url)}
-                        onFocus={() => preloadRoute(item.url)}
-                        onTouchStart={() => preloadRoute(item.url)}
+                        onPointerEnter={() => prefetchNavigation(item.url)}
+                        onFocus={() => prefetchNavigation(item.url)}
+                        onTouchStart={() => prefetchNavigation(item.url)}
                         end={item.url === '/'}
-                        onClick={handleNavigate}
+                        onClick={() => { prefetchNavigation(item.url); handleNavigate(); }}
                         className={`
                           relative flex min-h-11 items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium
                           transition-all duration-200 group

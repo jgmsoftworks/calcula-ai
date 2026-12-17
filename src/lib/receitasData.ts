@@ -173,3 +173,14 @@ export function receitaEditorQueryOptions(userId: string, receitaId: string) {
     retry: false,
   };
 }
+
+/** Same cache key for navigation intent and the list, scoped to the account and filters. */
+export function receitasListQueryOptions(userId: string, filters: ReceitaFilters = { search: '', tipo: 'all', subReceita: 'all' }, page = 1) {
+  return {
+    queryKey: ['receitas-lista', userId, filters, page] as const,
+    queryFn: ({ signal }: { signal: AbortSignal }) => fetchReceitasPage(userId, filters, page, RECEITAS_PAGE_SIZE, signal),
+    staleTime: 5_000,
+    retry: false,
+    refetchOnWindowFocus: false,
+  };
+}

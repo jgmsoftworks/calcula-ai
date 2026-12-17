@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { tiposProdutoKey } from '@/lib/tiposProdutoData';
-import { fetchReceitasPage, fetchTodasReceitas, RECEITAS_PAGE_SIZE, receitaEditorQueryOptions } from '@/lib/receitasData';
+import { fetchTodasReceitas, RECEITAS_PAGE_SIZE, receitaEditorQueryOptions, receitasListQueryOptions } from '@/lib/receitasData';
 import type { MarkupDetalhado } from '@/types/configurations';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -15,7 +15,10 @@ import { useReceitas } from '@/hooks/useReceitas';
 import { useExportReceitas } from '@/hooks/useExportReceitas';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import { ReceitaCard } from './ReceitaCard';
+import { ReceitaCard, RECEITA_ROW_GRID } from './ReceitaCard';
+import { cn } from '@/lib/utils';
+import { Skeleton } from '@/components/ui/skeleton';
+import { preloadRoute } from '@/lib/routePreload';
 import { useTranslation } from 'react-i18next';
 import type { ReceitaResumo } from '@/types/receitas';
 import { usePlanGate } from '@/contexts/PlanLimitContext';
@@ -36,6 +39,7 @@ export function ListaReceitas() {
   const [checkingPlan, setCheckingPlan] = useState(false);
   const handleNewRecipe = async () => {
     if (checkingPlan) return;
+    preloadRoute('/receitas/editar');
     setCheckingPlan(true);
     try {
       if (await requestAccess('receitas')) navigate(`/receitas/nova${location.search}`);
@@ -69,12 +73,8 @@ export function ListaReceitas() {
 
   const filters = { search: debouncedSearch, tipo: tipoFilter, subReceita: subReceitaFilter };
   const receitasQuery = useQuery({
-    queryKey: ['receitas-lista', user?.id, filters, page],
-    queryFn: ({ signal }) => fetchReceitasPage(user!.id, filters, page, RECEITAS_PAGE_SIZE, signal),
+    ...receitasListQueryOptions(user?.id || '', filters, page),
     enabled: !!user,
-    staleTime: 30_000,
-    refetchOnMount: 'always',
-    refetchOnWindowFocus: false,
     placeholderData: (previous, previousQuery) => previousQuery?.queryKey[1] === user?.id ? previous : undefined,
   });
   const receitas = receitasQuery.data?.receitas || [];
@@ -119,27 +119,40 @@ export function ListaReceitas() {
     },
     enabled: !!user,
     staleTime: 30_000,
+    retry: false,
   });
   const loadReceitas = () => queryClient.invalidateQueries({ queryKey: ['receitas-lista', user?.id] });
 
   useEffect(() => {
     if (!userId) return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const channel = supabase.channel(`lista-receitas-${userId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'receitas', filter: `user_id=eq.${userId}` }, () => {
-        clearTimeout(timer);
-        timer = setTimeout(() => {
-          void queryClient.invalidateQueries({ queryKey: ['receitas-lista', userId] });
-        }, 500);
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'user_configurations', filter: `user_id=eq.${userId}` }, () => {
-        void queryClient.invalidateQueries({ queryKey: ['receitas-markup-configs', userId] });
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'markups', filter: `user_id=eq.${userId}` }, () => {
+    let listTimer: ReturnType<typeof setTimeout> | undefined;
+    let configTimer: ReturnType<typeof setTimeout> | undefined;
+    const refreshList = () => {
+      clearTimeout(listTimer);
+      listTimer = setTimeout(() => {
         void queryClient.invalidateQueries({ queryKey: ['receitas-lista', userId] });
-      }).subscribe();
+      }, 800);
+    };
+    const refreshConfig = () => {
+      clearTimeout(configTimer);
+      configTimer = setTimeout(() => {
+        void queryClient.invalidateQueries({ queryKey: ['receitas-markup-configs', userId] });
+      }, 800);
+    };
+    const channel = supabase.channel(`lista-receitas-${userId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'receitas', filter: `user_id=eq.${userId}` }, refreshList)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'user_configurations', filter: `user_id=eq.${userId}` }, payload => {
+        // Ignore unrelated settings; deletes may carry only the primary key.
+        const current = payload.new as { type?: string };
+        const previous = payload.old as { type?: string };
+        const type = current?.type || previous?.type;
+        if (!type || type.toLowerCase().startsWith('markup_')) refreshConfig();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'markups', filter: `user_id=eq.${userId}` }, refreshList)
+      .subscribe();
     return () => {
-      clearTimeout(timer);
+      clearTimeout(listTimer);
+      clearTimeout(configTimer);
       void supabase.removeChannel(channel);
     };
   }, [userId, queryClient]);
@@ -183,16 +196,17 @@ export function ListaReceitas() {
   };
 
   const handleEdit = (receita: ReceitaResumo) => {
+    preloadRoute('/receitas/editar');
     if (userId) void queryClient.prefetchQuery(receitaEditorQueryOptions(userId, receita.id));
     navigate(`/receitas/${receita.id}/editar${location.search}`);
   };
 
   return (
     <>
-      <div ref={listStartRef} className="min-w-0 space-y-4 scroll-mt-20">
+      <div ref={listStartRef} className="min-w-0 space-y-3 scroll-mt-20">
         <h1 className="sr-only">{t('receitas.recipes')}</h1>
         <div role="group" aria-label="Buscar, filtrar e gerenciar receitas" className="grid min-w-0 grid-cols-2 items-center gap-2 lg:flex lg:flex-wrap">
-          <div className="relative col-span-2 min-w-0 lg:min-w-[190px] lg:flex-1">
+          <div className="relative col-span-2 min-w-0 lg:min-w-[190px] lg:max-w-[360px] lg:flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder={t('receitas.searchRecipe')}
@@ -246,7 +260,7 @@ export function ListaReceitas() {
                 </>
               )}
             </Button>
-            <Button onClick={handleNewRecipe} disabled={checkingPlan} aria-busy={checkingPlan} className="h-10 min-w-0 gap-1.5 px-2 text-xs sm:gap-2 sm:px-3 sm:text-sm">
+            <Button onClick={handleNewRecipe} onPointerEnter={() => preloadRoute('/receitas/editar')} onFocus={() => preloadRoute('/receitas/editar')} disabled={checkingPlan} aria-busy={checkingPlan} className="h-10 min-w-0 gap-1.5 px-2 text-xs sm:gap-2 sm:px-3 sm:text-sm">
               {checkingPlan ? <Loader2 className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />}
               {checkingPlan ? 'Conferindo plano…' : t('receitas.newRecipe')}
             </Button>
@@ -266,19 +280,25 @@ export function ListaReceitas() {
             <Button variant="outline" onClick={() => void receitasQuery.refetch()}>Tentar novamente</Button>
           </div>
         )}
-        <p role="status" className="text-sm text-muted-foreground">
-          {receitasQuery.isFetching ? 'Carregando receitas…' : `${total} receita${total === 1 ? '' : 's'}`}
-        </p>
+        <div className="flex min-h-6 items-center justify-between gap-3 text-sm text-muted-foreground">
+          <p role="status">{loading ? 'Carregando receitas…' : `${total} receita${total === 1 ? '' : 's'}`}</p>
+          {!loading && receitasQuery.isFetching && <span className="flex items-center gap-1.5 text-xs"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Atualizando…</span>}
+        </div>
         {loading ? (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          <div className="rounded-xl border bg-card" aria-hidden="true">
+            {Array.from({ length: 6 }, (_, index) => <div key={index} className="flex items-center gap-3 border-b px-4 py-4 last:border-b-0"><Skeleton className="h-9 w-9 shrink-0" /><Skeleton className="h-4 w-1/3" /><Skeleton className="ml-auto h-4 w-1/6" /></div>)}
           </div>
         ) : receitas.length === 0 ? (
           <div className="text-center py-12 text-muted-foreground">
             {!receitasQuery.isError && t('receitas.noRecipes')}
           </div>
         ) : (
-          <div className="grid min-w-0 grid-cols-1 gap-3">
+          <div className="min-w-0 overflow-hidden rounded-xl border border-border/70 bg-card">
+            <div className={cn('hidden items-center gap-3 border-b border-border/70 bg-muted/35 px-4 py-3 text-xs font-medium text-muted-foreground xl:grid', RECEITA_ROW_GRID)}>
+              <span>Receita</span>
+              {['Custo unitário', 'Preço de venda', 'CMV', 'Lucro bruto', 'Lucro líquido'].map(label => <span key={label} className="text-right">{label}</span>)}
+              <span className="text-right pr-2">Ações</span>
+            </div>
             {receitas.map((receita) => {
               const configKey = receita.markup?.nome
                 ? `markup_${receita.markup.nome.toLowerCase().replace(/\s+/g, '_')}`

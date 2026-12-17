@@ -3,7 +3,7 @@ import { localizeText } from '@/i18n/localizeText';
 import { useTranslation as usePortugalTranslation } from 'react-i18next';
 import { trackRecipeCreated } from '@/lib/funnel-analytics';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
 import { recipeSavePayload, recipeSaveError, RECIPE_MARKUP_REQUIRED, isRecipeMarkupRequired } from '@/lib/recipe-save';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -14,7 +14,6 @@ import { SubReceitasTab } from './SubReceitasTab';
 import { EmbalagensTa } from './EmbalagensTa';
 import { GeralTab } from './GeralTab';
 import { ProjecaoTab } from './ProjecaoTab';
-import { PrecificacaoTab } from './PrecificacaoTab';
 
 import type { ReceitaCompleta } from '@/types/receitas';
 import { ArrowLeft, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -23,6 +22,11 @@ import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 
 // Tipos para itens temporários em modo criação
+// Don't download the pricing workspace and its chart/animation dependencies to open Geral.
+const loadPrecificacaoTab = () => import('./PrecificacaoTab').then(m => ({ default: m.PrecificacaoTab }));
+const PrecificacaoTab = lazy(loadPrecificacaoTab);
+const preloadPrecificacaoTab = () => { void loadPrecificacaoTab().catch(() => { /* Suspense/route error handling on open. */ }); };
+
 interface TempIngrediente {
   id: string;
   produto_id: string;
@@ -496,7 +500,7 @@ export function ReceitaForm({ receita, onClose, backLabel = 'Voltar para receita
               <TabsTrigger className="min-h-11" disabled={saving} value="sub-receitas">3 Sub-receitas</TabsTrigger>
               <TabsTrigger className="min-h-11" disabled={saving} value="embalagens">4 Embalagens</TabsTrigger>
               <TabsTrigger className="min-h-11" disabled={saving} value="projecao">5 Projeção</TabsTrigger>
-              <TabsTrigger className="min-h-11" disabled={saving} value="precificacao">{localizeText("6 Precificação")}</TabsTrigger>
+              <TabsTrigger className="min-h-11" disabled={saving} value="precificacao" onPointerEnter={preloadPrecificacaoTab} onFocus={preloadPrecificacaoTab}>{localizeText("6 Precificação")}</TabsTrigger>
             </TabsList>
           </div>
 
@@ -574,6 +578,7 @@ export function ReceitaForm({ receita, onClose, backLabel = 'Voltar para receita
             </TabsContent>
 
             <TabsContent value="precificacao" className="mt-0">
+              <Suspense fallback={<div role="status" className="flex min-h-40 items-center justify-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Carregando precificação…</div>}>
               <PrecificacaoTab
                 mode={isCreating ? 'create' : 'edit'}
                 receita={{
@@ -591,6 +596,7 @@ export function ReceitaForm({ receita, onClose, backLabel = 'Voltar para receita
                 onFormChange={handleFormChange}
                 onUpdate={loadReceitaCompleta}
               />
+              </Suspense>
             </TabsContent>
           </div>
         </Tabs>

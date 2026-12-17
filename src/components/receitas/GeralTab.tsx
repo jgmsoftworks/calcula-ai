@@ -1,7 +1,7 @@
 import type { ReceitaFormData, AlterarReceitaForm } from '@/types/receitas';
 import { localizeText } from '@/i18n/localizeText';
 import { useTranslation as usePortugalTranslation } from 'react-i18next';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -13,9 +13,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Camera, Plus, Trash2, Loader2, Edit } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { ImageCropperModal } from '@/components/ui/image-cropper-modal';
 import { validateImageFile } from '@/lib/uploadValidation';
 import type { ReceitaCompleta } from '@/types/receitas';
+
+const ImageCropperModal = lazy(() => import('@/components/ui/image-cropper-modal').then(m => ({ default: m.ImageCropperModal })));
 
 interface TempPasso {
   id: string;
@@ -586,6 +587,7 @@ export function GeralTab({
 
       {/* Modal de Crop de Imagem */}
       {imageToCrop && (
+        <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">Carregando editor de imagem…</p>}>
         <ImageCropperModal
           open={cropperOpen}
           onClose={() => {
@@ -595,6 +597,7 @@ export function GeralTab({
           imageSrc={imageToCrop}
           onCropComplete={handleCropComplete}
         />
+        </Suspense>
       )}
     </div>
   );
