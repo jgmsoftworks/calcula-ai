@@ -5,6 +5,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthContext, type AuthContextType } from '../../src/hooks/useAuth';
 import { AppLayout } from '../../src/components/layout/AppLayout';
 import MediaFaturamentoPage from '../../src/pages/precificacao/MediaFaturamentoPage';
+import MarkupsPage from '../../src/pages/precificacao/MarkupsPage';
+import DespesasFixasPage from '../../src/pages/precificacao/DespesasFixasPage';
 import { Toaster } from '../../src/components/ui/toaster';
 import Dashboard from '../../src/pages/Dashboard';
 import RelatoriosEstoque from '../../src/pages/RelatoriosEstoque';
@@ -21,7 +23,7 @@ const client = new QueryClient({ defaultOptions: { queries: { retry: false } } }
 export default function Fixture() {
   const [open, setOpen] = useState(new URLSearchParams(window.location.search).has('types'));
   const params = new URLSearchParams(window.location.search);
-  const initialPath = params.has('reports') ? '/relatorios/estoque' : params.has('home') ? '/' : params.has('revenue') ? '/precificacao/media-faturamento' : '/estoque/movimentacoes';
+  const initialPath = params.has('markups') ? '/precificacao/markups' : params.has('expenses') ? '/precificacao/despesas-fixas' : params.has('reports') ? '/relatorios/estoque' : params.has('home') ? '/' : params.has('revenue') ? '/precificacao/media-faturamento' : '/estoque/movimentacoes';
   return <AuthContext.Provider value={auth}><QueryClientProvider client={client}><MemoryRouter initialEntries={[initialPath]}><AppLayout>
     <Toaster />
     <Routes>
@@ -29,6 +31,8 @@ export default function Fixture() {
       <Route path="/relatorios/estoque" element={<RelatoriosEstoque />} />
       <Route path="/receitas/:id/editar" element={<PlanLimitProvider><ReceitaEditor /></PlanLimitProvider>} />
       <Route path="/precificacao/media-faturamento" element={<MediaFaturamentoPage />} />
+      <Route path="/precificacao/markups" element={<PlanLimitProvider><MarkupsPage /></PlanLimitProvider>} />
+      <Route path="/precificacao/despesas-fixas" element={<DespesasFixasPage />} />
       <Route path="/estoque" element={<PlanLimitProvider><Estoque /></PlanLimitProvider>} />
       <Route path="/estoque/geladeira" element={<Geladeira />} />
       <Route path="/estoque/movimentacoes" element={<Movimentacao />} />

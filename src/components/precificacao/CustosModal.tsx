@@ -8,7 +8,6 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { supabase } from '@/integrations/supabase/client';
@@ -621,16 +620,16 @@ export function CustosModal({ open, onOpenChange, markupBlock, onMarkupUpdate, g
     if (encargosDaCategoria.length === 0) return null;
 
     return (
-      <div key={categoria} className="space-y-3">
-        <h4 className="font-medium text-sm text-muted-foreground uppercase tracking-wide">
+      <div key={categoria} className="space-y-2">
+        <h4 className="text-xs font-semibold text-muted-foreground">
           {titulo}
         </h4>
-        <div className="space-y-2">
+        <div className="divide-y divide-border/70 overflow-hidden rounded-xl border border-border/70">
            {encargosDaCategoria.map((encargo) => (
-            <div key={encargo.id} className="flex items-center justify-between p-3 border rounded-lg">
-              <div className="flex-1">
-                <h5 className="font-medium">{encargo.nome}</h5>
-                <div className="flex gap-4 text-sm text-muted-foreground">
+            <div key={encargo.id} className="flex min-w-0 items-center justify-between gap-3 px-3 py-3 sm:px-4">
+              <div className="min-w-0 flex-1">
+                <h5 className="break-words text-sm font-medium">{encargo.nome}</h5>
+                <div className="flex flex-wrap gap-x-3 text-xs tabular-nums text-muted-foreground">
                   {encargo.valor_percentual > 0 && encargo.valor_fixo > 0 ? (
                     <>
                       <span>{encargo.valor_percentual}%</span>
@@ -645,7 +644,7 @@ export function CustosModal({ open, onOpenChange, markupBlock, onMarkupUpdate, g
                   )}
                 </div>
               </div>
-                       <div className="flex items-center gap-3">
+                       <div className="flex shrink-0 items-center gap-2">
                            <Checkbox 
                              id={`encargo-${encargo.id}`}
                              checked={tempCheckboxStates[encargo.id] ?? false}
@@ -653,7 +652,7 @@ export function CustosModal({ open, onOpenChange, markupBlock, onMarkupUpdate, g
                            />
                          <Label 
                            htmlFor={`encargo-${encargo.id}`}
-                           className="text-sm font-medium cursor-pointer"
+                           className="cursor-pointer text-xs font-medium text-muted-foreground"
                          >
                            Considerar
                          </Label>
@@ -661,28 +660,27 @@ export function CustosModal({ open, onOpenChange, markupBlock, onMarkupUpdate, g
             </div>
           ))}
                       </div>
-        {categoria !== 'outros' && <Separator />}
       </div>
     );
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>
+      <DialogContent className="flex max-h-[calc(100dvh-1rem)] max-w-[700px] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-h-[90dvh] sm:p-0">
+        <DialogHeader className="shrink-0 border-b border-border/80 px-5 py-4 pr-12 text-left sm:px-6 sm:pr-14">
+          <DialogTitle className="font-display text-lg leading-snug">
             Configurações de Custos
             {markupBlock ? (
-              <span className="text-sm font-normal text-muted-foreground ml-2">
-                - {markupBlock.nome}
+              <span className="mt-1 block break-words text-sm font-normal text-muted-foreground">
+                {markupBlock.nome}
               </span>
             ) : (
-              <span className="text-sm font-normal text-muted-foreground ml-2">
-                - Novo Bloco
+              <span className="mt-1 block break-words text-sm font-normal text-muted-foreground">
+                Novo Bloco
               </span>
             )}
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="sr-only">
             {markupBlock 
               ? "Visualize os custos que serão considerados no cálculo do markup"
               : "Configure os custos que serão considerados no cálculo do novo bloco de markup"
@@ -691,19 +689,21 @@ export function CustosModal({ open, onOpenChange, markupBlock, onMarkupUpdate, g
         </DialogHeader>
 
 
-        <Tabs defaultValue="despesas-fixas" className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="despesas-fixas">Despesas Fixas</TabsTrigger>
-            <TabsTrigger value="folha-pagamento">{localizeText("Folha de Pagamento")}</TabsTrigger>
-            <TabsTrigger value="encargos-venda">Encargos sobre Venda</TabsTrigger>
+        <Tabs defaultValue="despesas-fixas" className="flex min-h-0 w-full flex-1 flex-col">
+          <div className="shrink-0 px-4 pt-3 sm:px-6">
+          <TabsList className="grid h-auto w-full grid-cols-3 gap-1 rounded-xl p-1">
+            <TabsTrigger value="despesas-fixas" className="min-h-10 whitespace-normal rounded-lg px-1 text-center text-xs leading-tight sm:px-2 sm:text-sm">Despesas Fixas</TabsTrigger>
+            <TabsTrigger value="folha-pagamento" className="min-h-10 whitespace-normal rounded-lg px-1 text-center text-xs leading-tight sm:px-2 sm:text-sm">{localizeText("Folha de Pagamento")}</TabsTrigger>
+            <TabsTrigger value="encargos-venda" className="min-h-10 whitespace-normal rounded-lg px-1 text-center text-xs leading-tight sm:px-2 sm:text-sm">Encargos sobre Venda</TabsTrigger>
           </TabsList>
+          </div>
 
-          <TabsContent value="despesas-fixas" className="space-y-4">
-            <Card>
-              <CardHeader>
+          <TabsContent value="despesas-fixas" className="mt-0 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 sm:px-6">
+            <Card className="overflow-hidden rounded-xl border-border/70 shadow-none">
+              <CardHeader className="sr-only">
                 <CardTitle>Despesas Fixas</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="divide-y divide-border/70 p-0">
                 {loading ? (
                   <p className="text-muted-foreground text-center py-4">{localizeText("Carregando despesas...")}</p>
                 ) : despesasFixas.length === 0 ? (
@@ -715,14 +715,14 @@ export function CustosModal({ open, onOpenChange, markupBlock, onMarkupUpdate, g
                   </div>
                 ) : (
                   despesasFixas.map((despesa) => (
-                    <div key={despesa.id} className="flex items-center justify-between p-3 border rounded-lg">
-                      <div className="flex-1">
-                        <h4 className="font-medium">{despesa.nome}</h4>
-                        <p className="text-sm text-muted-foreground">
+                    <div key={despesa.id} className="flex min-w-0 items-center justify-between gap-3 px-3 py-3 sm:px-4">
+                      <div className="min-w-0 flex-1">
+                        <h4 className="break-words text-sm font-medium">{despesa.nome}</h4>
+                        <p className="mt-1 text-sm font-semibold tabular-nums text-foreground">
                           {formatCurrency(despesa.valor)}
                         </p>
                       </div>
-                       <div className="flex items-center gap-3">
+                       <div className="flex shrink-0 items-center gap-2">
                            <Checkbox 
                              id={`despesa-${despesa.id}`}
                              checked={tempCheckboxStates[despesa.id] ?? false}
@@ -730,7 +730,7 @@ export function CustosModal({ open, onOpenChange, markupBlock, onMarkupUpdate, g
                            />
                          <Label 
                            htmlFor={`despesa-${despesa.id}`}
-                           className="text-sm font-medium cursor-pointer"
+                           className="cursor-pointer text-xs font-medium text-muted-foreground"
                          >
                            Considerar
                          </Label>
@@ -742,12 +742,12 @@ export function CustosModal({ open, onOpenChange, markupBlock, onMarkupUpdate, g
             </Card>
           </TabsContent>
 
-          <TabsContent value="folha-pagamento" className="space-y-4">
-            <Card>
-              <CardHeader>
+          <TabsContent value="folha-pagamento" className="mt-0 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 sm:px-6">
+            <Card className="overflow-hidden rounded-xl border-border/70 shadow-none">
+              <CardHeader className="sr-only">
                 <CardTitle>{localizeText("Folha de Pagamento")}</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="divide-y divide-border/70 p-0">
                 {loading ? (
                   <p className="text-muted-foreground text-center py-4">{localizeText("Carregando funcionários...")}</p>
                 ) : folhaPagamento.length === 0 ? (
@@ -761,14 +761,14 @@ export function CustosModal({ open, onOpenChange, markupBlock, onMarkupUpdate, g
                   folhaPagamento.map((funcionario) => {
                     const custoTotal = calcularCustoTotalFuncionario(funcionario);
                     return (
-                    <div key={funcionario.id} className="flex items-center justify-between p-3 border rounded-lg">
-                      <div className="flex-1">
-                        <h4 className="font-medium">{funcionario.nome}</h4>
-                        <p className="text-sm text-muted-foreground">
+                    <div key={funcionario.id} className="flex min-w-0 items-center justify-between gap-3 px-3 py-3 sm:px-4">
+                      <div className="min-w-0 flex-1">
+                        <h4 className="break-words text-sm font-medium">{funcionario.nome}</h4>
+                        <p className="mt-1 text-sm font-semibold tabular-nums text-foreground">
                           {formatCurrency(custoTotal)} total
                         </p>
                       </div>
-                       <div className="flex items-center gap-3">
+                       <div className="flex shrink-0 items-center gap-2">
                             <Checkbox 
                               id={`funcionario-${funcionario.id}`}
                               checked={tempCheckboxStates[funcionario.id] ?? false}
@@ -776,7 +776,7 @@ export function CustosModal({ open, onOpenChange, markupBlock, onMarkupUpdate, g
                             />
                           <Label 
                             htmlFor={`funcionario-${funcionario.id}`}
-                            className="text-sm font-medium cursor-pointer"
+                            className="cursor-pointer text-xs font-medium text-muted-foreground"
                           >
                             Considerar
                           </Label>
@@ -789,12 +789,12 @@ export function CustosModal({ open, onOpenChange, markupBlock, onMarkupUpdate, g
             </Card>
           </TabsContent>
 
-          <TabsContent value="encargos-venda" className="space-y-4">
-            <Card>
-              <CardHeader>
+          <TabsContent value="encargos-venda" className="mt-0 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 sm:px-6">
+            <Card className="overflow-hidden rounded-xl border-border/70 shadow-none">
+              <CardHeader className="sr-only">
                 <CardTitle>Encargos sobre Venda</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-6">
+              <CardContent className="space-y-4 p-3 sm:p-4">
                 {loading ? (
                   <p className="text-muted-foreground text-center py-4">{localizeText("Carregando encargos...")}</p>
                 ) : encargosVenda.length === 0 ? (
@@ -817,6 +817,7 @@ export function CustosModal({ open, onOpenChange, markupBlock, onMarkupUpdate, g
           </TabsContent>
            </Tabs>
 
+            <div className="shrink-0 space-y-3 border-t border-border/80 bg-muted/20 px-4 py-3 sm:px-6">
             {configuracaoInvalida && (
               <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-destructive">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -831,20 +832,23 @@ export function CustosModal({ open, onOpenChange, markupBlock, onMarkupUpdate, g
               </div>
             )}
            
-            <DialogFooter className="gap-2 pt-4">
+            <DialogFooter className="flex-row gap-2 sm:space-x-0">
               <Button 
                 variant="outline" 
                 onClick={handleCancelar}
+                className="flex-1 rounded-xl sm:flex-none"
               >
                 Cancelar
               </Button>
               <Button 
                 onClick={handleSalvar}
+                className="flex-1 rounded-xl sm:flex-none"
                 disabled={!hasUnsavedChanges || configuracaoInvalida}
               >
                 {markupBlock ? "Salvar Configurações" : "Criar Bloco de Markup"}
               </Button>
             </DialogFooter>
+            </div>
          </DialogContent>
        </Dialog>
   );

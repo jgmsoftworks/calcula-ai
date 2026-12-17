@@ -380,16 +380,19 @@ export function DespesasFixas() {
       </Card>
 
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="flex max-h-[calc(100dvh-1rem)] max-w-xl flex-col gap-0 overflow-hidden p-0 sm:max-h-[90dvh] sm:p-0">
-          <DialogHeader className="shrink-0 border-b border-border px-5 py-5 pr-14 text-left sm:px-6 sm:pr-16">
-            <DialogTitle className="font-display">
+        <DialogContent className="flex max-h-[calc(100dvh-1rem)] max-w-[460px] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-h-[90dvh] sm:p-0">
+          <DialogHeader className="shrink-0 border-b border-border/80 px-5 py-4 pr-12 text-left sm:px-6 sm:pr-14">
+            <DialogTitle className="flex items-center gap-3 font-display text-lg">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <Receipt className="h-4 w-4" aria-hidden="true" />
+              </span>
               {editingDespesa ? 'Editar Despesa' : 'Adicionar Despesa'}
             </DialogTitle>
             <DialogDescription className="sr-only">Preencha os dados da despesa fixa.</DialogDescription>
           </DialogHeader>
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
+          <div className="min-h-0 flex-1 space-y-3.5 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6">
             <div className="space-y-1.5">
-              <Label htmlFor="nome" className="text-xs">Nome da despesa</Label>
+              <Label htmlFor="nome" className="text-sm">Nome da despesa</Label>
               <Input
                 id="nome"
                 value={formData.nome}
@@ -397,9 +400,9 @@ export function DespesasFixas() {
                 placeholder="Ex: Aluguel, Energia, Internet..."
               />
             </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="space-y-3.5">
               <div className="space-y-1.5">
-                <Label htmlFor="valor" className="text-xs">Valor mensal</Label>
+                <Label htmlFor="valor" className="text-sm">Valor mensal</Label>
                 <NumericInputPtBr
                   id="valor"
                   tipo="valor"
@@ -409,7 +412,13 @@ export function DespesasFixas() {
                 />
               </div>
               <div className="min-w-0 space-y-1.5">
-                <Label htmlFor="categoria-despesa" className="text-xs">Categoria (opcional)</Label>
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="categoria-despesa" className="text-sm">Categoria <span className="font-normal text-xs text-muted-foreground">(opcional)</span></Label>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setIsCategoriaModalOpen(true)} className="h-7 shrink-0 gap-1 px-2 text-xs text-primary">
+                    <Plus className="h-3 w-3" aria-hidden="true" />
+                    Nova categoria
+                  </Button>
+                </div>
                 <Select
                   value={formData.categoria_id ?? 'none'}
                   onValueChange={(v) => setFormData({ ...formData, categoria_id: v === 'none' ? null : v })}
@@ -424,24 +433,20 @@ export function DespesasFixas() {
                     ))}
                   </SelectContent>
                 </Select>
-                <Button type="button" variant="ghost" size="sm" onClick={() => setIsCategoriaModalOpen(true)} className="h-7 gap-1 px-1 text-xs text-primary">
-                  <Plus className="h-3 w-3" aria-hidden="true" />
-                  Nova categoria
-                </Button>
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="descricao" className="text-xs">Descrição (opcional)</Label>
+              <Label htmlFor="descricao" className="text-sm">Descrição <span className="font-normal text-xs text-muted-foreground">(opcional)</span></Label>
               <Textarea
                 id="descricao"
                 value={formData.descricao}
                 onChange={(e) => setFormData({ ...formData, descricao: e.target.value })}
                 placeholder="Descrição adicional..."
-                className="min-h-[96px] resize-y"
+                className="min-h-[72px] resize-y"
               />
             </div>
           </div>
-          <div className="flex shrink-0 gap-2 border-t border-border bg-card px-5 py-3 sm:justify-end sm:px-6 sm:py-4">
+          <div className="flex shrink-0 gap-2 border-t border-border/80 bg-muted/20 px-5 py-3 sm:justify-end sm:px-6">
             <Button variant="outline" onClick={() => setIsModalOpen(false)} className="flex-1 rounded-xl sm:flex-none sm:px-6">
               Cancelar
             </Button>

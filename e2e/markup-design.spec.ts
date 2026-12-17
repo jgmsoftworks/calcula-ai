@@ -1,0 +1,56 @@
+import { test, expect } from '../playwright-fixture';
+
+const expenses = Array.from({ length: 14 }, (_, index) => ({
+  id: 'synthetic-expense-' + index, nome: 'Despesa sintética ' + index,
+  descricao: 'Descrição de teste', valor: 100 + index, categoria_id: null, ativo: true, created_at: '',
+}));
+
+test('despesas e markups mantêm seus controles acessíveis sem rolagem horizontal', async ({ page }, testInfo) => {
+  const configs: Record<string, unknown> = {
+    markups_blocos: [{ id: 'synthetic-retail', nome: 'Varejo sintético', gastoSobreFaturamento: 0, impostos: 0,
+      taxasMeiosPagamento: 0, comissoesPlataformas: 0, outros: 0, valorEmReal: 0, lucroDesejado: 20, periodo: 'todos' }],
+    faturamentos_historicos: [{ id: 'synthetic-revenue', mes: new Date().toISOString(), valor: 10000 }],
+    'checkbox-states-synthetic-retail': { 'synthetic-expense-0': true },
+  };
+  await page.route('**/rest/v1/**', async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const table = url.pathname.split('/').pop();
+    let data: unknown = [];
+    if (table === 'get_my_access') data = { can_access: true, reason: 'active', server_now: new Date().toISOString(), access_mode: 'legacy', plan: 'Empresarial', trial_ends_at: null, subscription_status: 'active', is_admin: false, has_subscription: true };
+    if (table === 'despesas_fixas') data = expenses;
+    if (table === 'user_configurations') {
+      const key = url.searchParams.get('type')?.replace(/^eq\./, '');
+      data = request.method() === 'GET' ? (key && key in configs ? { configuration: configs[key] } : null) : null;
+    }
+    if (request.method() !== 'GET') data = table === 'get_my_access' ? data : null;
+    await route.fulfill({ status: 200, json: data });
+  });
+
+  await page.goto('/e2e/fixtures/movement-design.html?expenses=1');
+  await page.getByRole('button', { name: 'Editar Despesa sintética 0', exact: true }).click();
+  let dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('Nome da despesa')).toHaveValue('Despesa sintética 0');
+  await expect(dialog.getByRole('button', { name: 'Nova categoria' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Atualizar', exact: true })).toBeInViewport();
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath('expense-dialog.png'), animations: 'disabled' });
+  await dialog.getByRole('button', { name: 'Cancelar', exact: true }).click();
+
+  await page.goto('/e2e/fixtures/movement-design.html?markups=1');
+  await expect(page.getByText('Varejo sintético', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Lucro desejado', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath('markups.png'), fullPage: true, animations: 'disabled' });
+  await page.getByRole('button', { name: 'Configurar', exact: true }).last().click();
+  dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('Despesa sintética 0', { exact: true })).toBeVisible();
+  await expect(dialog.getByRole('checkbox', { name: 'Considerar' }).first()).toBeChecked();
+  await expect(dialog.getByRole('button', { name: 'Salvar Configurações' })).toBeInViewport();
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath('markup-cost-dialog.png'), animations: 'disabled' });
+  await dialog.getByRole('tab', { name: 'Folha de Pagamento' }).click();
+  await expect(dialog.getByText('Nenhum funcionário cadastrado')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Cancelar', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+});

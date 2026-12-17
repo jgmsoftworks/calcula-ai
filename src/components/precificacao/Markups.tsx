@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { NumericInputPtBr } from '@/components/ui/numeric-input-ptbr';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Calculator, Plus, Trash2, Edit2, Check, X, Info, Settings, Loader2, AlertTriangle } from 'lucide-react';
 import { useOptimizedUserConfigurations } from '@/hooks/useOptimizedUserConfigurations';
@@ -870,20 +870,20 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
 
   const renderMarkupGrid = (bloco: MarkupBlock, calculated: CalculatedMarkup | undefined, hasCalculated: boolean) => {
     const items = [
-      { label: localizeText("Gasto sobre faturamento"), value: hasCalculated ? formatPercentage(calculated!.gastoSobreFaturamento) : '0', suffix: '%', color: '#0483e4' },
-      { label: 'Impostos', value: hasCalculated ? formatPercentage(calculated!.impostos) : '0', suffix: '%', color: '#2c4dc7' },
-      { label: 'Taxas meios pgto.', value: hasCalculated ? formatPercentage(calculated!.taxasMeiosPagamento) : '0', suffix: '%', color: '#7328b1' },
-      { label: 'Comissões / plataformas', value: hasCalculated ? formatPercentage(calculated!.comissoesPlataformas) : '0', suffix: '%', color: '#af1188' },
-      { label: 'Outros', value: hasCalculated ? formatPercentage(calculated!.outros) : '0', suffix: '%', color: '#dd0b52' },
-      { label: `Valor fixo (${currencySymbol()})`, value: hasCalculated ? formatCurrency(calculated!.valorEmReal) : formatCurrency(0), suffix: '', color: '#f96e0c' },
+      { label: localizeText("Gasto sobre faturamento"), value: hasCalculated ? formatPercentage(calculated!.gastoSobreFaturamento) : '0', suffix: '%' },
+      { label: 'Impostos', value: hasCalculated ? formatPercentage(calculated!.impostos) : '0', suffix: '%' },
+      { label: 'Taxas meios pgto.', value: hasCalculated ? formatPercentage(calculated!.taxasMeiosPagamento) : '0', suffix: '%' },
+      { label: 'Comissões / plataformas', value: hasCalculated ? formatPercentage(calculated!.comissoesPlataformas) : '0', suffix: '%' },
+      { label: 'Outros', value: hasCalculated ? formatPercentage(calculated!.outros) : '0', suffix: '%' },
+      { label: `Valor fixo (${currencySymbol()})`, value: hasCalculated ? formatCurrency(calculated!.valorEmReal) : formatCurrency(0), suffix: '' },
     ];
 
     return (
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-4 rounded-xl border border-border/70 bg-muted/25 p-3 sm:grid-cols-3">
         {items.map((item, i) => (
-          <div key={i} className="rounded-xl bg-muted/40 border border-border/30 p-3 space-y-1">
-            <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">{item.label}</p>
-            <p className="text-lg font-bold font-display" style={{ color: item.color }}>
+          <div key={i} className="min-w-0 space-y-1">
+            <p className="min-h-[2rem] text-xs font-medium leading-tight text-muted-foreground">{item.label}</p>
+            <p className="break-words text-base font-semibold font-display tabular-nums text-foreground">
               {item.value}{item.suffix && <span className="text-xs ml-0.5">{item.suffix}</span>}
             </p>
           </div>
@@ -893,7 +893,7 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
   };
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-5 animate-fade-in">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -914,6 +914,7 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
         </Button>
       </div>
 
+      <div className="grid items-stretch gap-3 xl:grid-cols-2">
       {/* Bloco Subreceita */}
       {(() => {
         const blocoSub = blocos.find(b => b.id === 'subreceita-fixo');
@@ -925,17 +926,16 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
           : 1;
         
         return (
-          <Card className="glass-card overflow-hidden">
-            <div className="h-1 bg-gradient-to-r from-[#0483e4] to-[#2c4dc7]" />
-            <CardHeader className="pb-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+          <Card className="flex min-w-0 flex-col overflow-hidden rounded-2xl border-border/80 bg-card shadow-sm">
+            <CardHeader className="space-y-3 p-4 pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-2">
-                  <div className="p-2 rounded-lg bg-[#0483e4]/10">
-                    <Calculator className="h-4 w-4 text-[#0483e4]" />
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10">
+                    <Calculator className="h-4 w-4 text-primary" aria-hidden="true" />
                   </div>
                   <div>
                     <CardTitle className="text-base font-display">Subreceita</CardTitle>
-                    <p className="text-[10px] text-muted-foreground">Bloco fixo para subprodutos</p>
+                    <p className="text-xs text-muted-foreground">Bloco fixo para subprodutos</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -943,7 +943,7 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
                     size="sm" 
                     variant="outline" 
                     onClick={() => abrirConfiguracaoCompleta('subreceita-fixo')}
-                    className="h-8 px-3 gap-1.5 rounded-xl text-xs border-border/50"
+                    className="h-9 gap-1.5 rounded-lg px-3 text-xs"
                   >
                     <Settings className="h-3 w-3" />
                     Configurar
@@ -951,18 +951,18 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
                 </div>
               </div>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="flex flex-1 flex-col gap-3 p-4 pt-0">
               {renderMarkupGrid(blocoSub, calculated, !!calculated)}
               
               {/* Lucro + Markup ideal */}
-              <div className="flex items-center justify-between rounded-xl bg-[#0483e4]/5 border border-[#0483e4]/20 p-4">
+              <div className="mt-auto flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/15 bg-primary/5 px-3 py-3">
                 <div className="space-y-0.5">
-                  <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">Lucro desejado</p>
-                  <p className="text-lg font-bold font-display text-foreground">{blocoSub.lucroDesejado}%</p>
+                  <p className="text-xs font-medium text-muted-foreground">Lucro desejado</p>
+                  <p className="text-lg font-semibold font-display tabular-nums text-foreground">{blocoSub.lucroDesejado}%</p>
                 </div>
                 <div className="text-right space-y-0.5">
-                  <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">Markup Ideal</p>
-                  <p className="text-2xl font-bold font-display text-[#0483e4]">
+                  <p className="text-xs font-medium text-muted-foreground">Markup Ideal</p>
+                  <p className="text-2xl font-bold font-display tabular-nums text-primary">
                     {formatNumber(markupIdealSubreceita, 4)}
                   </p>
                 </div>
@@ -982,40 +982,23 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
         const markupIdeal = hasCalculated ? calcularMarkupIdealParaExibicao(bloco, calculated) : 1;
         const lucroMaximo = maxAllowedProfitPercentage(totalCustosPercentuais);
         
-        // Brand gradient colors cycling
-        const gradients = [
-          'from-[#7328b1] to-[#af1188]',
-          'from-[#dd0b52] to-[#f96e0c]',
-          'from-[#0483e4] to-[#2c4dc7]',
-          'from-[#af1188] to-[#dd0b52]',
-        ];
-        const gradientColors = [
-          { bg: '#7328b1', light: '#7328b1' },
-          { bg: '#dd0b52', light: '#dd0b52' },
-          { bg: '#0483e4', light: '#0483e4' },
-          { bg: '#af1188', light: '#af1188' },
-        ];
-        const gi = index % gradients.length;
-        const gradient = gradients[gi];
-        const gColor = gradientColors[gi];
-        
         return (
-          <Card key={bloco.id} className="glass-card overflow-hidden animate-slide-up" style={{ animationDelay: `${index * 100}ms` }}>
-            <div className={`h-1 bg-gradient-to-r ${gradient}`} />
-            <CardHeader className="pb-2">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="p-2 rounded-lg" style={{ backgroundColor: `${gColor.bg}15` }}>
-                    <Calculator className="h-4 w-4" style={{ color: gColor.bg }} />
+          <Card key={bloco.id} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border-border/80 bg-card shadow-sm animate-slide-up" style={{ animationDelay: `${index * 100}ms` }}>
+            <CardHeader className="space-y-3 p-4 pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex min-w-0 flex-1 items-center gap-2">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10">
+                    <Calculator className="h-4 w-4 text-primary" aria-hidden="true" />
                   </div>
-                  <CardTitle className="text-base font-display capitalize">{bloco.nome}</CardTitle>
+                  <CardTitle className="min-w-0 break-words text-base font-display capitalize">{bloco.nome}</CardTitle>
                 </div>
-                <div className="flex w-full items-center justify-end gap-1.5 sm:w-auto">
+                <div className="ml-auto flex shrink-0 items-center justify-end gap-1">
                   <Button 
                     size="sm" 
                     variant="ghost" 
                     onClick={() => iniciarEdicaoNome(bloco)}
-                    className="h-8 w-8 p-0 rounded-xl"
+                    className="h-9 w-9 rounded-lg p-0 text-muted-foreground hover:text-primary"
+                    aria-label={`Editar nome de ${bloco.nome}`} title="Editar nome"
                   >
                     <Edit2 className="h-3 w-3" />
                   </Button>
@@ -1023,7 +1006,7 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
                     size="sm" 
                     variant="outline" 
                     onClick={() => abrirConfiguracaoCompleta(bloco.id)}
-                    className="h-8 px-3 gap-1.5 rounded-xl text-xs border-border/50"
+                    className="h-9 gap-1.5 rounded-lg px-3 text-xs"
                   >
                     <Settings className="h-3 w-3" />
                     Configurar
@@ -1032,7 +1015,8 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
                     size="sm" 
                     variant="ghost" 
                     onClick={() => removerBloco(bloco.id)}
-                    className="h-8 w-8 p-0 rounded-xl text-destructive hover:text-destructive hover:bg-destructive/10"
+                    className="h-9 w-9 rounded-lg p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                    aria-label={`Excluir ${bloco.nome}`} title="Excluir"
                   >
                     <Trash2 className="h-3 w-3" />
                   </Button>
@@ -1040,11 +1024,11 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
               </div>
               
               {/* Período + Média */}
-              <div className="mt-3 flex flex-col items-stretch justify-between gap-3 rounded-xl border border-border/30 bg-muted/40 p-3 min-[400px]:flex-row min-[400px]:items-center">
+              <div className="flex flex-wrap items-end justify-between gap-3 border-t border-border/70 pt-3">
                 <div className="flex min-w-0 items-center gap-2">
-                  <Label className="text-xs font-medium text-muted-foreground whitespace-nowrap">Período:</Label>
+                  <Label className="text-xs font-medium text-muted-foreground whitespace-nowrap" htmlFor={`periodo-${bloco.id}`}>Período:</Label>
                   <Select value={bloco.periodo} onValueChange={(value) => atualizarBloco(bloco.id, 'periodo', value)}>
-                    <SelectTrigger className="h-10 min-w-0 flex-1 rounded-lg text-sm min-[400px]:h-8 min-[400px]:w-[140px] min-[400px]:text-xs">
+                    <SelectTrigger id={`periodo-${bloco.id}`} className="h-9 min-w-0 w-[144px] rounded-lg text-xs">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -1056,22 +1040,22 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="text-right">
-                  <p className="text-[10px] text-muted-foreground">{localizeText("Média de faturamento")}</p>
-                  <p className="text-sm font-bold font-display" style={{ color: gColor.bg }}>
+                <div className="ml-auto text-right">
+                  <p className="text-xs text-muted-foreground">{localizeText("Média de faturamento")}</p>
+                  <p className="text-sm font-semibold font-display tabular-nums text-foreground">
                     {formatCurrency(calcularValorPeriodoBloco(bloco.periodo))}
                   </p>
                 </div>
               </div>
             </CardHeader>
 
-            <CardContent className="space-y-4">
+            <CardContent className="flex flex-1 flex-col gap-3 p-4 pt-0">
               {renderMarkupGrid(bloco, calculated, hasCalculated)}
               
               {/* Lucro + Markup ideal */}
-              <div className="flex items-center justify-between rounded-xl border p-4" style={{ backgroundColor: `${gColor.bg}08`, borderColor: `${gColor.bg}25` }}>
+              <div className="mt-auto flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/15 bg-primary/5 px-3 py-3">
                 <div className="space-y-1">
-                  <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">Lucro desejado</p>
+                  <Label htmlFor={`lucro-${bloco.id}`} className="text-xs font-medium text-muted-foreground">Lucro desejado</Label>
                   <div className="w-24">
                     <NumericInputPtBr
                       tipo="percentual"
@@ -1079,13 +1063,14 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
                       max={lucroMaximo}
                       value={bloco.lucroDesejado}
                       onChange={(valor) => atualizarBloco(bloco.id, 'lucroDesejado', valor)}
-                      className="font-bold text-lg h-9"
+                      id={`lucro-${bloco.id}`}
+                      className="h-9 font-semibold tabular-nums"
                     />
                   </div>
                 </div>
                 <div className="text-right space-y-0.5">
                   <div className="flex items-center gap-1.5 justify-end">
-                    <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">Markup Ideal</p>
+                    <p className="text-xs font-medium text-muted-foreground">Markup Ideal</p>
                     <TooltipProvider>
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -1097,7 +1082,7 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
                       </Tooltip>
                     </TooltipProvider>
                   </div>
-                  <p className="text-2xl font-bold font-display" style={{ color: blocoInvalido ? undefined : gColor.bg }}>
+                  <p className={`text-2xl font-bold font-display tabular-nums ${blocoInvalido ? "text-destructive" : "text-primary"}`}>
                     {blocoInvalido ? 'Inválido' : (hasCalculated && markupIdeal !== null ? formatNumber(markupIdeal, 4) : '1,0000')}
                   </p>
                 </div>
@@ -1119,13 +1104,16 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
         );
       })}
 
+      </div>
+
       {/* Modal de edição de nome */}
       <Dialog open={modalEdicaoNome} onOpenChange={setModalEdicaoNome}>
-        <DialogContent className="sm:max-w-[425px]">
-          <DialogHeader>
-            <DialogTitle>Editar Nome do Bloco</DialogTitle>
+        <DialogContent className="max-w-[425px] gap-0 overflow-hidden rounded-2xl p-0 sm:p-0">
+          <DialogHeader className="border-b border-border/80 px-5 py-4 pr-12 text-left">
+            <DialogTitle className="font-display">Editar Nome do Bloco</DialogTitle>
+            <DialogDescription className="sr-only">Altere o nome do bloco de markup.</DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-4">
+          <div className="px-5 py-4">
             <div className="space-y-2">
               <Label htmlFor="nome">Nome do bloco</Label>
               <Input
@@ -1141,12 +1129,12 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
               />
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={cancelarEdicaoNome}>
+          <DialogFooter className="flex-row gap-2 border-t border-border/80 bg-muted/20 px-5 py-3 sm:space-x-0">
+            <Button variant="outline" onClick={cancelarEdicaoNome} className="rounded-xl">
               <X className="h-4 w-4 mr-2" />
               Cancelar
             </Button>
-            <Button onClick={salvarNome}>
+            <Button onClick={salvarNome} className="rounded-xl">
               <Check className="h-4 w-4 mr-2" />{localizeText("Salvar")}</Button>
           </DialogFooter>
         </DialogContent>
