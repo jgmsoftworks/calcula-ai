@@ -110,7 +110,6 @@ export function ReceitaCard({ receita, onEdit, onDelete, preloadedDetalhes: mark
             <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[13px] sm:text-sm">
               {receita.tipo_produto?.nome && <span className="rounded-full bg-muted px-2.5 py-1 font-medium text-muted-foreground">{receita.tipo_produto.nome}</span>}
               {receita.markup?.nome && <span className="rounded-full bg-primary/10 px-2.5 py-1 font-medium text-primary">{isSubReceita ? 'Sub-receita' : receita.markup.nome}</span>}
-              <Detail label="Rendimento" value={`${receita.rendimento_valor || 0} ${receita.rendimento_unidade || 'un'}`} />
             </div>
           </div>
         </div>
@@ -122,13 +121,14 @@ export function ReceitaCard({ receita, onEdit, onDelete, preloadedDetalhes: mark
           <ActionButton icon={Trash2} title={localizeText('Excluir')} onClick={() => setDeleteOpen(true)} danger />
         </div>
       </div>
-      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] sm:text-sm">
+      <dl className="mt-4 grid min-w-0 grid-cols-2 gap-x-5 gap-y-3 px-3.5 sm:grid-cols-3 sm:px-4 lg:grid-cols-6">
+        <Detail label="Rendimento" value={`${receita.rendimento_valor || 0} ${receita.rendimento_unidade || 'un'}`} />
         <Detail label="Tempo" value={`${receita.tempo_preparo_total || 0} min`} />
         <Detail label="Tempo M.O." value={`${receita.tempo_preparo_mao_obra || 0} min`} />
         <Detail label="Ingredientes" value={receita.total_ingredientes || 0} />
         <Detail label="Sub-receitas" value={receita.total_sub_receitas || 0} />
         <Detail label="Embalagens" value={receita.total_embalagens || 0} />
-      </div>
+      </dl>
       <div className="mt-4 grid min-w-0 grid-cols-2 gap-x-5 gap-y-4 rounded-xl bg-muted/35 p-3.5 sm:grid-cols-3 sm:p-4 lg:grid-cols-5">
         <Metric label="Custo unitário"><span className={cn(moneyClass, 'text-primary')}>{formatMoney(custoUnitario)}</span></Metric>
         <Metric label="Preço de venda"><span className={moneyClass}>{!isSubReceita && hasPrice ? formatMoney(receita.preco_venda) : '—'}</span></Metric>
@@ -146,13 +146,13 @@ export function ReceitaCard({ receita, onEdit, onDelete, preloadedDetalhes: mark
             </span>}
         </Metric>
       </div>
-      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] sm:text-sm">
+      <dl className="mt-4 grid min-w-0 grid-cols-2 gap-x-5 gap-y-3 px-3.5 sm:grid-cols-3 sm:px-4 lg:grid-cols-5">
         <Detail label="Custo total" value={formatMoney(custoTotal)} />
         <Detail label="Mão de obra" value={formatMoney(receita.custo_mao_obra || 0)} />
         <Detail label="Matéria-prima" value={formatMoney(receita.custo_ingredientes || 0)} />
         <Detail label="Embalagem" value={formatMoney(receita.custo_embalagens || 0)} />
         <Detail label="Sub-receitas (custo)" value={formatMoney(receita.custo_sub_receitas || 0)} />
-      </div>
+      </dl>
       {deleteOpen && <Suspense fallback={null}><ExcluirReceitaModal receitaId={receita.id} nome={receita.nome}
         onClose={() => setDeleteOpen(false)} onDeleted={onDelete} /></Suspense>}
       {previewOpen && <Suspense fallback={null}><ReceitaPreviewModal receita={receitaCompleta}
@@ -165,5 +165,10 @@ function Metric({ label, children }: { label: string; children: React.ReactNode 
   return <div className="min-w-0"><div className="mb-1 text-[13px] text-muted-foreground sm:text-sm">{label}</div>{children}</div>;
 }
 function Detail({ label, value }: { label: string; value: string | number }) {
-  return <span className="text-muted-foreground">{label} <strong className="font-medium text-foreground">{value}</strong></span>;
+  return (
+    <div className="min-w-0">
+      <dt className="break-words text-[13px] text-muted-foreground sm:text-sm">{label}</dt>
+      <dd className="mt-1 break-words text-sm font-medium tabular-nums text-foreground sm:text-base">{value}</dd>
+    </div>
+  );
 }
