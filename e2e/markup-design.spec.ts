@@ -126,6 +126,9 @@ test('despesas e markups mantêm seus controles acessíveis sem rolagem horizont
   await expect(configure).toHaveText('');
   await expect(configure).toHaveCSS('border-top-width', '0px');
   await expect(desiredProfit).toHaveCSS('font-size', await cmv.getByText('19,87%', { exact: true }).evaluate(el => getComputedStyle(el).fontSize));
+  await expect(desiredProfit).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(desiredProfit).toHaveCSS('border-top-width', '0px');
+  await expect(desiredProfit).toHaveCSS('box-shadow', 'none');
   if (page.viewportSize()!.width >= 1280) {
     const period = await retailCard.getByRole('combobox', { name: 'Período:' }).boundingBox();
     const gear = await configure.boundingBox();
@@ -133,6 +136,8 @@ test('despesas e markups mantêm seus controles acessíveis sem rolagem horizont
   }
   await desiredProfit.click();
   await expect(desiredProfit).toHaveValue('15');
+  await expect(desiredProfit).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(desiredProfit).toHaveCSS('text-decoration-line', 'underline');
   await desiredProfit.fill('10');
   await expect(desiredProfit).toHaveValue('10');
   await expect(cmv).toContainText('24,87%');

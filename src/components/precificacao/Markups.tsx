@@ -1081,7 +1081,10 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
               {/* Lucro, CMV e markup */}
               <div className="mt-auto flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/15 bg-primary/5 px-3 py-3">
                 <div className="space-y-0.5">
-                  <Label htmlFor={`lucro-${bloco.id}`} className="block text-xs font-medium text-muted-foreground">Lucro desejado</Label>
+                  <Label htmlFor={`lucro-${bloco.id}`} className="flex cursor-text items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                    Lucro desejado
+                    <Edit2 className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
+                  </Label>
                   <div className="w-[7.5rem] max-w-full">
                     <NumericInputPtBr
                       tipo="percentual"
@@ -1090,7 +1093,8 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
                       value={bloco.lucroDesejado}
                       onChange={(valor) => atualizarBloco(bloco.id, 'lucroDesejado', valor)}
                       id={`lucro-${bloco.id}`}
-                      className="h-8 rounded-md border-transparent bg-transparent p-0 text-2xl font-bold font-display tabular-nums text-primary placeholder:text-primary hover:border-primary/30 focus-visible:ring-1 focus-visible:ring-primary focus-visible:ring-offset-0 md:text-2xl"
+                      data-field-control={undefined}
+                      className="h-8 rounded-none border-0 bg-transparent p-0 text-2xl font-bold font-display tabular-nums text-primary shadow-none outline-none placeholder:text-primary hover:underline focus:underline decoration-primary/40 underline-offset-4 md:text-2xl"
                     />
                   </div>
                 </div>
