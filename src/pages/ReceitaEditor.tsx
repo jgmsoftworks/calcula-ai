@@ -6,31 +6,22 @@ import { ArrowLeft, Loader2 } from 'lucide-react';
 import { ReceitaForm } from '@/components/receitas/ReceitaForm';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
-import { useReceitas } from '@/hooks/useReceitas';
+import { receitaEditorQueryOptions } from '@/lib/receitasData';
 import { NewItemPlanGate } from '@/components/planos/NewItemPlanGate';
 
 export default function ReceitaEditor() {
   const { t } = usePortugalTranslation();
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
-  const { fetchReceitaCompleta } = useReceitas();
   const location = useLocation();
   const navigate = useNavigate();
   const { data: receita, isPending, isFetching, isError, refetch } = useQuery({
-    queryKey: ['receita-editor', user?.id, id],
-    queryFn: async () => {
-      const data = await fetchReceitaCompleta(id!);
-      if (!data) throw new Error('Receita indisponível');
-      return data;
-    },
+    ...receitaEditorQueryOptions(user?.id || '', id || ''),
     enabled: Boolean(id && user),
-    // Reload when opening the editor, without replacing an in-progress form
-    // when the user switches tabs or reconnects to the internet.
-    refetchOnMount: 'always',
+    // Reuse only the click's fresh snapshot; stale data is refreshed before mounting the form.
+    refetchOnMount: true,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
-    retry: false,
-    gcTime: 0,
   });
 
   const fromHome = location.state?.fromPricingHome === true;

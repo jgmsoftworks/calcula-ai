@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { calcularDadosReceita, fetchReceitasPage, fetchTodasReceitas } from '../receitasData';
+import { calcularDadosReceita, fetchReceitasPage, fetchTodasReceitas, fetchReceitaParaVisualizacao } from '../receitasData';
 
 vi.mock('@/integrations/supabase/client', async () => {
   const { createClient } = await import('@supabase/supabase-js');
@@ -27,6 +27,8 @@ describe('recipe page queries', () => {
     expect(params.get('offset')).toBe('24');
     expect(params.get('user_id')).toBe('eq.owner');
     expect(params.get('order')).toBe('numero_sequencial.desc,id.desc');
+    expect(params.get('select')).toContain('margem_lucro');
+    expect(params.get('select')).not.toContain('observacoes');
     expect(result.total).toBe(382);
     expect(result.receitas).toHaveLength(1);
   });
@@ -95,5 +97,25 @@ describe('recipe costs', () => {
     expect(result).toMatchObject({ custo_ingredientes: 2, custo_embalagens: 12, custo_mao_obra: 10, custo_sub_receitas: 32,
       total_ingredientes: 2, total_embalagens: 1, total_sub_receitas: 2 });
     expect(calcularDadosReceita({})).toMatchObject({ custo_ingredientes: 0, custo_embalagens: 0, custo_mao_obra: 0, custo_sub_receitas: 0 });
+  });
+});
+
+describe('editor hydration', () => {
+  it('loads owned components in one request and preparation steps in one additional request', async () => {
+    fetchMock.mockImplementationOnce(() => new Response(JSON.stringify({ id: 'recipe', user_id: 'owner', ingredientes: [{ id: 'ingredient', updated_at: 'version' }], embalagens: [], sub_receitas: [], mao_obra: [] }), { headers: { 'Content-Type': 'application/json' } }))
+      .mockImplementationOnce(() => response([{ id: 'step', updated_at: 'version' }]));
+    const result = await fetchReceitaParaVisualizacao('owner', 'recipe');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(urlAt(0).searchParams.get('user_id')).toBe('eq.owner');
+    expect(urlAt(0).searchParams.get('id')).toBe('eq.recipe');
+    expect(urlAt(0).searchParams.get('select')).toContain('ingredientes:receita_ingredientes');
+    expect(urlAt(1).searchParams.get('receita_id')).toBe('eq.recipe');
+    expect(result.ingredientes[0].updated_at).toBe('version');
+    expect(result.passos[0].updated_at).toBe('version');
+  });
+  it('never loads steps after an unauthorized or failed recipe lookup', async () => {
+    fetchMock.mockImplementationOnce(() => new Response(JSON.stringify({ message: 'not available' }), { status: 403 }));
+    await expect(fetchReceitaParaVisualizacao('owner', 'foreign')).rejects.toMatchObject({ message: 'not available' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

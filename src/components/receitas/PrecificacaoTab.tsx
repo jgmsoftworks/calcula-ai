@@ -5,6 +5,9 @@ import { localizeText } from '@/i18n/localizeText';
 import { useTranslation as usePortugalTranslation } from 'react-i18next';
 import { formatMoney } from '@/lib/business-region';
 import { useState, useEffect, useCallback } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { calcularDadosReceita } from '@/lib/receitasData';
+import { RecipeCmvValue, RecipeCmvLimit } from './RecipeCmv';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { NumericInputPtBr } from '@/components/ui/numeric-input-ptbr';
 import { supabase } from '@/integrations/supabase/client';
@@ -18,7 +21,7 @@ import { Info, AlertTriangle, ChevronDown, Check, TrendingUp, Package, DollarSig
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { sheetBaseCost, sheetCmvPercent, isValidMarkupPercentageTotal, sumMarkupPercentages } from '@/lib/markupMath';
+import { sheetBaseCost, isValidMarkupPercentageTotal, sumMarkupPercentages } from '@/lib/markupMath';
 
 interface PrecificacaoTabProps {
   mode?: 'create' | 'edit';
@@ -28,148 +31,66 @@ interface PrecificacaoTabProps {
   onUpdate?: () => Promise<void>;
 }
 
-export function PrecificacaoTab({ mode = 'edit', receita, formData, onFormChange, onUpdate }: PrecificacaoTabProps) {
+export function PrecificacaoTab({ receita, formData, onFormChange }: PrecificacaoTabProps) {
   usePortugalTranslation();
   const { user } = useAuth();
-  const [custoTotal, setCustoTotal] = useState(0);
+  const queryClient = useQueryClient();
+  const dados = calcularDadosReceita(receita || {});
+  const custoTotal = dados.custo_ingredientes + dados.custo_embalagens + dados.custo_mao_obra + dados.custo_sub_receitas;
   const [markups, setMarkups] = useState<Markup[]>([]);
   const [markupSubReceita, setMarkupSubReceita] = useState<Markup | null>(null);
   const [isApplying, setIsApplying] = useState(false);
   const [selectorOpen, setSelectorOpen] = useState(false);
-  const [markupConfigsMap, setMarkupConfigsMap] = useState<Record<string, MarkupDetalhado>>({});
-  const [isLoadingConfigs, setIsLoadingConfigs] = useState(true);
-
-  useEffect(() => {
-    const calcularCustoTotal = () => {
-      const ingredientes = receita?.ingredientes ?? [];
-      const embalagens = receita?.embalagens ?? [];
-      const maoObra = receita?.mao_obra ?? [];
-      const subReceitas = receita?.sub_receitas ?? [];
-
-      const custoIngredientes = ingredientes.reduce((sum: number, i) => {
-        if (!i.produto) return sum;
-        const custoUnitario = i.produto.unidade_uso 
-          ? i.produto.custo_unitario / (i.produto.fator_conversao || 1)
-          : i.produto.custo_unitario;
-        return sum + (custoUnitario * i.quantidade);
-      }, 0);
-      
-      const custoEmbalagens = embalagens.reduce((sum: number, e) => {
-        if (!e.produto) return sum;
-        const custoUnitario = e.produto.unidade_uso 
-          ? e.produto.custo_unitario / (e.produto.fator_conversao || 1)
-          : e.produto.custo_unitario;
-        return sum + (custoUnitario * e.quantidade);
-      }, 0);
-      
-      const custoMaoObra = maoObra.reduce((sum: number, m) => sum + m.valor_total, 0);
-      
-      const custoSubReceitas = subReceitas.reduce((sum: number, s) => {
-        if (!s.sub_receita) return sum;
-        const custoUnitario = s.sub_receita.rendimento_valor && s.sub_receita.rendimento_valor > 0
-          ? s.sub_receita.preco_venda / s.sub_receita.rendimento_valor
-          : s.sub_receita.preco_venda;
-        return sum + (custoUnitario * s.quantidade);
-      }, 0);
-      
-      return custoIngredientes + custoEmbalagens + custoMaoObra + custoSubReceitas;
-    };
-
-    setCustoTotal(calcularCustoTotal());
-  }, [receita]);
+  const { data: markupConfigsMap = {}, isPending: isLoadingConfigs } = useQuery({
+    queryKey: ['receitas-markup-configs', user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('user_configurations')
+        .select('type, configuration').eq('user_id', user!.id).ilike('type', 'markup_%');
+      if (error) throw error;
+      return Object.fromEntries((data || []).map(item => [item.type, item.configuration])) as Record<string, MarkupDetalhado>;
+    },
+    enabled: !!user,
+    staleTime: 10_000,
+    retry: false,
+  });
 
   const loadMarkups = useCallback(async () => {
     if (!user) return;
     try {
-      const { data, error } = await supabase
-        .from('markups')
-        .select('*')
-        .eq('user_id', user.id)
-        .eq('tipo', 'normal')
-        .eq('ativo', true);
+      const { data, error } = await supabase.from('markups')
+        .select('*').eq('user_id', user.id).eq('ativo', true);
       if (error) throw error;
-      setMarkups(data || []);
+      setMarkups((data || []).filter(m => m.tipo === 'normal'));
+      setMarkupSubReceita((data || []).find(m => m.tipo === 'sub_receita') ?? null);
     } catch (error: unknown) {
       console.error('Erro ao carregar markups:', error);
       toast.error('Erro ao carregar markups');
     }
   }, [user]);
 
-  const loadMarkupSubReceita = useCallback(async () => {
-    if (!user) return;
-    try {
-      const { data, error } = await supabase
-        .from('markups')
-        .select('*')
-        .eq('user_id', user.id)
-        .eq('tipo', 'sub_receita')
-        .eq('ativo', true)
-        .maybeSingle();
-      if (error && error.code !== 'PGRST116') throw error;
-      setMarkupSubReceita(data);
-    } catch (error: unknown) {
-      console.error('Erro ao carregar markup de sub-receitas:', error);
-    }
-  }, [user]);
-
-  // Prefetch all markup configs in a single query
-  const loadMarkupConfigs = useCallback(async () => {
-    if (!user) {
-      setIsLoadingConfigs(false);
-      return;
-    }
-    try {
-      const { data, error } = await supabase
-        .from('user_configurations')
-        .select('type, configuration')
-        .eq('user_id', user.id)
-        .ilike('type', 'markup_%');
-      
-      if (error) throw error;
-      
-      const map: Record<string, MarkupDetalhado> = {};
-      (data || []).forEach((item) => {
-        map[item.type] = item.configuration as MarkupDetalhado;
-      });
-      setMarkupConfigsMap(map);
-    } catch (error) {
-      console.error('Erro ao carregar configs de markup:', error);
-    } finally {
-      setIsLoadingConfigs(false);
-    }
-  }, [user]);
-
-  useEffect(() => {
-    loadMarkups();
-    loadMarkupSubReceita();
-    loadMarkupConfigs();
-  }, [loadMarkups, loadMarkupSubReceita, loadMarkupConfigs]);
+  useEffect(() => { void loadMarkups(); }, [loadMarkups]);
 
   useEffect(() => {
     if (!user) return;
     const channel = supabase
       .channel('receita-markups-updates')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'markups', filter: `user_id=eq.${user.id}` }, () => {
-        loadMarkups();
-        loadMarkupSubReceita();
+        void loadMarkups();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'user_configurations', filter: `user_id=eq.${user.id}` }, () => {
+        void queryClient.invalidateQueries({ queryKey: ['receitas-markup-configs', user.id] });
       })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [user, loadMarkups, loadMarkupSubReceita]);
+  }, [user, loadMarkups, queryClient]);
 
+  // Only write the derived preparation price when it actually changes.
   useEffect(() => {
-    if (!formData.markup_id || !user || !markupSubReceita) return;
-    if (formData.markup_id !== markupSubReceita.id) return;
-    onFormChange('preco_venda', custoTotal);
-  }, [custoTotal, formData.markup_id, markupSubReceita, user, mode, receita?.id, onFormChange]);
-
-  useEffect(() => {
-    if (!markupSubReceita || !formData.markup_id || !user) return;
-    if (formData.markup_id !== markupSubReceita.id) return;
-    if (Math.abs(formData.preco_venda - custoTotal) > 0.001 && custoTotal > 0) {
+    if (markupSubReceita && formData.markup_id === markupSubReceita.id &&
+        !Object.is(formData.preco_venda, custoTotal)) {
       onFormChange('preco_venda', custoTotal);
     }
-  }, [markupSubReceita, formData.markup_id, formData.preco_venda, custoTotal, user, onFormChange]);
+  }, [markupSubReceita, formData.markup_id, formData.preco_venda, custoTotal, onFormChange]);
 
   const handleSelectMarkup = async (markupId: string) => {
     const allMarkups = markupSubReceita ? [markupSubReceita, ...markups] : markups;
@@ -386,17 +307,13 @@ export function PrecificacaoTab({ mode = 'edit', receita, formData, onFormChange
         const rendimento = formData.rendimento_valor || receita?.rendimento_valor || 0;
         const isSubReceita = selectedMarkup?.tipo === 'sub_receita';
         const custoUnitario = sheetBaseCost(custoTotal, rendimento, isSubReceita);
-        const cmv = sheetCmvPercent(custoUnitario, formData.preco_venda || 0);
-        const cmvColor = cmv === null
-          ? 'text-muted-foreground'
-          : cmv <= 30
-            ? 'text-emerald-600 dark:text-emerald-400'
-            : cmv <= 45
-              ? 'text-amber-600 dark:text-amber-400'
-              : 'text-destructive';
+        const details = selectedMarkup
+          ? markupConfigsMap[`markup_${selectedMarkup.nome.toLowerCase().replace(/\s+/g, '_')}`] ?? null : null;
+        const cmvProps = { cost: custoUnitario, price: formData.preco_venda || 0, markup: selectedMarkup,
+          details, loading: isLoadingConfigs, valueClassName: 'text-2xl md:text-3xl font-bold font-display tabular-nums' };
 
         return (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
             <Card className="overflow-hidden">
               <div className="h-0.5 bg-secondary/40" />
               <CardHeader className="pb-2 pt-4">
@@ -430,14 +347,16 @@ export function PrecificacaoTab({ mode = 'edit', receita, formData, onFormChange
                 </div>
               </CardHeader>
               <CardContent className="pb-4">
-                <p className={cn("text-2xl md:text-3xl font-bold font-display", cmvColor)}>
-                  {cmv === null ? '—' : `${cmv.toFixed(1).replace('.', ',')}%`}
-                </p>
-                {cmv !== null && (
-                  <p className="text-[11px] text-muted-foreground mt-1">
-                    {cmv <= 30 ? 'Excelente margem' : cmv <= 45 ? 'Margem saudável' : 'Margem comprimida'}
-                  </p>
-                )}
+                <RecipeCmvValue {...cmvProps} />
+              </CardContent>
+            </Card>
+            <Card className="overflow-hidden">
+              <div className="h-0.5 bg-primary/40" />
+              <CardHeader className="pb-2 pt-4">
+                <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">CMV máximo</CardTitle>
+              </CardHeader>
+              <CardContent className="pb-4">
+                <RecipeCmvLimit {...cmvProps} />
               </CardContent>
             </Card>
           </div>

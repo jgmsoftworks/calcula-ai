@@ -5,7 +5,7 @@ const makeRecipe = (id: string, nome: string, index: number, isSub = false) => (
   id, nome, numero_sequencial: index, user_id: '00000000-0000-4000-8000-000000000001',
   tipo_produto_id: isSub ? 'filling' : 'cake', tipo_produto: types[isSub ? 1 : 0],
   markup_id: isSub ? 'sub' : 'credit',
-  markup: { id: isSub ? 'sub' : 'credit', nome: isSub ? 'Sub-receita' : 'Crédito', tipo: isSub ? 'sub_receita' : 'normal' },
+  markup: { id: isSub ? 'sub' : 'credit', nome: isSub ? 'Sub-receita' : 'Crédito', tipo: isSub ? 'sub_receita' : 'normal', margem_lucro: 7 },
   preco_venda: isSub ? 12 : 40, rendimento_valor: 1, rendimento_unidade: 'un', status: 'finalizada',
   tempo_preparo_total: 30, tempo_preparo_mao_obra: 10,
   ingredientes: [{ quantidade: 1, produto: { custo_unitario: 10, unidade_uso: null, fator_conversao: null } }],
@@ -14,9 +14,12 @@ const makeRecipe = (id: string, nome: string, index: number, isSub = false) => (
 const recipes = [
   makeRecipe('recipe-1', 'Bolo gelado de abacaxi com coco e creme', 2),
   makeRecipe('recipe-2', 'Recheio de chocolate', 1, true),
+  { ...makeRecipe('recipe-3', 'Bolo sem preço', 3), preco_venda: 0 },
 ];
 
 test('recipe list keeps pricing and recipe actions visible, filters work without horizontal overflow', async ({ page }, testInfo) => {
+  let editorReads = 0;
+  let catalogReads = 0;
   await page.route('**/rest/v1/**', async route => {
     const url = new URL(route.request().url());
     const table = url.pathname.split('/').pop();
@@ -27,15 +30,25 @@ test('recipe list keeps pricing and recipe actions visible, filters work without
     };
     if (table === 'get_my_access') data = { can_access: true, reason: 'active', server_now: new Date().toISOString(), access_mode: 'legacy', plan: 'Empresarial', trial_ends_at: null, subscription_status: 'active', grace_period_ends_at: null, access_blocked_at: null, is_admin: false, has_subscription: true };
     if (table === 'tipos_produto') data = types;
-    if (table === 'markups') data = [{ id: 'sub' }];
-    if (table === 'user_configurations') data = [{ type: 'markup_crédito', configuration: { gastoSobreFaturamento: 20 } }];
+    if (table === 'markups') {
+      const normal = { id: 'credit', nome: 'Crédito', tipo: 'normal', margem_lucro: 7, markup_ideal: 2.4195, periodo: '12', gasto_sobre_faturamento: 39.97, encargos_sobre_venda: 11.7 };
+      const sub = { ...normal, id: 'sub', tipo: 'sub_receita', nome: 'Sub-receita' };
+      data = url.searchParams.get('tipo') === 'eq.sub_receita' ? [sub] : [normal, sub];
+    }
+    if (table === 'produtos') catalogReads++;
+    if (table === 'user_configurations') data = [{ type: 'markup_crédito', configuration: { gastoSobreFaturamento: 39.97, impostos: 3.95, taxas: 3.89, outros: 3.86, valorEmReal: 0 } }];
     if (table === 'receitas') {
       const search = url.searchParams.get('nome')?.replace(/^ilike\.%|%$/g, '').toLowerCase();
       const tipo = url.searchParams.get('tipo_produto_id')?.replace('eq.', '');
       const markup = url.searchParams.get('markup_id');
       const result = recipes.filter(r => (!search || r.nome.toLowerCase().includes(search)) && (!tipo || r.tipo_produto_id === tipo) && (!markup || markup !== 'in.(sub)' || r.markup_id === 'sub'));
-      data = result;
-      headers['content-range'] = result.length ? `0-${result.length - 1}/${result.length}` : '*/0';
+      if (url.searchParams.has('id')) {
+        editorReads++;
+        data = recipes.find(r => r.id === url.searchParams.get('id')?.replace('eq.', '')) ?? null;
+      } else {
+        data = result;
+        headers['content-range'] = result.length ? `0-${result.length - 1}/${result.length}` : '*/0';
+      }
     }
     await route.fulfill({ status: 200, headers, contentType: 'application/json', body: JSON.stringify(data) });
   });
@@ -50,12 +63,17 @@ test('recipe list keeps pricing and recipe actions visible, filters work without
   const filling = page.getByRole('heading', { name: recipes[1].nome });
   await expect(cake).toBeVisible();
   await expect(filling).toBeVisible();
-  await expect(page.getByText('2 receitas', { exact: true })).toBeVisible();
+  await expect(page.getByText('3 receitas', { exact: true })).toBeVisible();
   await expect(toolbar.getByRole('button', { name: 'Exportar Excel' })).toBeEnabled();
-  await expect(page.getByText('Custo Total', { exact: true })).toHaveCount(2);
-  await expect(page.getByText('CMV', { exact: true })).toHaveCount(2);
-  await expect(page.getByText('Lucro Líquido', { exact: true })).toHaveCount(2);
-  await expect(page.getByRole('button', { name: 'Editar', exact: true })).toHaveCount(2);
+  await expect(page.getByText('Custo Total', { exact: true })).toHaveCount(3);
+  await expect(page.getByText('CMV', { exact: true })).toHaveCount(3);
+  await expect(page.getByText('CMV máximo', { exact: true })).toHaveCount(3);
+  await expect(page.getByText('41,33%', { exact: true })).toHaveCount(2);
+  await expect(page.getByText('Equilíbrio: 48,33%', { exact: true })).toHaveCount(2);
+  await expect(page.getByText('Sem preço definido', { exact: true })).toBeVisible();
+  await expect(page.getByText('>100%', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Lucro Líquido', { exact: true })).toHaveCount(3);
+  await expect(page.getByRole('button', { name: 'Editar', exact: true })).toHaveCount(3);
   if (testInfo.project.name === 'desktop') {
     const searchBox = (await search.boundingBox())!;
     const addBox = (await add.boundingBox())!;
@@ -77,4 +95,18 @@ test('recipe list keeps pricing and recipe actions visible, filters work without
   await page.getByRole('option', { name: 'Bolos', exact: true }).click();
   await expect(cake).toBeVisible();
   await expect(filling).toHaveCount(0);
+  const beforeCatalog = catalogReads;
+  await page.getByRole('button', { name: 'Editar', exact: true }).first().click();
+  await expect(page.getByRole('heading', { name: 'Editar Receita', exact: true })).toBeVisible();
+  expect(editorReads).toBe(1);
+  expect(catalogReads).toBe(beforeCatalog);
+  if (testInfo.project.name === 'desktop') {
+    await page.getByRole('tab', { name: /Precificação/ }).click();
+  } else {
+    await page.getByLabel('Etapa da receita').click();
+    await page.getByRole('option', { name: /6 Precificação/ }).click();
+  }
+  await expect(page.getByText('41,33%', { exact: true })).toBeVisible();
+  await expect(page.getByText('Equilíbrio: 48,33%', { exact: true })).toBeVisible();
+  expect(catalogReads).toBe(beforeCatalog);
 });

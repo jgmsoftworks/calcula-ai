@@ -62,6 +62,10 @@ export function GeralTab({
         setMarkupInfo(null);
         return;
       }
+      if (receita?.markup?.id === formData.markup_id) {
+        setMarkupInfo(receita.markup);
+        return;
+      }
 
       try {
         const { data, error } = await supabase
@@ -78,7 +82,7 @@ export function GeralTab({
     };
 
     loadMarkupInfo();
-  }, [formData.markup_id]);
+  }, [formData.markup_id, receita?.markup]);
 
   const handleAddPasso = () => {
     if (!novoPasso.trim()) return;

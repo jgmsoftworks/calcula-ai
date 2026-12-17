@@ -3,9 +3,9 @@ import { localizeText } from '@/i18n/localizeText';
 import { useTranslation as usePortugalTranslation } from 'react-i18next';
 import { trackRecipeCreated } from '@/lib/funnel-analytics';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { recipeSavePayload, recipeSaveError, RECIPE_MARKUP_REQUIRED, isRecipeMarkupRequired } from '@/lib/recipe-save';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { useReceitas } from '@/hooks/useReceitas';
@@ -81,11 +81,45 @@ export function ReceitaForm({ receita, onClose, backLabel = 'Voltar para receita
   const lastAttempt = useRef<{ payload: string; requestId: string } | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   
-  // Prefetched data for child tabs
-  const [prefetchedProdutos, setPrefetchedProdutos] = useState<ProdutoReceita[]>([]);
-  const [prefetchedSubReceitas, setPrefetchedSubReceitas] = useState<SubReceitaSelecionavel[]>([]);
-  const [hasSubReceitaMarkup, setHasSubReceitaMarkup] = useState(true);
   const [activeTab, setActiveTab] = useState<string>(initialTab);
+
+  // Only request a catalog when its tab needs it; the general/pricing tabs stay independent.
+  const produtosQuery = useQuery({
+    queryKey: ['receita-editor-produtos', user?.id],
+    enabled: !!user && (activeTab === 'ingredientes' || activeTab === 'embalagens'),
+    staleTime: 10_000,
+    refetchOnWindowFocus: false,
+    retry: false,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('produtos')
+        .select('id,nome,codigo_interno,marcas,custo_unitario,unidade_compra,unidade_uso,fator_conversao')
+        .eq('user_id', user!.id).eq('ativo', true).order('nome');
+      if (error) throw error;
+      return (data || []) as ProdutoReceita[];
+    },
+  });
+  const subReceitasQuery = useQuery({
+    queryKey: ['receita-editor-subreceitas', user?.id],
+    enabled: !!user && activeTab === 'sub-receitas',
+    staleTime: 10_000,
+    refetchOnWindowFocus: false,
+    retry: false,
+    queryFn: async () => {
+      const { data: markup, error: markupError } = await supabase.from('markups')
+        .select('id').eq('user_id', user!.id).eq('tipo', 'sub_receita').eq('ativo', true).maybeSingle();
+      if (markupError) throw markupError;
+      if (!markup) return { hasMarkup: false, receitas: [] as SubReceitaSelecionavel[] };
+      const { data, error } = await supabase.from('receitas')
+        .select('id,nome,preco_venda,rendimento_valor,rendimento_unidade,numero_sequencial,imagem_url')
+        .eq('user_id', user!.id).eq('markup_id', markup.id).order('nome');
+      if (error) throw error;
+      return { hasMarkup: true, receitas: (data || []) as SubReceitaSelecionavel[] };
+    },
+  });
+  const prefetchedProdutos = produtosQuery.isFetching ? [] : produtosQuery.data || [];
+  const prefetchedSubReceitas = subReceitasQuery.isFetching ? [] : subReceitasQuery.data?.receitas || [];
+  const hasSubReceitaMarkup = subReceitasQuery.data?.hasMarkup ?? true;
+
   const [receitaCompleta, setReceitaCompleta] = useState<ReceitaCompleta | null>(null);
   const [formData, setFormData] = useState<ReceitaFormData>({
     nome: '',
@@ -124,15 +158,15 @@ export function ReceitaForm({ receita, onClose, backLabel = 'Voltar para receita
   
   const isCreating = !receita?.id; // Modo criação se não tem ID
 
-  const handleFormChange: AlterarReceitaForm = (field, value) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
+  const handleFormChange: AlterarReceitaForm = useCallback<AlterarReceitaForm>((field, value) => {
+    setFormData(prev => Object.is(prev[field], value) ? prev : ({ ...prev, [field]: value }));
     if (field === 'markup_id' && value) {
       setSaveError(prev => prev === RECIPE_MARKUP_REQUIRED ? null : prev);
     }
     if (field === 'tipo_produto_id' && value) {
       setSaveError(prev => prev === RECIPE_TYPE_REQUIRED ? null : prev);
     }
-  };
+  }, []);
 
   const handlePrevious = () => {
     if (currentTabIndex > 0) {
@@ -145,49 +179,6 @@ export function ReceitaForm({ receita, onClose, backLabel = 'Voltar para receita
       setActiveTab(tabs[currentTabIndex + 1]);
     }
   };
-
-  // Prefetch produtos and sub-receitas once when the editor opens
-  useEffect(() => {
-    if (!user) return;
-    
-    const fetchProdutos = async () => {
-      const { data } = await supabase
-        .from('produtos')
-        .select('*')
-        .eq('user_id', user.id)
-        .eq('ativo', true)
-        .order('nome');
-      setPrefetchedProdutos(data || []);
-    };
-    
-    const fetchSubReceitas = async () => {
-      const { data: markupData } = await supabase
-        .from('markups')
-        .select('id')
-        .eq('user_id', user.id)
-        .eq('tipo', 'sub_receita')
-        .eq('ativo', true)
-        .maybeSingle();
-      
-      if (!markupData) {
-        setHasSubReceitaMarkup(false);
-        setPrefetchedSubReceitas([]);
-        return;
-      }
-      
-      setHasSubReceitaMarkup(true);
-      const { data } = await supabase
-        .from('receitas')
-        .select('*')
-        .eq('user_id', user.id)
-        .eq('markup_id', markupData.id)
-        .order('nome');
-      setPrefetchedSubReceitas(data || []);
-    };
-    
-    fetchProdutos();
-    fetchSubReceitas();
-  }, [user]);
 
   useEffect(() => {
     if (receita) {
@@ -432,6 +423,8 @@ export function ReceitaForm({ receita, onClose, backLabel = 'Voltar para receita
       if (isCreating && user) trackRecipeCreated(user.id, saved.numero_sequencial);
       toast.success(isCreating ? 'Receita criada com sucesso!' : 'Receita atualizada com sucesso!');
       void queryClient.invalidateQueries({ queryKey: ['receitas-lista', user?.id] });
+      void queryClient.invalidateQueries({ queryKey: ['receita-editor', user?.id, saveId], refetchType: 'none' });
+      void queryClient.invalidateQueries({ queryKey: ['receita-editor-subreceitas', user?.id], refetchType: 'none' });
       onClose();
     } catch (error: unknown) {
       console.error('Erro ao salvar receita completa:', error);
@@ -523,6 +516,8 @@ export function ReceitaForm({ receita, onClose, backLabel = 'Voltar para receita
             </TabsContent>
 
             <TabsContent value="ingredientes" className="mt-0">
+              {produtosQuery.isFetching && <p role="status" className="mb-2 text-sm text-muted-foreground">Carregando produtos…</p>}
+              {produtosQuery.isError && <div role="alert" className="mb-2 flex items-center gap-2 text-sm text-destructive">Não foi possível carregar produtos. <Button size="sm" variant="outline" onClick={() => void produtosQuery.refetch()}>Tentar novamente</Button></div>}
             <IngredientesTab
               mode={isCreating ? 'create' : 'edit'}
               receita={receitaCompleta}
@@ -536,6 +531,8 @@ export function ReceitaForm({ receita, onClose, backLabel = 'Voltar para receita
             </TabsContent>
 
             <TabsContent value="sub-receitas" className="mt-0">
+              {subReceitasQuery.isFetching && <p role="status" className="mb-2 text-sm text-muted-foreground">Carregando sub-receitas…</p>}
+              {subReceitasQuery.isError && <div role="alert" className="mb-2 flex items-center gap-2 text-sm text-destructive">Não foi possível carregar sub-receitas. <Button size="sm" variant="outline" onClick={() => void subReceitasQuery.refetch()}>Tentar novamente</Button></div>}
               <SubReceitasTab
                 mode={isCreating ? 'create' : 'edit'}
                 receita={receitaCompleta}
@@ -550,6 +547,8 @@ export function ReceitaForm({ receita, onClose, backLabel = 'Voltar para receita
             </TabsContent>
 
             <TabsContent value="embalagens" className="mt-0">
+              {produtosQuery.isFetching && <p role="status" className="mb-2 text-sm text-muted-foreground">Carregando produtos…</p>}
+              {produtosQuery.isError && <div role="alert" className="mb-2 flex items-center gap-2 text-sm text-destructive">Não foi possível carregar produtos. <Button size="sm" variant="outline" onClick={() => void produtosQuery.refetch()}>Tentar novamente</Button></div>}
             <EmbalagensTa
               mode={isCreating ? 'create' : 'edit'}
               receita={receitaCompleta}

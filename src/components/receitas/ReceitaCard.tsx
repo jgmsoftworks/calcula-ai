@@ -2,7 +2,7 @@ import type { MarkupDetalhado } from '@/types/configurations';
 import { localizeText } from '@/i18n/localizeText';
 import { useTranslation as usePortugalTranslation } from 'react-i18next';
 import { formatMoney } from '@/lib/business-region';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button, type ButtonProps } from '@/components/ui/button';
 import type { LucideIcon } from 'lucide-react';
@@ -14,16 +14,18 @@ import { useAuth } from '@/hooks/useAuth';
 import { useExportReceitaPDF } from '@/hooks/useExportReceitaPDF';
 import { supabase } from '@/integrations/supabase/client';
 
-import type { ReceitaComDados, ReceitaCompleta } from '@/types/receitas';
-import { ReceitaPreviewModal } from './ReceitaPreviewModal';
-import { ExcluirReceitaModal } from './ExcluirReceitaModal';
+import type { ReceitaResumo, ReceitaCompleta } from '@/types/receitas';
+import { RecipeCmvValue, RecipeCmvLimit } from './RecipeCmv';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { sheetBaseCost, sheetCmvPercent } from '@/lib/markupMath';
+import { sheetBaseCost } from '@/lib/markupMath';
 import { cn } from '@/lib/utils';
 
+const ReceitaPreviewModal = lazy(() => import('./ReceitaPreviewModal').then(m => ({ default: m.ReceitaPreviewModal })));
+const ExcluirReceitaModal = lazy(() => import('./ExcluirReceitaModal').then(m => ({ default: m.ExcluirReceitaModal })));
+
 interface ReceitaCardProps {
-  receita: ReceitaComDados;
-  onEdit: (receita: ReceitaComDados) => void;
+  receita: ReceitaResumo;
+  onEdit: (receita: ReceitaResumo) => void;
   onDelete: () => void;
   preloadedDetalhes?: MarkupDetalhado | null;
   isLoadingPreloaded?: boolean;
@@ -54,12 +56,14 @@ export function ReceitaCard({ receita, onEdit, onDelete, preloadedDetalhes, isLo
   const { fetchReceitaCompleta, duplicarReceita } = useReceitas();
   const { user } = useAuth();
   const { exportarReceitaPDF, exporting: exportingPDF } = useExportReceitaPDF();
-  const [markupDetalhes, setMarkupDetalhes] = useState<MarkupDetalhado>(null);
+  const [fallbackDetalhes, setMarkupDetalhes] = useState<MarkupDetalhado>(null);
+  const markupDetalhes = preloadedDetalhes !== undefined ? preloadedDetalhes : fallbackDetalhes;
   const [previewOpen, setPreviewOpen] = useState(false);
   const [receitaCompleta, setReceitaCompleta] = useState<ReceitaCompleta | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [duplicating, setDuplicating] = useState(false);
-  const [isLoadingDetalhes, setIsLoadingDetalhes] = useState(true);
+  const [loadingFallback, setIsLoadingDetalhes] = useState(true);
+  const isLoadingDetalhes = preloadedDetalhes !== undefined ? !!isLoadingPreloaded : loadingFallback;
 
   const [deleteOpen, setDeleteOpen] = useState(false);
 
@@ -73,12 +77,7 @@ export function ReceitaCard({ receita, onEdit, onDelete, preloadedDetalhes, isLo
 
   // Use preloaded data if available, otherwise fallback to individual fetch
   useEffect(() => {
-    if (preloadedDetalhes !== undefined) {
-      // Data provided by parent
-      setMarkupDetalhes(preloadedDetalhes);
-      setIsLoadingDetalhes(isLoadingPreloaded || false);
-      return;
-    }
+    if (preloadedDetalhes !== undefined) return;
     
     // Fallback: fetch individually
     const carregarMarkupDetalhes = async () => {
@@ -102,7 +101,7 @@ export function ReceitaCard({ receita, onEdit, onDelete, preloadedDetalhes, isLo
       setIsLoadingDetalhes(false);
     };
     carregarMarkupDetalhes();
-  }, [receita.markup, user, preloadedDetalhes, isLoadingPreloaded]);
+  }, [receita.markup?.nome, user, preloadedDetalhes]);
 
   const calcularLucroLiquido = () => {
     if (!markupDetalhes || !receita.markup) return 0;
@@ -121,32 +120,10 @@ export function ReceitaCard({ receita, onEdit, onDelete, preloadedDetalhes, isLo
 
   const isSubReceita = receita.markup?.tipo === 'sub_receita';
 
-  // CMV da receita = (Custo / Preço de Venda) × 100
-  // Para sub-receitas, preço efetivo = custo (sempre 100%)
-  // Para demais receitas: se preço = 0 e custo > 0 → CMV "infinito" (>100%)
-  // Só mostra "—" quando não há custo nem preço (receita totalmente vazia)
-  const precoEfetivo = isSubReceita
-    ? (receita.preco_venda > 0 ? receita.preco_venda : custoBase)
-    : receita.preco_venda;
-
-  let cmvPercentual: number | null = null;
-  let cmvDisplay = '—';
-  if (precoEfetivo > 0) {
-    cmvPercentual = sheetCmvPercent(custoBase, precoEfetivo);
-    if (cmvPercentual !== null) cmvDisplay = `${cmvPercentual.toFixed(1).replace('.', ',')}%`;
-  } else if (custoBase > 0) {
-    // Preço de venda zerado mas há custo → prejuízo total
-    cmvPercentual = 999;
-    cmvDisplay = '>100%';
-  }
-
-  const cmvColor = cmvPercentual === null
-    ? 'text-muted-foreground'
-    : cmvPercentual <= 30
-      ? 'text-emerald-600 dark:text-emerald-400'
-      : cmvPercentual <= 45
-        ? 'text-amber-600 dark:text-amber-400'
-        : 'text-destructive';
+  const hasPrice = receita.preco_venda > 0;
+  const cmvProps = { cost: custoBase, price: receita.preco_venda, markup: receita.markup,
+    details: markupDetalhes, loading: isLoadingDetalhes,
+    valueClassName: 'break-words text-base font-semibold tabular-nums sm:text-lg' };
 
   const handleOpenPreview = async () => {
     setLoadingPreview(true);
@@ -222,8 +199,8 @@ export function ReceitaCard({ receita, onEdit, onDelete, preloadedDetalhes, isLo
             <ActionButton icon={Edit} title="Editar" onClick={() => onEdit(receita)} />
             <ActionButton icon={Copy} title="Duplicar" onClick={handleDuplicate} disabled={duplicating} />
             <ActionButton icon={Trash2} title={localizeText("Excluir")} onClick={() => setDeleteOpen(true)} />
-            {deleteOpen && <ExcluirReceitaModal receitaId={receita.id} nome={receita.nome}
-              onClose={() => setDeleteOpen(false)} onDeleted={onDelete} />}
+            {deleteOpen && <Suspense fallback={null}><ExcluirReceitaModal receitaId={receita.id} nome={receita.nome}
+              onClose={() => setDeleteOpen(false)} onDeleted={onDelete} /></Suspense>}
           </div>
         </div>
 
@@ -237,39 +214,39 @@ export function ReceitaCard({ receita, onEdit, onDelete, preloadedDetalhes, isLo
         </div>
 
         {/* Main pricing metrics */}
-        <div className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-3 border-t border-border/70 pt-3 sm:grid-cols-3 xl:grid-cols-5">
+        <div className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-3 border-t border-border/70 pt-3 sm:grid-cols-3 xl:grid-cols-6">
           <FinancialCell label="Custo Total" value={custoTotal} highlight />
           <div className="min-w-0">
             <div className="mb-0.5 text-xs text-muted-foreground">Preço Venda</div>
             <div className="break-words text-base font-semibold tabular-nums sm:text-lg">{formatMoney(receita.preco_venda)}</div>
           </div>
           <div className="min-w-0">
-            <div className="mb-0.5 text-xs text-muted-foreground">
-              CMV
-            </div>
-            <div className={cn("break-words text-base font-semibold tabular-nums sm:text-lg", isSubReceita ? 'text-foreground' : cmvColor)}>
-              {isSubReceita ? '—' : cmvDisplay}
-            </div>
+            <div className="mb-0.5 text-xs text-muted-foreground">CMV</div>
+            <RecipeCmvValue {...cmvProps} />
+          </div>
+          <div className="min-w-0">
+            <div className="mb-0.5 text-xs text-muted-foreground">CMV máximo</div>
+            <RecipeCmvLimit {...cmvProps} />
           </div>
           <div className="min-w-0">
             <div className="mb-0.5 text-xs text-muted-foreground">Lucro Bruto</div>
             <div className={cn(
               "break-words text-base font-semibold tabular-nums sm:text-lg",
-              isSubReceita ? 'text-foreground' : lucroBruto > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'
+              isSubReceita || !hasPrice ? 'text-muted-foreground' : lucroBruto > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'
             )}>
-              {isSubReceita ? '—' : `${formatMoney(lucroBruto)}`}
+              {isSubReceita || !hasPrice ? '—' : `${formatMoney(lucroBruto)}`}
             </div>
           </div>
           <div className="min-w-0">
             <div className="mb-0.5 text-xs text-muted-foreground">Lucro Líquido</div>
-            {isLoadingDetalhes && !isSubReceita ? (
+            {isLoadingDetalhes && !isSubReceita && hasPrice ? (
               <Skeleton className="h-5 w-20" />
             ) : (
               <div className={cn(
                 "break-words text-base font-semibold tabular-nums sm:text-lg",
-                isSubReceita ? 'text-foreground' : !markupDetalhes ? 'text-muted-foreground' : lucroLiquido > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'
+                isSubReceita || !hasPrice ? 'text-muted-foreground' : !markupDetalhes ? 'text-muted-foreground' : lucroLiquido > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'
               )}>
-                {isSubReceita ? '—' : markupDetalhes ? `${formatMoney(lucroLiquido)}` : '—'}
+                {isSubReceita || !hasPrice ? '—' : markupDetalhes ? `${formatMoney(lucroLiquido)}` : '—'}
               </div>
             )}
           </div>
@@ -282,11 +259,11 @@ export function ReceitaCard({ receita, onEdit, onDelete, preloadedDetalhes, isLo
         </div>
       </CardContent>
 
-      <ReceitaPreviewModal
+      {previewOpen && <Suspense fallback={null}><ReceitaPreviewModal
         receita={receitaCompleta}
         open={previewOpen}
         onOpenChange={setPreviewOpen}
-      />
+      /></Suspense>}
     </Card>
   );
 }

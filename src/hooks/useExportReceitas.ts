@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
-import type { ReceitaComDados } from '@/types/receitas';
+import type { ReceitaResumo } from '@/types/receitas';
 import { isValidMarkupPercentageTotal, sumMarkupPercentages } from '@/lib/markupMath';
 
 export function useExportReceitas() {
@@ -12,7 +12,7 @@ export function useExportReceitas() {
   const [exporting, setExporting] = useState(false);
 
   const exportarReceitas = async (
-    receitas: ReceitaComDados[],
+    receitas: ReceitaResumo[],
     markupId?: string | null,
     markupNome?: string | null
   ) => {
@@ -79,7 +79,7 @@ export function useExportReceitas() {
       }
 
       // Função para calcular simulação de preços (EXATAMENTE igual ao MarkupCard.tsx)
-      const calcularSimulacao = (receita: ReceitaComDados) => {
+      const calcularSimulacao = (receita: ReceitaResumo) => {
         const custoTotal = (receita.custo_ingredientes || 0) + 
                           (receita.custo_embalagens || 0) + 
                           (receita.custo_mao_obra || 0) + 
@@ -222,8 +222,8 @@ export function useExportReceitas() {
           'Rendimento (unidade)': r.rendimento_unidade || 'un',
           [`Custo Total (${getBusinessRegion().currency})`]: custoTotal,
           [`Preço de Venda (${getBusinessRegion().currency})`]: r.preco_venda,
-          [`Lucro Bruto Atual (${getBusinessRegion().currency})`]: lucroBrutoAtual,
-          [`Lucro Líquido Atual (${getBusinessRegion().currency})`]: lucroLiquidoAtual,
+          [`Lucro Bruto Atual (${getBusinessRegion().currency})`]: r.preco_venda > 0 ? lucroBrutoAtual : null,
+          [`Lucro Líquido Atual (${getBusinessRegion().currency})`]: r.preco_venda > 0 ? lucroLiquidoAtual : null,
           [tituloSugestao]: (markupDetalhes || markupBase) ? sugestaoPreco : '—',
           [`Lucro Bruto (${getBusinessRegion().currency})`]: lucroBruto,
           [`Lucro Líquido (${getBusinessRegion().currency})`]: lucroLiquido

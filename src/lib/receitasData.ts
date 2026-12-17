@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import type { ReceitaComDados, ReceitaCompleta } from '@/types/receitas';
+import type { ReceitaResumo, ReceitaCompleta } from '@/types/receitas';
 
 export const RECEITAS_PAGE_SIZE = 24;
 
@@ -40,6 +40,18 @@ export const RECEITA_COMPONENTES_CUSTO = `
 `;
 export const RECEITA_CUSTO_SELECT = `
     *, tipo_produto:tipos_produto(id, nome), markup:markups(id, nome, tipo), ${RECEITA_COMPONENTES_CUSTO}
+`;
+// Avoid downloading edit-only fields and the sub-recipe's own markup join for every row.
+const RECEITA_LISTA_SELECT = `
+    id, user_id, numero_sequencial, nome, tipo_produto_id, rendimento_valor, rendimento_unidade,
+    tempo_preparo_total, tempo_preparo_mao_obra, markup_id, preco_venda,
+    tipo_produto:tipos_produto(id, nome), markup:markups(id, nome, tipo, margem_lucro),
+    ingredientes:receita_ingredientes(quantidade, produto:produtos(custo_unitario, unidade_uso, fator_conversao)),
+    embalagens:receita_embalagens(quantidade, produto:produtos(custo_unitario, unidade_uso, fator_conversao)),
+    mao_obra:receita_mao_obra(valor_total),
+    sub_receitas:receita_sub_receitas!receita_sub_receitas_receita_id_fkey(
+      quantidade, sub_receita:receitas!receita_sub_receitas_sub_receita_id_fkey(preco_venda, rendimento_valor)
+    )
 `;
 export interface ReceitaFilters {
   search?: string;
@@ -91,7 +103,7 @@ export async function fetchReceitasPage(
   page = 1,
   pageSize = RECEITAS_PAGE_SIZE,
   signal?: AbortSignal,
-): Promise<{ receitas: ReceitaComDados[]; total: number }> {
+): Promise<{ receitas: ReceitaResumo[]; total: number }> {
   let subMarkupIds: string[] = [];
   if (filters.subReceita === 'subreceita' || filters.subReceita === 'normal') {
     let markupsQuery = supabase.from('markups').select('id').eq('user_id', userId).eq('tipo', 'sub_receita');
@@ -102,7 +114,7 @@ export async function fetchReceitasPage(
     if (filters.subReceita === 'subreceita' && !subMarkupIds.length) return { receitas: [], total: 0 };
   }
 
-  let query = supabase.from('receitas').select(RECEITA_CUSTO_SELECT, { count: 'exact' }).eq('user_id', userId)
+  let query = supabase.from('receitas').select(RECEITA_LISTA_SELECT, { count: 'exact' }).eq('user_id', userId)
     .order('numero_sequencial', { ascending: false }).order('id', { ascending: false });
   const orFilters: string[] = [];
   const search = filters.search?.trim();
@@ -128,13 +140,13 @@ export async function fetchReceitasPage(
   if (signal) query = query.abortSignal(signal);
   const { data, error, count } = await query;
   if (error) throw error;
-  return { receitas: (data || []).map(calcularDadosReceita) as ReceitaComDados[], total: count || 0 };
+  return { receitas: (data || []).map(calcularDadosReceita) as ReceitaResumo[], total: count || 0 };
 }
 
 // Export all filtered records, including records outside the visible page and
 // beyond PostgREST's default row limit. Only called when the user exports.
 export async function fetchTodasReceitas(userId: string, filters: ReceitaFilters = {}) {
-  const receitas: ReceitaComDados[] = [];
+  const receitas: ReceitaResumo[] = [];
   let page = 1;
   while (true) {
     const result = await fetchReceitasPage(userId, filters, page, 250);
@@ -142,4 +154,16 @@ export async function fetchTodasReceitas(userId: string, filters: ReceitaFilters
     if (!result.receitas.length || receitas.length >= result.total) return receitas;
     page++;
   }
+}
+
+/** Share the request initiated by the list with the editor's lazy route. */
+export function receitaEditorQueryOptions(userId: string, receitaId: string) {
+  return {
+    queryKey: ['receita-editor', userId, receitaId] as const,
+    queryFn: ({ signal }: { signal: AbortSignal }) => fetchReceitaParaVisualizacao(userId, receitaId, signal),
+    // A click's prefetch can be reused by the route, but an expired snapshot is refreshed before editing.
+    staleTime: 5_000,
+    gcTime: 30_000,
+    retry: false,
+  };
 }

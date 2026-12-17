@@ -20,7 +20,16 @@ const mocks = vi.hoisted(() => ({
   from: vi.fn(),
 }));
 
-vi.mock('@/lib/receitasData', () => ({ fetchReceitasPage: mocks.fetchReceitasPage, fetchTodasReceitas: mocks.fetchTodasReceitas, RECEITAS_PAGE_SIZE: 24 }));
+vi.mock('@/lib/receitasData', () => ({ fetchReceitasPage: mocks.fetchReceitasPage, fetchTodasReceitas: mocks.fetchTodasReceitas, RECEITAS_PAGE_SIZE: 24,
+  receitaEditorQueryOptions: (owner: string, id: string) => ({
+    queryKey: ['receita-editor', owner, id], staleTime: 5000, gcTime: 30000, retry: false,
+    queryFn: async () => {
+      const result = await mocks.fetchReceitaCompleta(id);
+      if (!result) throw new Error('Receita indisponível');
+      return result;
+    },
+  }),
+}));
 vi.mock('@/hooks/usePlanLimits', () => ({ usePlanLimits: () => ({ checkLimit: mocks.checkLimit }) }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: mocks.user }) }));
 vi.mock('@/hooks/useReceitas', () => ({ useReceitas: () => ({ ...mocks, loading: false }) }));
@@ -177,8 +186,10 @@ describe('recipe editor navigation', () => {
     await waitFor(() => expect(screen.getByLabelText('Nome da Receita *')).toHaveValue(recipe.nome));
     expect(screen.getByLabelText('Endereço atual')).toHaveTextContent('/receitas/recipe-1/editar');
     expect(mocks.fetchReceitaCompleta).toHaveBeenCalledTimes(1);
+    expect(mocks.from).not.toHaveBeenCalledWith('produtos');
     fireEvent.click(screen.getByRole('button', { name: 'Próximo' }));
     expect(await screen.findByText('Farinha de teste')).toBeInTheDocument();
+    await waitFor(() => expect(mocks.from).toHaveBeenCalledWith('produtos'));
   });
 
   it('loads a direct edit URL and returns to the list after saving', async () => {

@@ -67,3 +67,36 @@ export function netProfitAtPrice(price: number, unitCost: number, fixedFee: numb
   const margemLiquida = price > 0 ? (lucroLiquido / price) * 100 : 0;
   return { custosDiretos, custosIndiretos, lucroLiquido, margemLiquida, displayedMargin: Number(sheetMarginFormat.format(margemLiquida)) };
 }
+
+/** Limits at the actual selling price. Fixed fees consume part of revenue as well. */
+export function recipeCmvLimits(
+  markup: { tipo?: string; margem_lucro?: number | null } | null | undefined,
+  details: MarkupDetalhado | null | undefined,
+  price: number,
+) {
+  // A preparation is not sold; without detailed configuration the fixed fee is unknown.
+  if (!markup || markup.tipo === 'sub_receita' || !details) return null;
+  const desired = details.lucroDesejado ?? markup.margem_lucro;
+  const fee = details.valorEmReal ?? 0;
+  const values = [details.gastoSobreFaturamento ?? 0, details.impostos ?? 0,
+    details.taxas ?? 0, details.comissoes ?? 0, details.outros ?? 0, fee];
+  if (desired == null || !Number.isFinite(Number(desired)) || Number(desired) < 0
+    || values.some(value => !Number.isFinite(Number(value)) || Number(value) < 0)) return null;
+  if (fee > 0 && !(price > 0)) return null;
+  const indirect = sumMarkupPercentages(...values.slice(0, 5));
+  const breakEven = 100 - indirect - (fee > 0 ? fee / price * 100 : 0);
+  return { target: breakEven - Number(desired), breakEven };
+}
+
+export function recipeCmvStatus(unitCost: number, price: number, limits: ReturnType<typeof recipeCmvLimits>) {
+  if (!(price > 0)) return 'no-price' as const;
+  const actual = unitCost / price * 100;
+  if (!Number.isFinite(actual)) return 'unknown' as const;
+  // Compare the unrounded ratio; the visible CMV is rounded only for display.
+  const tolerance = 1e-8;
+  if (actual > 100 + tolerance || (limits && actual > limits.breakEven + tolerance)) return 'loss' as const;
+  if (!limits) return 'unknown' as const;
+  if (Math.abs(actual - limits.breakEven) <= tolerance) return 'break-even' as const;
+  if (actual > limits.target + tolerance) return 'below-target' as const;
+  return 'on-target' as const;
+}

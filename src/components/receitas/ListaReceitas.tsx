@@ -1,10 +1,10 @@
 import { localizeText } from '@/i18n/localizeText';
 import { useTranslation as usePortugalTranslation } from 'react-i18next';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { tiposProdutoKey } from '@/lib/tiposProdutoData';
-import { fetchReceitasPage, fetchTodasReceitas, RECEITAS_PAGE_SIZE } from '@/lib/receitasData';
+import { fetchReceitasPage, fetchTodasReceitas, RECEITAS_PAGE_SIZE, receitaEditorQueryOptions } from '@/lib/receitasData';
 import type { MarkupDetalhado } from '@/types/configurations';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -16,10 +16,11 @@ import { useExportReceitas } from '@/hooks/useExportReceitas';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { ReceitaCard } from './ReceitaCard';
-import { ExportMarkupModal } from './ExportMarkupModal';
 import { useTranslation } from 'react-i18next';
-import type { ReceitaComDados } from '@/types/receitas';
+import type { ReceitaResumo } from '@/types/receitas';
 import { usePlanGate } from '@/contexts/PlanLimitContext';
+
+const ExportMarkupModal = lazy(() => import('./ExportMarkupModal').then(m => ({ default: m.ExportMarkupModal })));
 
 export function ListaReceitas() {
   usePortugalTranslation();
@@ -130,6 +131,12 @@ export function ListaReceitas() {
         timer = setTimeout(() => {
           void queryClient.invalidateQueries({ queryKey: ['receitas-lista', userId] });
         }, 500);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'user_configurations', filter: `user_id=eq.${userId}` }, () => {
+        void queryClient.invalidateQueries({ queryKey: ['receitas-markup-configs', userId] });
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'markups', filter: `user_id=eq.${userId}` }, () => {
+        void queryClient.invalidateQueries({ queryKey: ['receitas-lista', userId] });
       }).subscribe();
     return () => {
       clearTimeout(timer);
@@ -175,7 +182,8 @@ export function ListaReceitas() {
     }
   };
 
-  const handleEdit = (receita: ReceitaComDados) => {
+  const handleEdit = (receita: ReceitaResumo) => {
+    if (userId) void queryClient.prefetchQuery(receitaEditorQueryOptions(userId, receita.id));
     navigate(`/receitas/${receita.id}/editar${location.search}`);
   };
 
@@ -300,13 +308,13 @@ export function ListaReceitas() {
         )}
       </div>
 
-      <ExportMarkupModal
+      {showExportModal && <Suspense fallback={null}><ExportMarkupModal
         open={showExportModal}
         onClose={() => setShowExportModal(false)}
         onConfirm={handleExportConfirm}
         markups={markupsDisponiveis}
         loading={exportBusy}
-      />
+      /></Suspense>}
     </>
   );
 }

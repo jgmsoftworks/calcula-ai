@@ -197,6 +197,7 @@ export function MarkupCard({
   }
 
   // Markup aplicado = preço atual / custo unitário
+  const hasPrice = precoVenda > 0;
   const markupAplicado = custoBase > 0 ? precoVenda / custoBase : 0;
 
   // Lucro bruto baseado no PREÇO ATUAL digitado
@@ -342,7 +343,7 @@ export function MarkupCard({
               </CardHeader>
               <CardContent className="px-2 md:px-6 pb-2 md:pb-6">
                 <p className="text-base md:text-2xl font-bold text-purple-600 dark:text-purple-400 break-all">
-                  {formatNumber(markupAplicado, 4)}
+                  {hasPrice ? formatNumber(markupAplicado, 4) : '—'}
                 </p>
               </CardContent>
             </Card>
@@ -406,8 +407,8 @@ export function MarkupCard({
             <div className="flex justify-between items-center p-3 bg-muted rounded-lg">
               <span className="font-medium">Lucro Bruto (un.)</span>
               <div className="text-right">
-                <span className="font-bold text-green-600">{formatMoney(lucroBruto)}</span>
-                <span className="text-muted-foreground ml-2">({formatNumber(margemBruta, 1)}%)</span>
+                <span className={cn("font-bold", !hasPrice ? "text-muted-foreground" : lucroBruto < 0 ? "text-destructive" : "text-green-600")}>{hasPrice ? formatMoney(lucroBruto) : "—"}</span>
+                {hasPrice && <span className="text-muted-foreground ml-2">({formatNumber(margemBruta, 1)}%)</span>}
               </div>
             </div>
 
@@ -431,23 +432,23 @@ export function MarkupCard({
               <div className="text-right">
                 <span className={cn(
                   "font-bold",
-                  margemLiquida >= (detalhes?.lucroDesejado ?? markup.margem_lucro)
+                  !hasPrice ? "text-muted-foreground" : lucroLiquido < 0 ? "text-destructive" : margemLiquida >= (detalhes?.lucroDesejado ?? markup.margem_lucro)
                     ? "text-green-600"
                     : "text-orange-600"
                 )}>
-                  {formatMoney(lucroLiquido)}
+                  {hasPrice ? formatMoney(lucroLiquido) : '—'}
                 </span>
-                <span className="text-muted-foreground ml-2">
+                {hasPrice && <span className="text-muted-foreground ml-2">
                   ({formatNumber(displayedMargin, 1)}%)
-                </span>
+                </span>}
               </div>
             </div>
 
             <div className="flex justify-between items-center p-3 bg-muted rounded-lg">
               <span className="font-medium">{localizeText("Faturamento Bruto (total)")}</span>
               <div className="text-right">
-                <span className="font-bold">{formatMoney(markup.tipo !== 'sub_receita' ? precoVenda * (rendimentoValor || 1) : precoVenda)}</span>
-                <span className="text-muted-foreground ml-2">(100%)</span>
+                <span className="font-bold">{hasPrice ? formatMoney(markup.tipo !== 'sub_receita' ? precoVenda * (rendimentoValor || 1) : precoVenda) : '—'}</span>
+                {hasPrice && <span className="text-muted-foreground ml-2">(100%)</span>}
               </div>
             </div>
           </div>
