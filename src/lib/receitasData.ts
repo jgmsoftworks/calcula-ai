@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import type { ReceitaResumo, ReceitaCompleta } from '@/types/receitas';
+import type { ReceitaResumo, ReceitaCompleta, ReceitaComDados } from '@/types/receitas';
 
 export const RECEITAS_PAGE_SIZE = 24;
 
@@ -97,12 +97,15 @@ export function calcularDadosReceita<T extends ComponentesCusto>(receita: T) {
   };
 }
 
+export function fetchReceitasPage(userId: string, filters: ReceitaFilters, page: number, pageSize: number, signal: AbortSignal | undefined, full: true): Promise<{ receitas: ReceitaComDados[]; total: number }>;
+export function fetchReceitasPage(userId: string, filters?: ReceitaFilters, page?: number, pageSize?: number, signal?: AbortSignal): Promise<{ receitas: ReceitaResumo[]; total: number }>;
 export async function fetchReceitasPage(
   userId: string,
   filters: ReceitaFilters = {},
   page = 1,
   pageSize = RECEITAS_PAGE_SIZE,
   signal?: AbortSignal,
+  full = false,
 ): Promise<{ receitas: ReceitaResumo[]; total: number }> {
   let subMarkupIds: string[] = [];
   if (filters.subReceita === 'subreceita' || filters.subReceita === 'normal') {
@@ -114,7 +117,7 @@ export async function fetchReceitasPage(
     if (filters.subReceita === 'subreceita' && !subMarkupIds.length) return { receitas: [], total: 0 };
   }
 
-  let query = supabase.from('receitas').select(RECEITA_LISTA_SELECT, { count: 'exact' }).eq('user_id', userId)
+  let query = supabase.from('receitas').select(full ? RECEITA_CUSTO_SELECT : RECEITA_LISTA_SELECT, { count: 'exact' }).eq('user_id', userId)
     .order('numero_sequencial', { ascending: false }).order('id', { ascending: false });
   const orFilters: string[] = [];
   const search = filters.search?.trim();
@@ -146,10 +149,10 @@ export async function fetchReceitasPage(
 // Export all filtered records, including records outside the visible page and
 // beyond PostgREST's default row limit. Only called when the user exports.
 export async function fetchTodasReceitas(userId: string, filters: ReceitaFilters = {}) {
-  const receitas: ReceitaResumo[] = [];
+  const receitas: ReceitaComDados[] = [];
   let page = 1;
   while (true) {
-    const result = await fetchReceitasPage(userId, filters, page, 250);
+    const result = await fetchReceitasPage(userId, filters, page, 250, undefined, true);
     receitas.push(...result.receitas);
     if (!result.receitas.length || receitas.length >= result.total) return receitas;
     page++;
