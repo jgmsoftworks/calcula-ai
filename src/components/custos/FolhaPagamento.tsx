@@ -662,8 +662,8 @@ function FolhaPagamentoConta() {
 
   return (
     <div className="space-y-5 animate-fade-in">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-2xl font-bold font-display text-foreground">{localizeText("Folha de Pagamento")}</h1>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
+        <h1 className="sr-only">{localizeText("Folha de Pagamento")}</h1>
         <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
           <DialogTrigger asChild>
             <Button onClick={handleNewFuncionario} size="sm" className="h-10 w-full gap-2 rounded-xl sm:w-auto">

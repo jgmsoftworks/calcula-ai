@@ -34,6 +34,7 @@ test('despesas e markups mantêm seus controles acessíveis sem rolagem horizont
   });
 
   await page.goto('/e2e/fixtures/movement-design.html?expenses=1');
+  await expect(page.getByRole('heading', { name: 'Despesas Fixas', exact: true })).toHaveClass(/sr-only/);
   await page.getByRole('button', { name: 'Editar Despesa sintética 0', exact: true }).click();
   let dialog = page.getByRole('dialog');
   await expect(dialog.getByLabel('Nome da despesa')).toHaveValue('Despesa sintética 0');
@@ -67,6 +68,7 @@ test('despesas e markups mantêm seus controles acessíveis sem rolagem horizont
   expect(categoryWrites).toEqual([]);
 
   await page.goto('/e2e/fixtures/movement-design.html?markups=1');
+  await expect(page.getByRole('heading', { name: 'Configuração de Markups', exact: true })).toHaveClass(/sr-only/);
   const subrecipeCard = page.getByRole('region', { name: 'Subreceita', exact: true });
   const retailCard = page.getByRole('region', { name: 'Varejo sintético', exact: true });
   await expect(subrecipeCard).toBeVisible();

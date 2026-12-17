@@ -184,8 +184,8 @@ export function ListaReceitas() {
     <>
       <Card ref={listStartRef} className="scroll-mt-20">
         <CardHeader className="p-4 sm:p-6">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <CardTitle>{t('receitas.recipes')}</CardTitle>
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-end gap-4">
+            <CardTitle className="sr-only">{t('receitas.recipes')}</CardTitle>
             <div className="flex w-full flex-col gap-2 min-[420px]:flex-row sm:w-auto">
               <Button 
                 onClick={handleExportClick}

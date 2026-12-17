@@ -210,6 +210,7 @@ test('downloads every matching fridge recipe to Excel with numeric costs and qua
   await page.goto('/e2e/fixtures/movement-design.html');
   if (isMobile) await page.getByRole('button', { name: 'Abrir menu principal' }).click();
   await page.getByRole('link', { name: 'Geladeira', exact: true }).click();
+  await expect(page.getByText('Receitas prontas e sub-receitas armazenadas, com custo atualizado pela ficha técnica.')).toHaveCount(0);
 
   const button = page.getByRole('button', { name: 'Exportar Excel' });
   async function downloadSheet() {

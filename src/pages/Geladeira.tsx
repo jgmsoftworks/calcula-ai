@@ -161,8 +161,7 @@ export default function Geladeira() {
     <span className="min-w-0"><span className="block whitespace-normal break-words font-semibold">{item.receita.nome}</span><span className="mt-1 block text-xs text-muted-foreground">#{item.receita.numero_sequencial}</span></span>
   </button>;
   return <div className="min-w-0 space-y-5">
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <p className="max-w-xl text-sm text-muted-foreground">Receitas prontas e sub-receitas armazenadas, com custo atualizado pela ficha técnica.</p>
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
       <div className="flex shrink-0 flex-wrap gap-2">
         <Button variant="outline" className="min-h-11 flex-1" disabled={!filtered.length || itemsQuery.isError || !!exportando} onClick={exportarGeladeira}>
           <Download className="mr-2 h-4 w-4" />{exportando ? 'Exportando…' : 'Exportar Excel'}

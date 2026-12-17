@@ -18,6 +18,7 @@ test('folha separa férias e 13º sem cobrar legado, com edição responsiva e e
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(request.method() === 'GET' ? [person] : null) });
   });
   await page.goto('/e2e/fixtures/folha-provisoes.html');
+  await expect(page.getByRole('heading', { name: 'Folha de Pagamento', exact: true })).toHaveClass(/sr-only/);
   const lista = page.getByRole('list', { name: 'Funcionários' });
   await expect(lista.getByText('Pessoa sintética')).toBeVisible();
   await expect(lista.getByText('R$ 2.300,00', { exact: true })).toBeVisible();

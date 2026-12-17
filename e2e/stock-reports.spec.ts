@@ -38,6 +38,7 @@ test('stock reports share one menu destination and expose all four views', async
   const panel = page.getByRole('tabpanel');
   const tabs = page.getByRole('tablist', { name: 'Relatórios de estoque' });
   await expect(tabs.getByRole('tab', { selected: true })).toHaveText('Resumo');
+  await expect(panel.getByRole('heading', { name: 'Resumo do mês', exact: true })).toHaveClass(/sr-only/);
   await expect(panel.getByText('144,00', { exact: false }).first()).toBeVisible();
   await expect(panel.getByText('Sem fechamento do mês anterior')).toBeVisible();
   await expect(panel.getByRole('heading', { name: 'Movimentação diária' })).toBeVisible();
@@ -68,8 +69,9 @@ test('stock reports share one menu destination and expose all four views', async
   await expect(page.locator('a[href="/relatorios/resumo-estoque"]')).toHaveCount(0);
   if (isMobile) await page.keyboard.press('Escape');
 
-  for (const tab of ['Posição', 'Movimentações', 'Ranking']) {
+  for (const [tab, title] of [['Posição', 'Posição do estoque'], ['Movimentações', 'Movimentações por período'], ['Ranking', 'Produtos mais movimentados']]) {
     await tabs.getByRole('tab', { name: tab, exact: true }).click();
+    await expect(panel.getByRole('heading', { name: title, exact: true })).toHaveClass(/sr-only/);
     await expect(panel.locator('tbody')).toContainText('Cacau');
     await expect(panel.getByRole('button', { name: 'Excel' })).toBeEnabled();
     expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);

@@ -899,12 +899,10 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
     <div className="space-y-5 animate-fade-in">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold font-display text-foreground">Configuração de Markups</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            {blocos.filter(b => b.id !== 'subreceita-fixo').length}/{planInfo.limits.markups === -1 ? '∞' : planInfo.limits.markups} blocos de markup
-          </p>
-        </div>
+        <h1 className="sr-only">Configuração de Markups</h1>
+        <p className="text-sm text-muted-foreground tabular-nums">
+          {blocos.filter(b => b.id !== 'subreceita-fixo').length}/{planInfo.limits.markups === -1 ? '∞' : planInfo.limits.markups} blocos de markup
+        </p>
         <Button 
           onClick={criarNovoBloco}
           disabled={checkingPlan}

@@ -100,8 +100,8 @@ export default function Perdas() {
 
   return (
     <div className="space-y-4 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-lg font-semibold">Histórico de perdas</h3>
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        <h3 className="sr-only">Histórico de perdas</h3>
         <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
           {editandoPeriodo ? (
             <form

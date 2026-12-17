@@ -3,7 +3,7 @@ import { localizeText } from '@/i18n/localizeText';
 import { useTranslation as usePortugalTranslation } from 'react-i18next';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ClipboardList, Plus, Pencil, Trash2, ChefHat, User as UserIcon, Clock, Link2Off, Settings2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, ChefHat, User as UserIcon, Clock, Link2Off, Settings2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -81,20 +81,10 @@ export default function CronogramaPage() {
           className="absolute inset-x-0 top-0 h-1"
           style={{ background: 'linear-gradient(90deg,#0483e4,#4f6ed6,#8b5cf6,#c951b0,#ec4899,#f96e0c)' }}
         />
-        <div className="flex flex-col items-stretch gap-4 p-4 sm:p-6 xl:flex-row xl:items-center xl:justify-between">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="h-11 w-11 rounded-2xl bg-primary/10 flex items-center justify-center">
-              <ClipboardList className="h-5 w-5 text-primary" />
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-xl font-bold tracking-tight font-display sm:text-2xl">Cronograma diário</h1>
-              <p className="text-sm text-muted-foreground">
-                Selecione um dia para ver as tarefas por área.
-              </p>
-            </div>
-          </div>
-          <div className="flex w-full flex-wrap items-center gap-2 xl:w-auto xl:justify-end">
-            <Badge variant="secondary" className="rounded-full h-8 px-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+          <h1 className="sr-only">Cronograma diário</h1>
+          <div className="flex w-full flex-wrap items-center gap-2">
+            <Badge variant="secondary" className="mr-auto rounded-full h-8 px-3">
               {totalTarefas} {totalTarefas === 1 ? 'tarefa no dia' : 'tarefas no dia'}
             </Badge>
             <Button variant="outline" size="sm" onClick={() => setGerenciarAreas(true)}>

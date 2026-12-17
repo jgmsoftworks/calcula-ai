@@ -8,8 +8,9 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 export function ReportHeading({ title, context, children }: { title: string; context?: string; children?: ReactNode }) {
-  return <header className="report-heading">
-    <div><h1>{title}</h1>{context && <p>{context}</p>}</div>
+  return <header className="flex flex-wrap items-center justify-end gap-3">
+    <h1 className="sr-only">{title}</h1>
+    {context && <p className="mr-auto text-sm text-muted-foreground first-letter:uppercase">{context}</p>}
     {children}
   </header>;
 }
