@@ -51,8 +51,10 @@ test('despesas e markups mantêm seus controles acessíveis sem rolagem horizont
         data = databaseMarkups.filter(m => m.id === id);
       }
       if (request.method() === 'PATCH') {
-        const nome = request.postDataJSON().nome;
-        markupRenames.push({ id, nome });
+        const payload = request.postDataJSON();
+        const nome = payload.nome;
+        // Updates of calculated fields are separate from an explicit rename.
+        if (Object.keys(payload).length === 1 && typeof nome === 'string') markupRenames.push({ id, nome });
         const row = databaseMarkups.find(m => m.id === id);
         if (row) row.nome = nome;
         data = row ? [row] : [];
