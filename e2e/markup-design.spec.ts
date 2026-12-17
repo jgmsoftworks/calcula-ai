@@ -67,11 +67,23 @@ test('despesas e markups mantêm seus controles acessíveis sem rolagem horizont
   expect(categoryWrites).toEqual([]);
 
   await page.goto('/e2e/fixtures/movement-design.html?markups=1');
-  await expect(page.getByText('Varejo sintético', { exact: true })).toBeVisible();
-  await expect(page.getByLabel('Lucro desejado', { exact: true })).toBeVisible();
+  const subrecipeCard = page.getByRole('region', { name: 'Subreceita', exact: true });
+  const retailCard = page.getByRole('region', { name: 'Varejo sintético', exact: true });
+  await expect(subrecipeCard).toBeVisible();
+  await expect(retailCard).toBeVisible();
+  await expect(subrecipeCard.getByRole('button')).toHaveCount(0);
+  await expect(subrecipeCard.getByRole('textbox')).toHaveCount(0);
+  await expect(subrecipeCard.getByRole('combobox')).toHaveCount(0);
+  await expect(retailCard.getByLabel('Lucro desejado', { exact: true })).toBeVisible();
+  await expect.poll(async () => {
+    const sub = await subrecipeCard.boundingBox();
+    const retail = await retailCard.boundingBox();
+    return !!sub && !!retail && Math.abs(sub.x - retail.x) <= 1
+      && Math.abs(sub.width - retail.width) <= 1 && retail.y >= sub.y + sub.height - 1;
+  }).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath('markups.png'), fullPage: true, animations: 'disabled' });
-  await page.getByRole('button', { name: 'Configurar', exact: true }).last().click();
+  await retailCard.getByRole('button', { name: 'Configurar', exact: true }).click();
   dialog = page.getByRole('dialog');
   await expect(dialog.getByText('Despesa sintética 0', { exact: true })).toBeVisible();
   await expect(dialog.getByRole('checkbox', { name: 'Considerar' }).first()).toBeChecked();

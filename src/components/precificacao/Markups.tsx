@@ -337,6 +337,7 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
   }, [user?.id, loadConfiguration, getCategoriaByNome, globalPeriod]);
 
   const abrirConfiguracaoCompleta = useCallback((blocoId: string) => {
+    if (blocoId === 'subreceita-fixo') return;
     setBlocoConfigurandoId(blocoId);
     setModalConfiguracaoAberto(true);
   }, []);
@@ -793,13 +794,14 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
   };
 
   const iniciarEdicaoNome = (bloco: MarkupBlock) => {
+    if (bloco.id === 'subreceita-fixo') return;
     setBlocoEditandoNome(bloco);
     setNomeTemp(bloco.nome);
     setModalEdicaoNome(true);
   };
 
   const salvarNome = () => {
-    if (!blocoEditandoNome) return;
+    if (!blocoEditandoNome || blocoEditandoNome.id === 'subreceita-fixo') return;
     
     const novosBlocos = blocos.map(bloco => 
       bloco.id === blocoEditandoNome.id 
@@ -830,6 +832,7 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
     );
 
   const atualizarBloco = <K extends keyof MarkupBlock>(id: string, campo: K, valor: MarkupBlock[K]) => {
+    if (id === 'subreceita-fixo') return;
     if (campo === 'lucroDesejado') {
       const calculated = calculatedMarkups.get(id);
       const totalCustos = calcularTotalCustosPercentuais(calculated);
@@ -879,7 +882,7 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
     ];
 
     return (
-      <div className="grid grid-cols-2 gap-x-3 gap-y-4 rounded-xl border border-border/70 bg-muted/25 p-3 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-4 rounded-xl border border-border/70 bg-muted/25 p-3 sm:grid-cols-3 xl:grid-cols-6">
         {items.map((item, i) => (
           <div key={i} className="min-w-0 space-y-1">
             <p className="min-h-[2rem] text-xs font-medium leading-tight text-muted-foreground">{item.label}</p>
@@ -914,7 +917,7 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
         </Button>
       </div>
 
-      <div className="grid items-stretch gap-3 xl:grid-cols-2">
+      <div className="grid grid-cols-1 items-stretch gap-3">
       {/* Bloco Subreceita */}
       {(() => {
         const blocoSub = blocos.find(b => b.id === 'subreceita-fixo');
@@ -926,7 +929,7 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
           : 1;
         
         return (
-          <Card className="flex min-w-0 flex-col overflow-hidden rounded-2xl border-border/80 bg-card shadow-sm">
+          <Card role="region" aria-label="Subreceita" className="flex min-w-0 flex-col overflow-hidden rounded-2xl border-border/80 bg-card shadow-sm">
             <CardHeader className="space-y-3 p-4 pb-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-2">
@@ -937,17 +940,6 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
                     <CardTitle className="text-base font-display">Subreceita</CardTitle>
                     <p className="text-xs text-muted-foreground">Bloco fixo para subprodutos</p>
                   </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button 
-                    size="sm" 
-                    variant="outline" 
-                    onClick={() => abrirConfiguracaoCompleta('subreceita-fixo')}
-                    className="h-9 gap-1.5 rounded-lg px-3 text-xs"
-                  >
-                    <Settings className="h-3 w-3" />
-                    Configurar
-                  </Button>
                 </div>
               </div>
             </CardHeader>
@@ -983,7 +975,7 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
         const lucroMaximo = maxAllowedProfitPercentage(totalCustosPercentuais);
         
         return (
-          <Card key={bloco.id} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border-border/80 bg-card shadow-sm animate-slide-up" style={{ animationDelay: `${index * 100}ms` }}>
+          <Card key={bloco.id} role="region" aria-label={bloco.nome} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border-border/80 bg-card shadow-sm animate-slide-up" style={{ animationDelay: `${index * 100}ms` }}>
             <CardHeader className="space-y-3 p-4 pb-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -1146,7 +1138,7 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
         onOpenChange={setModalConfiguracaoAberto}
         markupBlock={blocoConfigurandoId ? blocos.find(b => b.id === blocoConfigurandoId) : undefined}
         onMarkupUpdate={(dados) => {
-          if (!blocoConfigurandoId) return;
+          if (!blocoConfigurandoId || blocoConfigurandoId === 'subreceita-fixo') return;
           setCalculatedMarkups((prev) => {
             const novo = new Map(prev);
             const anterior = novo.get(blocoConfigurandoId);
