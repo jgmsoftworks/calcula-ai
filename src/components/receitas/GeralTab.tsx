@@ -224,7 +224,7 @@ export function GeralTab({
 
       {/* Identificação da receita */}
       <Card className="overflow-hidden rounded-xl border-border/70 shadow-none">
-        <CardContent className="grid gap-5 p-4 sm:p-6 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <CardContent className="p-4 sm:p-6">
       <div className="space-y-2">
         <Label htmlFor="nome">Nome da Receita *</Label>
         <Input
@@ -236,18 +236,6 @@ export function GeralTab({
           autoFocus
         />
       </div>
-          <div className="space-y-2">
-            <Label htmlFor="codigo-pdv">Código PDV</Label>
-            <Input
-              id="codigo-pdv"
-              type="text"
-              value={formData.codigo_pdv || ''}
-              onChange={(event) => onFormChange('codigo_pdv', event.target.value)}
-              maxLength={64}
-              autoComplete="off"
-              spellCheck={false}
-            />
-          </div>
         </CardContent>
       </Card>
 
@@ -318,7 +306,18 @@ export function GeralTab({
               </div>
             )}
           </div>
-
+          <div className="mt-auto space-y-2 pt-3">
+            <Label htmlFor="codigo-pdv">Código PDV</Label>
+            <Input
+              id="codigo-pdv"
+              type="text"
+              value={formData.codigo_pdv || ''}
+              onChange={(event) => onFormChange('codigo_pdv', event.target.value)}
+              maxLength={64}
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </div>
         </div>
 
         {/* Conservação */}
