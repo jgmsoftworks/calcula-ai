@@ -78,7 +78,7 @@ export function RecipeCmvCompact({ cost, price, markup, details, loading, valueC
       <div className={cn(valueClassName, actual === null || status === 'unknown' ? 'text-muted-foreground' : overLimit ? 'text-destructive' : 'text-foreground')}>
         {actual === null ? '—' : percent(actual, 1)}
       </div>
-      {warning && <p className={cn('text-[11px] leading-tight', overLimit ? 'text-destructive' : 'text-muted-foreground')}>{localizeText(warning)}</p>}
+      {warning && <p className={cn('text-xs leading-snug', overLimit ? 'text-destructive' : 'text-muted-foreground')}>{localizeText(warning)}</p>}
     </div>
   );
 }

@@ -202,9 +202,9 @@ export function ListaReceitas() {
 
   return (
     <>
-      <div ref={listStartRef} className="min-w-0 space-y-3 scroll-mt-20">
+      <div ref={listStartRef} className="min-w-0 space-y-4 scroll-mt-20">
         <h1 className="sr-only">{t('receitas.recipes')}</h1>
-        <div role="group" aria-label="Buscar, filtrar e gerenciar receitas" className="grid min-w-0 grid-cols-2 items-center gap-2 lg:flex lg:flex-wrap">
+        <div role="group" aria-label="Buscar, filtrar e gerenciar receitas" className="grid min-w-0 grid-cols-2 items-center gap-3 lg:flex lg:flex-wrap">
           <div className="relative col-span-2 min-w-0 lg:min-w-[190px] lg:max-w-[360px] lg:flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
@@ -212,11 +212,11 @@ export function ListaReceitas() {
               value={search}
               onChange={(e) => setFilter('busca', e.target.value)}
               aria-label={t('receitas.searchRecipe')}
-              className="h-10 bg-card pl-9"
+              className="h-11 bg-card pl-9"
             />
           </div>
           <Select value={tipoFilter} onValueChange={value => setFilter('tipo', value)} onOpenChange={open => { if (open && !tiposQuery.isFetching) void tiposQuery.refetch(); }}>
-            <SelectTrigger className="h-10 min-w-0 bg-card lg:w-[160px]" aria-label="Filtrar por tipo de produto" aria-busy={tiposQuery.isFetching} aria-describedby={tiposQuery.isError ? 'tipos-filter-error' : undefined}>
+            <SelectTrigger className="h-11 min-w-0 bg-card lg:w-[160px]" aria-label="Filtrar por tipo de produto" aria-busy={tiposQuery.isFetching} aria-describedby={tiposQuery.isError ? 'tipos-filter-error' : undefined}>
               <SelectValue placeholder={t('common.type')}>
                 {tipoFilter === 'all' ? t('receitas.allTypes') : tiposProduto.find(tipo => tipo.id === tipoFilter)?.nome || (tiposQuery.isPending ? 'Carregando tipo…' : 'Tipo indisponível')}
               </SelectValue>
@@ -231,7 +231,7 @@ export function ListaReceitas() {
             </SelectContent>
           </Select>
           <Select value={subReceitaFilter} onValueChange={value => setFilter('subReceita', value)}>
-            <SelectTrigger className="h-10 min-w-0 bg-card lg:w-[152px]" aria-label="Filtrar por sub-receita">
+            <SelectTrigger className="h-11 min-w-0 bg-card lg:w-[152px]" aria-label="Filtrar por sub-receita">
               <SelectValue placeholder="Sub-receitas" />
             </SelectTrigger>
             <SelectContent>
@@ -240,11 +240,11 @@ export function ListaReceitas() {
               <SelectItem value="normal">{t('receitas.excludeSubRecipes')}</SelectItem>
             </SelectContent>
           </Select>
-          <div className="col-span-2 grid min-w-0 grid-cols-2 gap-2 lg:ml-auto lg:flex lg:flex-none">
+          <div className="col-span-2 grid min-w-0 grid-cols-2 gap-3 lg:ml-auto lg:flex lg:flex-none">
             <Button 
               onClick={handleExportClick}
               variant="outline"
-              className="h-10 min-w-0 gap-1.5 px-2 text-xs sm:gap-2 sm:px-3 sm:text-sm"
+              className="h-11 min-w-0 gap-1.5 px-2 text-xs sm:gap-2 sm:px-3 sm:text-sm"
               disabled={total === 0 || exportBusy || receitasQuery.isFetching}
             >
               {exportBusy ? (
@@ -259,7 +259,7 @@ export function ListaReceitas() {
                 </>
               )}
             </Button>
-            <Button onClick={handleNewRecipe} onPointerEnter={() => preloadRoute('/receitas/editar')} onFocus={() => preloadRoute('/receitas/editar')} disabled={checkingPlan} aria-busy={checkingPlan} className="h-10 min-w-0 gap-1.5 px-2 text-xs sm:gap-2 sm:px-3 sm:text-sm">
+            <Button onClick={handleNewRecipe} onPointerEnter={() => preloadRoute('/receitas/editar')} onFocus={() => preloadRoute('/receitas/editar')} disabled={checkingPlan} aria-busy={checkingPlan} className="h-11 min-w-0 gap-1.5 px-2 text-xs sm:gap-2 sm:px-3 sm:text-sm">
               {checkingPlan ? <Loader2 className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />}
               {checkingPlan ? 'Conferindo plano…' : t('receitas.newRecipe')}
             </Button>
@@ -284,15 +284,15 @@ export function ListaReceitas() {
           {!loading && receitasQuery.isFetching && <span className="flex items-center gap-1.5 text-xs"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Atualizando…</span>}
         </div>
         {loading ? (
-          <div className="space-y-3" aria-hidden="true">
-            {Array.from({ length: 4 }, (_, index) => <div key={index} className="space-y-3 rounded-xl border bg-card p-4"><div className="flex items-center gap-3"><Skeleton className="h-10 w-10 shrink-0" /><Skeleton className="h-4 w-1/3" /></div><Skeleton className="h-3 w-2/3" /><Skeleton className="h-12 w-full" /><Skeleton className="h-3 w-3/4" /></div>)}
+          <div className="space-y-4" aria-hidden="true">
+            {Array.from({ length: 4 }, (_, index) => <div key={index} className="space-y-4 rounded-xl border bg-card p-4 sm:p-6"><div className="flex items-center gap-3"><Skeleton className="h-12 w-12 shrink-0" /><Skeleton className="h-4 w-1/3" /></div><Skeleton className="h-3 w-2/3" /><Skeleton className="h-16 w-full" /><Skeleton className="h-3 w-3/4" /></div>)}
           </div>
         ) : receitas.length === 0 ? (
           <div className="text-center py-12 text-muted-foreground">
             {!receitasQuery.isError && t('receitas.noRecipes')}
           </div>
         ) : (
-          <div className="min-w-0 space-y-3">
+          <div className="min-w-0 space-y-4">
             {receitas.map((receita) => {
               const configKey = receita.markup?.nome
                 ? `markup_${receita.markup.nome.toLowerCase().replace(/\s+/g, '_')}`

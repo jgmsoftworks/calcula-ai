@@ -89,6 +89,8 @@ test('recipe list keeps pricing and recipe actions visible, filters work without
   await expect(firstCard.getByText('30 min', { exact: true })).toBeVisible();
   await expect(firstCard.getByText('10 min', { exact: true })).toBeVisible();
   await expect(firstCard.getByText('R$ 10,00', { exact: true })).toBeVisible();
+  await expect(firstCard.getByRole('button', { name: 'Editar', exact: true })).toBeVisible();
+  await expect(healthy.getByText('30,0%', { exact: true })).toHaveCSS('font-size', testInfo.project.name === 'desktop' ? '20px' : '18px');
   await expect(firstCard.getByText('R$ 2,00', { exact: true })).toBeVisible();
   await expect(firstCard.getByRole('button', { name: /Detalhes de/ })).toHaveCount(0);
   await expect(page.getByText('Sem preço definido', { exact: true })).toBeVisible();
@@ -100,7 +102,9 @@ test('recipe list keeps pricing and recipe actions visible, filters work without
     expect(Math.abs(searchBox.y - addBox.y)).toBeLessThan(3);
     expect(addBox.x).toBeGreaterThan(searchBox.x + searchBox.width);
     expect((await filling.boundingBox())!.y).toBeGreaterThan((await cake.boundingBox())!.y);
-    expect((await page.locator('[data-recipe-id="recipe-1"]').boundingBox())!.height).toBeLessThan(225);
+    expect((await firstCard.boundingBox())!.height).toBeLessThan(300);
+    await expect(cake).toHaveCSS('font-size', '18px');
+    await expect(firstCard).toHaveCSS('padding-top', '24px');
   }
   expect(await page.evaluate(() => {
     const main = document.querySelector('main')!;

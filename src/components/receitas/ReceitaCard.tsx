@@ -29,10 +29,10 @@ interface ReceitaCardProps {
 const ActionButton = ({ icon: Icon, title, onClick, disabled, prefetch, danger }: {
   icon: LucideIcon; title: string; onClick?: ButtonProps['onClick']; disabled?: boolean; prefetch?: () => void; danger?: boolean;
 }) => (
-  <Button variant="ghost" size="icon" className={cn('h-10 w-10 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground xl:h-9 xl:w-9',
+  <Button variant="ghost" size="icon" className={cn('h-10 w-10 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground sm:h-11 sm:w-11',
     danger && 'hover:bg-destructive/10 hover:text-destructive')}
     onClick={onClick} disabled={disabled} aria-label={title} title={title} onPointerEnter={prefetch} onFocus={prefetch}>
-    <Icon className="h-4 w-4" aria-hidden="true" />
+    <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
   </Button>
 );
 
@@ -65,7 +65,7 @@ export function ReceitaCard({ receita, onEdit, onDelete, preloadedDetalhes: mark
       (gastosReais + impostosReais + taxasReais + comissoesReais + outrosReais);
   };
   const lucroLiquido = calcularLucroLiquido();
-  const moneyClass = 'text-sm font-semibold tabular-nums sm:text-[15px] break-words';
+  const moneyClass = 'text-lg font-semibold tabular-nums sm:text-xl break-words leading-snug';
   const profitColor = (value: number) => value > 0 ? 'text-emerald-600 dark:text-emerald-400' : value < 0 ? 'text-destructive' : 'text-muted-foreground';
 
   const handleOpenPreview = async () => {
@@ -99,17 +99,17 @@ export function ReceitaCard({ receita, onEdit, onDelete, preloadedDetalhes: mark
 
 
   return (
-    <article data-recipe-id={receita.id} className="min-w-0 rounded-xl border border-border/70 bg-card px-4 py-3 sm:px-5">
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <div className="flex min-w-0 flex-1 items-start gap-3">
-          <span className="flex h-10 min-w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 px-2 text-sm font-semibold tabular-nums text-primary">
+    <article data-recipe-id={receita.id} className="min-w-0 rounded-xl border border-border/70 bg-card p-4 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-x-5 gap-y-3">
+        <div className="flex min-w-0 flex-1 items-start gap-3.5">
+          <span className="flex h-12 min-w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 px-2.5 text-base font-semibold tabular-nums text-primary">
             {receita.numero_sequencial}
           </span>
           <div className="min-w-0 flex-1">
-            <h3 className="break-words text-base font-semibold leading-snug">{receita.nome}</h3>
-            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-              {receita.tipo_produto?.nome && <span className="rounded-full bg-muted px-2 py-0.5 font-medium text-muted-foreground">{receita.tipo_produto.nome}</span>}
-              {receita.markup?.nome && <span className="rounded-full bg-primary/10 px-2 py-0.5 font-medium text-primary">{isSubReceita ? 'Sub-receita' : receita.markup.nome}</span>}
+            <h3 className="break-words text-lg font-semibold leading-snug">{receita.nome}</h3>
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[13px] sm:text-sm">
+              {receita.tipo_produto?.nome && <span className="rounded-full bg-muted px-2.5 py-1 font-medium text-muted-foreground">{receita.tipo_produto.nome}</span>}
+              {receita.markup?.nome && <span className="rounded-full bg-primary/10 px-2.5 py-1 font-medium text-primary">{isSubReceita ? 'Sub-receita' : receita.markup.nome}</span>}
               <Detail label="Rendimento" value={`${receita.rendimento_valor || 0} ${receita.rendimento_unidade || 'un'}`} />
             </div>
           </div>
@@ -122,14 +122,14 @@ export function ReceitaCard({ receita, onEdit, onDelete, preloadedDetalhes: mark
           <ActionButton icon={Trash2} title={localizeText('Excluir')} onClick={() => setDeleteOpen(true)} danger />
         </div>
       </div>
-      <div className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs">
+      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] sm:text-sm">
         <Detail label="Tempo" value={`${receita.tempo_preparo_total || 0} min`} />
         <Detail label="Tempo M.O." value={`${receita.tempo_preparo_mao_obra || 0} min`} />
         <Detail label="Ingredientes" value={receita.total_ingredientes || 0} />
         <Detail label="Sub-receitas" value={receita.total_sub_receitas || 0} />
         <Detail label="Embalagens" value={receita.total_embalagens || 0} />
       </div>
-      <div className="mt-3 grid min-w-0 grid-cols-2 gap-x-4 gap-y-3 rounded-lg bg-muted/35 px-3 py-2.5 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="mt-4 grid min-w-0 grid-cols-2 gap-x-5 gap-y-4 rounded-xl bg-muted/35 p-3.5 sm:grid-cols-3 sm:p-4 lg:grid-cols-5">
         <Metric label="Custo unitário"><span className={cn(moneyClass, 'text-primary')}>{formatMoney(custoUnitario)}</span></Metric>
         <Metric label="Preço de venda"><span className={moneyClass}>{!isSubReceita && hasPrice ? formatMoney(receita.preco_venda) : '—'}</span></Metric>
         <Metric label="CMV">
@@ -146,7 +146,7 @@ export function ReceitaCard({ receita, onEdit, onDelete, preloadedDetalhes: mark
             </span>}
         </Metric>
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs">
+      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] sm:text-sm">
         <Detail label="Custo total" value={formatMoney(custoTotal)} />
         <Detail label="Mão de obra" value={formatMoney(receita.custo_mao_obra || 0)} />
         <Detail label="Matéria-prima" value={formatMoney(receita.custo_ingredientes || 0)} />
@@ -162,7 +162,7 @@ export function ReceitaCard({ receita, onEdit, onDelete, preloadedDetalhes: mark
 }
 
 function Metric({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div className="min-w-0"><div className="mb-0.5 text-xs text-muted-foreground">{label}</div>{children}</div>;
+  return <div className="min-w-0"><div className="mb-1 text-[13px] text-muted-foreground sm:text-sm">{label}</div>{children}</div>;
 }
 function Detail({ label, value }: { label: string; value: string | number }) {
   return <span className="text-muted-foreground">{label} <strong className="font-medium text-foreground">{value}</strong></span>;
