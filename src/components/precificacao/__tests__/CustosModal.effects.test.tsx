@@ -59,3 +59,25 @@ it('does not reload costs when the same block receives a new period', async () =
   expect(m.from).toHaveBeenCalledTimes(3);
   expect(screen.getByRole('checkbox', { name: 'Considerar' })).toBeChecked();
 });
+
+it('includes separate 13th salary once in selected indirect payroll, not rounded hourly cost', async () => {
+  m.load.mockImplementation(async (type: string) => type === 'faturamentos_historicos'
+    ? [{ id: 'revenue', valor: 10000, mes: '2026-12-01' }] : { person: true });
+  m.from.mockImplementation((table: string) => {
+    const result = { data: table === 'folha_pagamento' ? [{ id: 'person', nome: 'Pessoa indireta sintética',
+      ativo: true, salario_base: 2000, ferias_percent: 10, ferias_valor: 200,
+      decimo_terceiro_percent: 5, decimo_terceiro_valor: 100, custo_por_hora: 999 }] : [], error: null };
+    const query = { select: () => query, eq: () => query, order: () => query,
+      then: (resolve: (value: typeof result) => unknown) => Promise.resolve(result).then(resolve) };
+    return query;
+  });
+  const update = vi.fn();
+  render(<CustosModal open onOpenChange={vi.fn()} markupBlock={bloco} onMarkupUpdate={update} />);
+  fireEvent.mouseDown(await screen.findByRole('tab', { name: 'Folha de Pagamento' }), { button: 0, ctrlKey: false });
+  await screen.findByText('Pessoa indireta sintética');
+  await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Considerar' })).toBeChecked());
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Considerar' }));
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Considerar' }));
+  fireEvent.click(screen.getByRole('button', { name: /Salvar/ }));
+  await waitFor(() => expect(update).toHaveBeenCalledWith(expect.objectContaining({ gastoSobreFaturamento: 23 })));
+});

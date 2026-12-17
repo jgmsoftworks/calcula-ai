@@ -1,3 +1,4 @@
+import { calcularCustoTotalFuncionario } from '@/lib/folhaPagamentoUtils';
 import type { FaturamentoPersistido } from '@/types/configurations';
 import { useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '@/hooks/useAuth';
@@ -149,10 +150,7 @@ export function useMarkupInitializer(enabled = true) {
         
         const folhaConsiderada = folhaPagamento ? folhaPagamento.filter(f => config[f.id] && f.ativo) : [];
         const totalFolhaPagamento = folhaConsiderada.reduce((acc, funcionario) => {
-          const custoMensal = funcionario.custo_por_hora > 0 
-            ? funcionario.custo_por_hora * (funcionario.horas_totais_mes || 173.2)
-            : funcionario.salario_base;
-          return acc + Number(custoMensal);
+          return acc + calcularCustoTotalFuncionario(funcionario);
         }, 0);
         
         const totalGastos = totalDespesasFixas + totalFolhaPagamento;

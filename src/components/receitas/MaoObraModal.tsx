@@ -11,6 +11,7 @@ import { NumericInputPtBr } from '@/components/ui/numeric-input-ptbr';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
+import { calcularCustoHoraFuncionario } from '@/lib/folhaPagamentoUtils';
 import { Plus, Trash2, Clock } from 'lucide-react';
 
 interface Funcionario {
@@ -75,7 +76,7 @@ export const MaoObraModal = ({ receitaId, open, onOpenChange, onUpdate, tempMode
       .order('nome');
 
       if (error) throw error;
-      setFuncionarios(data || []);
+      setFuncionarios((data || []).map(f => ({ ...f, custo_por_hora: calcularCustoHoraFuncionario(f) })));
     } catch (error) {
       console.error('Erro ao buscar funcionários:', error);
       toast({

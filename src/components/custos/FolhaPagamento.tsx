@@ -1,3 +1,4 @@
+import type { ProvisoesSeparadas } from '@/types/folhaPagamento';
 import { useCallback } from 'react';
 import { localizeText } from '@/i18n/localizeText';
 import { useTranslation as usePortugalTranslation } from 'react-i18next';
@@ -9,15 +10,15 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus, Edit, Trash2, User, Copy } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
-import { calcularCustoTotalFuncionario } from '@/lib/folhaPagamentoUtils';
+import { calcularCustoTotalFuncionario, calcularCustoHoraFuncionario, calcularRubrica, validarProvisoes } from '@/lib/folhaPagamentoUtils';
 
-interface Funcionario {
+interface Funcionario extends ProvisoesSeparadas {
   id: string;
   nome: string;
   cargo?: string;
@@ -53,10 +54,17 @@ interface Funcionario {
 }
 
 export function FolhaPagamento() {
+  const { user } = useAuth();
+  // Cada conta tem seu próprio formulário e lista, inclusive durante trocas de sessão.
+  return <FolhaPagamentoConta key={user?.id || 'anon'} />;
+}
+
+function FolhaPagamentoConta() {
   usePortugalTranslation();
   const [funcionarios, setFuncionarios] = useState<Funcionario[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingFuncionario, setEditingFuncionario] = useState<Funcionario | null>(null);
+  const [provisoesEditadas, setProvisoesEditadas] = useState({ ferias: false, decimo_terceiro: false });
   const [formData, setFormData] = useState({
     nome: '',
     cargo: '',
@@ -72,6 +80,8 @@ export function FolhaPagamento() {
     rat_valor: '',
     ferias_percent: '0,00',
     ferias_valor: '',
+    decimo_terceiro_percent: '0,00',
+    decimo_terceiro_valor: '',
     vale_transporte_percent: '0,00',
     vale_transporte_valor: '',
     vale_alimentacao_percent: '0,00',
@@ -93,6 +103,7 @@ export function FolhaPagamento() {
     inss: 'percent',
     rat: 'percent',
     ferias: 'percent',
+    decimo_terceiro: 'percent',
     vale_transporte: 'percent',
     vale_alimentacao: 'percent',
     vale_refeicao: 'percent',
@@ -154,8 +165,14 @@ export function FolhaPagamento() {
         inss_valor: parseCurrencyValue(formData.inss_valor),
         rat_percent: parsePercentValue(formData.rat_percent),
         rat_valor: parseCurrencyValue(formData.rat_valor),
-        ferias_percent: parsePercentValue(formData.ferias_percent),
-        ferias_valor: parseCurrencyValue(formData.ferias_valor),
+        ferias_percent: editingFuncionario && !provisoesEditadas.ferias
+          ? editingFuncionario.ferias_percent : parsePercentValue(formData.ferias_percent),
+        ferias_valor: editingFuncionario && !provisoesEditadas.ferias
+          ? editingFuncionario.ferias_valor : parseCurrencyValue(formData.ferias_valor),
+        decimo_terceiro_percent: editingFuncionario && !provisoesEditadas.decimo_terceiro
+          ? editingFuncionario.decimo_terceiro_percent ?? 0 : parsePercentValue(formData.decimo_terceiro_percent),
+        decimo_terceiro_valor: editingFuncionario && !provisoesEditadas.decimo_terceiro
+          ? editingFuncionario.decimo_terceiro_valor ?? 0 : parseCurrencyValue(formData.decimo_terceiro_valor),
         vale_transporte_percent: parsePercentValue(formData.vale_transporte_percent),
         vale_transporte_valor: parseCurrencyValue(formData.vale_transporte_valor),
         vale_alimentacao_percent: parsePercentValue(formData.vale_alimentacao_percent),
@@ -166,19 +183,27 @@ export function FolhaPagamento() {
         plano_saude_valor: parseCurrencyValue(formData.plano_saude_valor),
         outros_percent: parsePercentValue(formData.outros_percent),
         outros_valor: parseCurrencyValue(formData.outros_valor),
-        horas_por_dia: parseFloat(formData.horas_por_dia),
-        dias_por_semana: parseFloat(formData.dias_por_semana),
-        semanas_por_mes: parseFloat(formData.semanas_por_mes),
-        horas_totais_mes: parseFloat(formData.horas_por_dia) * parseFloat(formData.dias_por_semana) * parseFloat(formData.semanas_por_mes),
+        horas_por_dia: parseFloat(formData.horas_por_dia.replace(',', '.')),
+        dias_por_semana: parseFloat(formData.dias_por_semana.replace(',', '.')),
+        semanas_por_mes: parseFloat(formData.semanas_por_mes.replace(',', '.')),
+        horas_totais_mes: parseFloat(formData.horas_por_dia.replace(',', '.')) * parseFloat(formData.dias_por_semana.replace(',', '.')) * parseFloat(formData.semanas_por_mes.replace(',', '.')),
         custo_por_hora: calculateCustoPorHora(),
         ativo: true
       };
+
+      if (!validarProvisoes(funcionarioData) ||
+        ['ferias_percent', 'ferias_valor', 'decimo_terceiro_percent', 'decimo_terceiro_valor']
+          .some(key => !/^(?:\d{1,3}(?:\.\d{3})*|\d+)?(?:,\d+)?$/.test(formData[key as keyof typeof formData]))) {
+        toast({ title: 'Provisões inválidas', description: 'Informe férias e 13º com números não negativos.', variant: 'destructive' });
+        return;
+      }
 
       if (editingFuncionario) {
         const { error } = await supabase
           .from('folha_pagamento')
           .update(funcionarioData)
-          .eq('id', editingFuncionario.id);
+          .eq('id', editingFuncionario.id)
+          .eq('user_id', user.id);
 
         if (error) throw error;
 
@@ -307,6 +332,7 @@ export function FolhaPagamento() {
 
   // Handler para mudança no salário base com formatação
   const handleSalarioBaseChange = (inputValue: string) => {
+    setProvisoesEditadas({ ferias: true, decimo_terceiro: true });
     // Remove tudo que não é dígito
     const numericValue = inputValue.replace(/\D/g, '');
     
@@ -333,7 +359,8 @@ export function FolhaPagamento() {
       } else {
         // Se última edição foi R$, recalcula a %
         const parsed = parseCurrencyValue(newFormData[valorKey as keyof typeof formData] as string);
-        const calculatedPercent = numberValue > 0 ? Math.round((parsed / numberValue * 100) * 100) / 100 : 0;
+        const provisao = encargoKey === 'ferias' || encargoKey === 'decimo_terceiro';
+        const calculatedPercent = numberValue > 0 ? (provisao ? parsed / numberValue * 100 : Math.round((parsed / numberValue * 100) * 100) / 100) : 0;
         newFormData[percentKey as keyof typeof formData] = calculatedPercent > 0 ? calculatedPercent.toString().replace('.', ',') : '0,00';
       }
     });
@@ -358,14 +385,15 @@ export function FolhaPagamento() {
     const fgtsTotal = calculateItemValue(formData.fgts_percent, formData.fgts_valor, salarioBase);
     const inssTotal = calculateItemValue(formData.inss_percent, formData.inss_valor, salarioBase);
     const ratTotal = calculateItemValue(formData.rat_percent, formData.rat_valor, salarioBase);
-    const feriasTotal = calculateItemValue(formData.ferias_percent, formData.ferias_valor, salarioBase);
+    const feriasTotal = calcularRubrica(parsePercentValue(formData.ferias_percent), parseCurrencyValue(formData.ferias_valor), salarioBase);
+    const decimoTerceiroTotal = calcularRubrica(parsePercentValue(formData.decimo_terceiro_percent), parseCurrencyValue(formData.decimo_terceiro_valor), salarioBase);
     const vtTotal = calculateItemValue(formData.vale_transporte_percent, formData.vale_transporte_valor, salarioBase);
     const vaTotal = calculateItemValue(formData.vale_alimentacao_percent, formData.vale_alimentacao_valor, salarioBase);
     const vrTotal = calculateItemValue(formData.vale_refeicao_percent, formData.vale_refeicao_valor, salarioBase);
     const planoTotal = calculateItemValue(formData.plano_saude_percent, formData.plano_saude_valor, salarioBase);
     const outrosTotal = calculateItemValue(formData.outros_percent, formData.outros_valor, salarioBase);
     
-    return Math.round((salarioBase + adicional - desconto + fgtsTotal + inssTotal + ratTotal + feriasTotal + vtTotal + vaTotal + vrTotal + planoTotal + outrosTotal) * 100) / 100;
+    return Math.round((salarioBase + adicional - desconto + fgtsTotal + inssTotal + ratTotal + feriasTotal + decimoTerceiroTotal + vtTotal + vaTotal + vrTotal + planoTotal + outrosTotal) * 100) / 100;
   };
 
   // Calcular custo por hora (baseado no custo total do funcionário)
@@ -384,6 +412,9 @@ export function FolhaPagamento() {
     
     const valorKey = key.replace('_percent', '_valor');
     const encargoKey = key.replace('_percent', '');
+    if (encargoKey === 'ferias' || encargoKey === 'decimo_terceiro') {
+      setProvisoesEditadas(current => ({ ...current, [encargoKey]: true }));
+    }
     
     // Atualizar tracking
     setLastEditedFields({ ...lastEditedFields, [encargoKey]: 'percent' });
@@ -399,10 +430,15 @@ export function FolhaPagamento() {
   const handleValueChange = (key: string, value: string) => {
     const parsed = parseCurrencyValue(value);
     const salarioBase = parseCurrencyValue(formData.salario_base);
-    const calculatedPercent = salarioBase > 0 ? Math.round((parsed / salarioBase * 100) * 100) / 100 : 0;
+    // Nas provisões separadas, não arredondar a taxa inversa evita perder centavos do valor digitado.
+    const provisao = key === 'ferias_valor' || key === 'decimo_terceiro_valor';
+    const calculatedPercent = salarioBase > 0 ? (provisao ? parsed / salarioBase * 100 : Math.round((parsed / salarioBase * 100) * 100) / 100) : 0;
     
     const percentKey = key.replace('_valor', '_percent');
     const encargoKey = key.replace('_valor', '');
+    if (encargoKey === 'ferias' || encargoKey === 'decimo_terceiro') {
+      setProvisoesEditadas(current => ({ ...current, [encargoKey]: true }));
+    }
     
     // Atualizar tracking
     setLastEditedFields({ ...lastEditedFields, [encargoKey]: 'valor' });
@@ -421,6 +457,7 @@ export function FolhaPagamento() {
   };
 
   const resetFormData = () => {
+    setProvisoesEditadas({ ferias: false, decimo_terceiro: false });
     setFormData({
       nome: '',
       cargo: '',
@@ -436,6 +473,8 @@ export function FolhaPagamento() {
       rat_valor: '',
       ferias_percent: '0,00',
       ferias_valor: '',
+      decimo_terceiro_percent: '0,00',
+      decimo_terceiro_valor: '',
       vale_transporte_percent: '0,00',
       vale_transporte_valor: '',
       vale_alimentacao_percent: '0,00',
@@ -457,6 +496,7 @@ export function FolhaPagamento() {
       inss: 'percent',
       rat: 'percent',
       ferias: 'percent',
+      decimo_terceiro: 'percent',
       vale_transporte: 'percent',
       vale_alimentacao: 'percent',
       vale_refeicao: 'percent',
@@ -466,6 +506,7 @@ export function FolhaPagamento() {
   };
 
   const handleEdit = (funcionario: Funcionario) => {
+    setProvisoesEditadas({ ferias: false, decimo_terceiro: false });
     setEditingFuncionario(funcionario);
     setFormData({
       nome: funcionario.nome,
@@ -480,8 +521,10 @@ export function FolhaPagamento() {
       inss_valor: formatCurrencyDisplay(funcionario.inss_valor),
       rat_percent: funcionario.rat_percent.toString().replace('.', ','),
       rat_valor: formatCurrencyDisplay(funcionario.rat_valor),
-      ferias_percent: funcionario.ferias_percent.toString().replace('.', ','),
-      ferias_valor: formatCurrencyDisplay(funcionario.ferias_valor),
+      ferias_percent: (funcionario.ferias_percent || 0).toString().replace('.', ','),
+      ferias_valor: formatCurrencyDisplay(calcularRubrica(funcionario.ferias_percent, funcionario.ferias_valor, funcionario.salario_base)),
+      decimo_terceiro_percent: (funcionario.decimo_terceiro_percent || 0).toString().replace('.', ','),
+      decimo_terceiro_valor: formatCurrencyDisplay(calcularRubrica(funcionario.decimo_terceiro_percent, funcionario.decimo_terceiro_valor, funcionario.salario_base)),
       vale_transporte_percent: funcionario.vale_transporte_percent.toString().replace('.', ','),
       vale_transporte_valor: formatCurrencyDisplay(funcionario.vale_transporte_valor),
       vale_alimentacao_percent: funcionario.vale_alimentacao_percent.toString().replace('.', ','),
@@ -502,7 +545,8 @@ export function FolhaPagamento() {
       fgts: 'percent',
       inss: 'percent',
       rat: 'percent',
-      ferias: 'percent',
+      ferias: funcionario.ferias_percent > 0 ? 'percent' : 'valor',
+      decimo_terceiro: (funcionario.decimo_terceiro_percent || 0) > 0 ? 'percent' : 'valor',
       vale_transporte: 'percent',
       vale_alimentacao: 'percent',
       vale_refeicao: 'percent',
@@ -514,6 +558,10 @@ export function FolhaPagamento() {
   };
 
   const handleDuplicate = (funcionario: Funcionario) => {
+    setLastEditedFields(current => ({ ...current,
+      ferias: funcionario.ferias_percent > 0 ? 'percent' : 'valor',
+      decimo_terceiro: (funcionario.decimo_terceiro_percent || 0) > 0 ? 'percent' : 'valor' }));
+    setProvisoesEditadas({ ferias: false, decimo_terceiro: false });
     setEditingFuncionario(null); // Novo funcionário, não está editando
     setFormData({
       nome: '', // Nome vazio para ser preenchido pelo usuário
@@ -528,8 +576,10 @@ export function FolhaPagamento() {
       inss_valor: formatCurrencyDisplay(funcionario.inss_valor),
       rat_percent: funcionario.rat_percent.toString().replace('.', ','),
       rat_valor: formatCurrencyDisplay(funcionario.rat_valor),
-      ferias_percent: funcionario.ferias_percent.toString().replace('.', ','),
-      ferias_valor: formatCurrencyDisplay(funcionario.ferias_valor),
+      ferias_percent: (funcionario.ferias_percent || 0).toString().replace('.', ','),
+      ferias_valor: formatCurrencyDisplay(calcularRubrica(funcionario.ferias_percent, funcionario.ferias_valor, funcionario.salario_base)),
+      decimo_terceiro_percent: (funcionario.decimo_terceiro_percent || 0).toString().replace('.', ','),
+      decimo_terceiro_valor: formatCurrencyDisplay(calcularRubrica(funcionario.decimo_terceiro_percent, funcionario.decimo_terceiro_valor, funcionario.salario_base)),
       vale_transporte_percent: funcionario.vale_transporte_percent.toString().replace('.', ','),
       vale_transporte_valor: formatCurrencyDisplay(funcionario.vale_transporte_valor),
       vale_alimentacao_percent: funcionario.vale_alimentacao_percent.toString().replace('.', ','),
@@ -548,11 +598,13 @@ export function FolhaPagamento() {
   };
 
   const handleDelete = async (id: string) => {
+    if (!user) return;
     try {
       const { error } = await supabase
         .from('folha_pagamento')
         .delete()
-        .eq('id', id);
+        .eq('id', id)
+        .eq('user_id', user.id);
 
       if (error) throw error;
 
@@ -599,9 +651,7 @@ export function FolhaPagamento() {
   };
 
   const calculateCustoPorHoraFuncionario = (funcionario: Funcionario) => {
-    const horasTotais = (funcionario.horas_por_dia || 0) * (funcionario.dias_por_semana || 0) * (funcionario.semanas_por_mes || 0);
-    const custoTotal = calculateCustoTotal(funcionario);
-    return horasTotais > 0 ? Math.round((custoTotal / horasTotais) * 100) / 100 : 0;
+    return calcularCustoHoraFuncionario(funcionario);
   };
 
   // Formatar custo por hora para exibição
@@ -632,6 +682,7 @@ export function FolhaPagamento() {
               <DialogTitle className="font-display">
                 {editingFuncionario ? 'Editar Funcionário' : 'Novo Funcionário'}
               </DialogTitle>
+              <DialogDescription>Edite os dados, as provisões mensais e a jornada do funcionário.</DialogDescription>
             </DialogHeader>
             <div className="space-y-6">
               {/* Dados básicos */}
@@ -663,12 +714,17 @@ export function FolhaPagamento() {
               {/* Encargos */}
               <div>
                 <h4 className="text-sm font-semibold font-display mb-3">Encargos sobre o Salário</h4>
+                <p className="mb-3 rounded-xl border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
+                  Férias e 13º são provisões separadas sobre o salário bruto, sem percentual obrigatório.
+                  Cadastros antigos podem conter férias e 13º combinados em “Férias”. Revise manualmente antes de acrescentar 13º para não contar duas vezes.
+                </p>
                 <div className="space-y-2">
                   {[
                     { label: 'FGTS', percentKey: 'fgts_percent', valorKey: 'fgts_valor' },
                     { label: 'INSS', percentKey: 'inss_percent', valorKey: 'inss_valor' },
                     { label: 'RAT', percentKey: 'rat_percent', valorKey: 'rat_valor' },
-                    { label: 'Férias + 13º', percentKey: 'ferias_percent', valorKey: 'ferias_valor' },
+                    { label: 'Férias', percentKey: 'ferias_percent', valorKey: 'ferias_valor' },
+                    { label: '13º salário', percentKey: 'decimo_terceiro_percent', valorKey: 'decimo_terceiro_valor' },
                     { label: 'Vale Transporte', percentKey: 'vale_transporte_percent', valorKey: 'vale_transporte_valor' },
                     { label: 'Vale Alimentação', percentKey: 'vale_alimentacao_percent', valorKey: 'vale_alimentacao_valor' },
                     { label: 'Vale Refeição', percentKey: 'vale_refeicao_percent', valorKey: 'vale_refeicao_valor' },
@@ -678,7 +734,7 @@ export function FolhaPagamento() {
                     <div key={encargo.label} className="grid grid-cols-2 md:grid-cols-[1fr_110px_130px] gap-2 md:gap-3 items-center">
                       <Label className="text-xs font-medium col-span-2 md:col-span-1">{encargo.label}</Label>
                       <div className="relative">
-                        <Input type="text" value={formData[encargo.percentKey as keyof typeof formData]} onChange={(e) => handlePercentChange(encargo.percentKey, e.target.value)} onKeyDown={handleInputKeyDown} onWheel={handleInputWheel} placeholder="0,00" className="pr-6 h-8 text-sm" autoComplete="off" />
+                        <Input aria-label={`${encargo.label} em percentual`} type="text" value={formData[encargo.percentKey as keyof typeof formData]} onChange={(e) => handlePercentChange(encargo.percentKey, e.target.value)} onKeyDown={handleInputKeyDown} onWheel={handleInputWheel} placeholder="0,00" className="pr-6 h-8 text-sm" autoComplete="off" />
                         <span className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground text-xs">%</span>
                       </div>
                       <NumericInputPtBr tipo="valor" min={0} aria-label={`${encargo.label} em reais`} value={parseCurrencyValue(String(formData[encargo.valorKey as keyof typeof formData]))} onChange={(value) => handleValueChange(encargo.valorKey, formatCurrencyInput(value))} className="h-8 text-sm" />
@@ -787,7 +843,7 @@ export function FolhaPagamento() {
                       </div>
                     </div>
                     <div className="flex gap-0.5">
-                      <Button size="sm" variant="ghost" onClick={() => handleEdit(funcionario)} className="h-8 w-8 p-0 rounded-xl">
+                      <Button aria-label={`Editar ${funcionario.nome}`} size="sm" variant="ghost" onClick={() => handleEdit(funcionario)} className="h-8 w-8 p-0 rounded-xl">
                         <Edit className="h-3.5 w-3.5" />
                       </Button>
                       <Button size="sm" variant="ghost" onClick={() => handleDuplicate(funcionario)} className="h-8 w-8 p-0 rounded-xl" title="Duplicar">
