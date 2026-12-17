@@ -102,8 +102,13 @@ test('despesas e markups mantêm seus controles acessíveis sem rolagem horizont
     const gear = await configure.boundingBox();
     expect(Math.abs(period!.y - gear!.y)).toBeLessThan(8);
   }
+  await desiredProfit.click();
+  await expect(desiredProfit).toHaveValue('15');
   await desiredProfit.fill('10');
+  await expect(desiredProfit).toHaveValue('10');
+  await expect(cmv).toContainText('24,87%');
   await desiredProfit.blur();
+  await expect(desiredProfit).toHaveValue('10,00%');
   await expect(cmv).toContainText('24,87%');
   await expect(fixedCmv).toContainText('19,87%');
   await expect.poll(async () => {
