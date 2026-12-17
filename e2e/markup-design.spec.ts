@@ -16,6 +16,13 @@ test('despesas e markups mantêm seus controles acessíveis sem rolagem horizont
     'checkbox-states-synthetic-fixed': { 'synthetic-expense-0': true, 'tax-1': true, 'fee-1': true, 'other-1': true, 'fixed-1': true },
   };
   const categoryWrites: string[] = [];
+  const markupDeletes: string[] = [];
+  const markupRenames: Array<{ id: string | null; nome: string }> = [];
+  const databaseMarkups = [
+    { id: 'database-retail', nome: 'Varejo sintético' },
+    { id: 'database-fixed', nome: 'Taxa fixa sintética' },
+    { id: 'database-unloaded', nome: 'Markup não carregado' },
+  ];
   await page.route('**/rest/v1/**', async route => {
     const request = route.request();
     const url = new URL(request.url());
@@ -34,11 +41,29 @@ test('despesas e markups mantêm seus controles acessíveis sem rolagem horizont
       { id: 'synthetic-category-1', nome: 'Despesas administrativas e operacionais', descricao: 'Categoria de teste', ativo: true, created_at: '' },
       { id: 'synthetic-category-2', nome: 'Investimentos', descricao: null, ativo: true, created_at: '' },
     ];
+    if (table === 'markups') {
+      const nome = url.searchParams.get('nome')?.replace(/^eq\./, '');
+      const id = url.searchParams.get('id')?.replace(/^eq\./, '') ?? null;
+      if (request.method() === 'GET') data = databaseMarkups.filter(m => !nome || m.nome === nome);
+      if (request.method() === 'DELETE') {
+        markupDeletes.push(id ?? 'unscoped');
+        expect(url.searchParams.get('user_id')).toMatch(/^eq\./);
+        data = databaseMarkups.filter(m => m.id === id);
+      }
+      if (request.method() === 'PATCH') {
+        const nome = request.postDataJSON().nome;
+        markupRenames.push({ id, nome });
+        const row = databaseMarkups.find(m => m.id === id);
+        if (row) row.nome = nome;
+        data = row ? [row] : [];
+      }
+    }
+    if (table === 'receitas' && request.method() === 'PATCH') throw new Error('Receitas não devem ser desvinculadas por uma chamada separada.');
     if (table === 'user_configurations') {
       const key = url.searchParams.get('type')?.replace(/^eq\./, '');
       data = request.method() === 'GET' ? (key && key in configs ? { configuration: configs[key] } : null) : null;
     }
-    if (request.method() !== 'GET') data = table === 'get_my_access' ? data : null;
+    if (request.method() !== 'GET' && table !== 'get_my_access' && !(table === 'markups' && ['PATCH', 'DELETE'].includes(request.method()))) data = null;
     await route.fulfill({ status: 200, json: data });
   });
 
@@ -97,6 +122,8 @@ test('despesas e markups mantêm seus controles acessíveis sem rolagem horizont
   await expect(fixedCmv.getByText('Antes da taxa fixa')).toBeVisible();
   const configure = retailCard.getByRole('button', { name: 'Configurar', exact: true });
   await expect(configure).toHaveText('');
+  await expect(configure).toHaveCSS('border-top-width', '0px');
+  await expect(desiredProfit).toHaveCSS('font-size', await cmv.getByText('19,87%', { exact: true }).evaluate(el => getComputedStyle(el).fontSize));
   if (page.viewportSize()!.width >= 1280) {
     const period = await retailCard.getByRole('combobox', { name: 'Período:' }).boundingBox();
     const gear = await configure.boundingBox();
@@ -130,4 +157,32 @@ test('despesas e markups mantêm seus controles acessíveis sem rolagem horizont
   await expect(dialog.getByText('Nenhum funcionário cadastrado')).toBeVisible();
   await dialog.getByRole('button', { name: 'Cancelar', exact: true }).click();
   await expect(dialog).toHaveCount(0);
+
+  // An absent local card is not consent to delete a database row.
+  expect(markupDeletes).toEqual([]);
+  const fixedCard = page.getByRole('region', { name: 'Taxa fixa sintética', exact: true });
+  const deleteTrigger = fixedCard.getByRole('button', { name: 'Excluir Taxa fixa sintética', exact: true });
+  await deleteTrigger.click();
+  const confirmation = page.getByRole('alertdialog', { name: 'Excluir Taxa fixa sintética?' });
+  await expect(confirmation).toBeVisible();
+  await expect(confirmation.getByText(/receitas vinculadas a ele perderão o markup/)).toBeVisible();
+  expect(markupDeletes).toEqual([]);
+  await confirmation.getByRole('button', { name: 'Cancelar', exact: true }).click();
+  await expect(confirmation).toHaveCount(0);
+  await expect(fixedCard).toBeVisible();
+  expect(markupDeletes).toEqual([]);
+
+  await deleteTrigger.click();
+  await confirmation.getByRole('button', { name: 'Excluir markup', exact: true }).click();
+  await expect(fixedCard).toHaveCount(0);
+  expect(markupDeletes).toEqual(['database-fixed']);
+  await expect(retailCard).toBeVisible();
+
+  await retailCard.getByRole('button', { name: 'Editar nome de Varejo sintético' }).click();
+  dialog = page.getByRole('dialog', { name: 'Editar Nome do Bloco' });
+  await dialog.getByLabel('Nome do bloco').fill('Varejo renomeado');
+  await dialog.getByRole('button', { name: 'Salvar', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Varejo renomeado', exact: true })).toBeVisible();
+  expect(markupRenames).toEqual([{ id: 'database-retail', nome: 'Varejo renomeado' }]);
+  expect(markupDeletes).toEqual(['database-fixed']);
 });

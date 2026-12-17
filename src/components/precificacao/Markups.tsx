@@ -11,6 +11,7 @@ import { NumericInputPtBr } from '@/components/ui/numeric-input-ptbr';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from '@/components/ui/alert-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Calculator, Plus, Trash2, Edit2, Check, X, Info, Settings, Loader2, AlertTriangle } from 'lucide-react';
 import { useOptimizedUserConfigurations } from '@/hooks/useOptimizedUserConfigurations';
@@ -78,6 +79,9 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
   const [modalEdicaoNome, setModalEdicaoNome] = useState(false);
   const [blocoEditandoNome, setBlocoEditandoNome] = useState<MarkupBlock | null>(null);
   const [nomeTemp, setNomeTemp] = useState('');
+  const [salvandoNome, setSalvandoNome] = useState(false);
+  const [blocoParaExcluir, setBlocoParaExcluir] = useState<MarkupBlock | null>(null);
+  const [excluindoBloco, setExcluindoBloco] = useState(false);
   const [calculatedMarkups, setCalculatedMarkups] = useState<Map<string, CalculatedMarkup>>(new Map());
   const [faturamentosHistoricos, setFaturamentosHistoricos] = useState<Array<{ data: string; valor: number }>>([]);
   
@@ -454,28 +458,8 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
       isMarkupSaving.current = true;
       console.log('💾 [SALVAR MARKUPS] Iniciando salvamento no banco...', blocos.length);
       
-      // ✅ NOVO: Buscar markups existentes no banco
-      const { data: markupsExistentes } = await supabase
-        .from('markups')
-        .select('id, nome')
-        .eq('user_id', user.id);
-
-      const nomesNovos = new Set(blocos.map(b => b.nome));
-      const markupsParaDeletar = markupsExistentes?.filter(
-        m => !nomesNovos.has(m.nome)
-      ) || [];
-
-      // ✅ DELETAR apenas markups que foram removidos da lista
-      if (markupsParaDeletar.length > 0) {
-        const idsParaDeletar = markupsParaDeletar.map(m => m.id);
-        await supabase
-          .from('markups')
-          .delete()
-          .in('id', idsParaDeletar);
-        
-        console.log('🗑️ Markups removidos:', markupsParaDeletar.map(m => m.nome));
-      }
-
+      // Sincronização nunca exclui registros por ausência na lista local.
+      // Somente a exclusão confirmada do bloco pode apagar um markup.
       // ✅ UPSERT individual para cada markup (evita sumiço temporário)
       const uniqueBlocos = blocos.filter((bloco, index, self) => 
         index === self.findIndex(b => b.nome === bloco.nome)
@@ -737,61 +721,68 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
   };
 
   const removerBloco = async (id: string) => {
-    if (!user?.id) return;
-
-    // ✅ PROTEÇÃO: Não permitir deletar o bloco de sub-receita
-    if (id === 'subreceita-fixo') {
-      toast({
-        title: "Operação não permitida",
-        description: "O bloco de sub-receita não pode ser removido.",
-        variant: "destructive"
-      });
+    if (!user?.id || id === 'subreceita-fixo' || blocoParaExcluir?.id !== id) return;
+    if (isMarkupSaving.current) {
+      toast({ title: 'Aguarde o salvamento', description: 'Tente confirmar a exclusão novamente em instantes.' });
       return;
     }
 
-    // Buscar o markup no banco para pegar o UUID real
-    const blocoParaRemover = blocos.find(b => b.id === id);
-    if (!blocoParaRemover) return;
+    const blocosOriginais = blocosRef.current;
+    const bloco = blocosOriginais.find(b => b.id === id);
+    if (!bloco) return;
 
-    const { data: markupParaDeletar } = await supabase
-      .from('markups')
-      .select('id, nome')
-      .eq('user_id', user.id)
-      .eq('nome', blocoParaRemover.nome)
-      .maybeSingle();
-    
-    if (markupParaDeletar) {
-      // Buscar receitas afetadas
-      const { data: receitasAfetadas } = await supabase
-        .from('receitas')
+    isMarkupSaving.current = true;
+    setExcluindoBloco(true);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    const novosBlocos = blocosOriginais.filter(b => b.id !== id);
+    let configuracaoSalva = false;
+
+    try {
+      const { data: markup, error: lookupError } = await supabase
+        .from('markups')
         .select('id, nome')
         .eq('user_id', user.id)
-        .eq('markup_id', markupParaDeletar.id);
-      
-      // Limpar markup_id das receitas afetadas
-      if (receitasAfetadas && receitasAfetadas.length > 0) {
-        await supabase
-          .from('receitas')
-          .update({ markup_id: null })
+        .eq('nome', bloco.nome)
+        .maybeSingle();
+      if (lookupError) throw lookupError;
+
+      // Persiste a escolha confirmada antes de excluir. A FK das receitas usa
+      // ON DELETE SET NULL, de modo que a exclusão e a desvinculação são atômicas.
+      await saveConfiguration('markups_blocos', novosBlocos);
+      configuracaoSalva = true;
+      if (markup) {
+        const { data: removidos, error: deleteError } = await supabase
+          .from('markups')
+          .delete()
           .eq('user_id', user.id)
-          .eq('markup_id', markupParaDeletar.id);
-        
-        toast({
-          title: "Markup removido",
-          description: `${receitasAfetadas.length} receita(s) foram atualizadas e não têm mais markup selecionado.`,
-        });
+          .eq('id', markup.id)
+          .select('id');
+        if (deleteError || removidos?.length !== 1) throw deleteError ?? new Error('Markup não encontrado para exclusão.');
       }
+
+      setBlocos(novosBlocos);
+      setCalculatedMarkups(prev => {
+        const novos = new Map(prev);
+        novos.delete(id);
+        return novos;
+      });
+      setBlocoParaExcluir(null);
+      toast({ title: 'Markup excluído', description: 'As receitas vinculadas permaneceram cadastradas, sem este markup.' });
+    } catch {
+      let rollbackFalhou = false;
+      if (configuracaoSalva) {
+        try { await saveConfiguration('markups_blocos', blocosOriginais); }
+        catch { rollbackFalhou = true; }
+      }
+      toast({
+        title: 'Não foi possível concluir a exclusão',
+        description: rollbackFalhou ? 'Não foi possível verificar a restauração da configuração. Atualize a página antes de continuar.' : 'O bloco foi mantido na lista. Tente novamente.',
+        variant: 'destructive',
+      });
+    } finally {
+      isMarkupSaving.current = false;
+      setExcluindoBloco(false);
     }
-    
-    // Remover do estado local e salvar
-    const novosBlocos = blocos.filter(bloco => bloco.id !== id);
-    setBlocos(novosBlocos);
-    salvarBlocos(novosBlocos);
-    
-    // Remover do mapa de cálculos
-    const novosCalculatedMarkups = new Map(calculatedMarkups);
-    novosCalculatedMarkups.delete(id);
-    setCalculatedMarkups(novosCalculatedMarkups);
   };
 
   const iniciarEdicaoNome = (bloco: MarkupBlock) => {
@@ -801,20 +792,62 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
     setModalEdicaoNome(true);
   };
 
-  const salvarNome = () => {
-    if (!blocoEditandoNome || blocoEditandoNome.id === 'subreceita-fixo') return;
-    
-    const novosBlocos = blocos.map(bloco => 
-      bloco.id === blocoEditandoNome.id 
-        ? { ...bloco, nome: nomeTemp }
-        : bloco
-    );
-    
-    setBlocos(novosBlocos);
-    salvarBlocos(novosBlocos);
-    setModalEdicaoNome(false);
-    setBlocoEditandoNome(null);
-    setNomeTemp('');
+  const salvarNome = async () => {
+    if (!user?.id || !blocoEditandoNome || blocoEditandoNome.id === 'subreceita-fixo') return;
+    if (isMarkupSaving.current) {
+      toast({ title: 'Aguarde o salvamento', description: 'Tente salvar o nome novamente em instantes.' });
+      return;
+    }
+
+    const nome = nomeTemp.trim();
+    const originais = blocosRef.current;
+    const bloco = originais.find(b => b.id === blocoEditandoNome.id);
+    if (!bloco) return;
+    if (!nome || originais.some(b => b.id !== bloco.id && b.nome.toLowerCase() === nome.toLowerCase())) {
+      toast({ title: 'Nome inválido', description: 'Informe um nome não utilizado por outro bloco.', variant: 'destructive' });
+      return;
+    }
+    if (nome === bloco.nome) {
+      cancelarEdicaoNome();
+      return;
+    }
+
+    isMarkupSaving.current = true;
+    setSalvandoNome(true);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    const novosBlocos = originais.map(b => b.id === bloco.id ? { ...b, nome } : b);
+    let configuracaoSalva = false;
+    try {
+      const { data: markup, error: lookupError } = await supabase.from('markups').select('id, nome')
+        .eq('user_id', user.id).eq('nome', bloco.nome).maybeSingle();
+      if (lookupError) throw lookupError;
+
+      await saveConfiguration('markups_blocos', novosBlocos);
+      configuracaoSalva = true;
+      // Alterar o nome no registro existente preserva o UUID e os vínculos.
+      if (markup) {
+        const { data: atualizados, error: updateError } = await supabase.from('markups').update({ nome })
+          .eq('user_id', user.id).eq('id', markup.id).select('id');
+        if (updateError || atualizados?.length !== 1) throw updateError ?? new Error('Markup não encontrado para renomear.');
+      }
+
+      setBlocos(novosBlocos);
+      cancelarEdicaoNome();
+    } catch {
+      let rollbackFalhou = false;
+      if (configuracaoSalva) {
+        try { await saveConfiguration('markups_blocos', originais); }
+        catch { rollbackFalhou = true; }
+      }
+      toast({
+        title: 'Não foi possível salvar o nome',
+        description: rollbackFalhou ? 'Atualize a página para conferir a configuração antes de continuar.' : 'O nome anterior foi mantido. Tente novamente.',
+        variant: 'destructive',
+      });
+    } finally {
+      isMarkupSaving.current = false;
+      setSalvandoNome(false);
+    }
   };
 
   const cancelarEdicaoNome = () => {
@@ -1000,7 +1033,7 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
                   </Button>
                   <Button 
                     size="sm" 
-                    variant="outline" 
+                    variant="ghost"
                     onClick={() => abrirConfiguracaoCompleta(bloco.id)}
                     className="h-9 w-9 rounded-lg p-0 text-muted-foreground hover:text-primary"
                     aria-label="Configurar" title="Configurar"
@@ -1010,7 +1043,7 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
                   <Button 
                     size="sm" 
                     variant="ghost" 
-                    onClick={() => removerBloco(bloco.id)}
+                    onClick={() => setBlocoParaExcluir(bloco)}
                     className="h-9 w-9 rounded-lg p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                     aria-label={`Excluir ${bloco.nome}`} title="Excluir"
                   >
@@ -1047,9 +1080,9 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
               
               {/* Lucro, CMV e markup */}
               <div className="mt-auto flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/15 bg-primary/5 px-3 py-3">
-                <div className="space-y-1">
-                  <Label htmlFor={`lucro-${bloco.id}`} className="text-xs font-medium text-muted-foreground">Lucro desejado</Label>
-                  <div className="w-24">
+                <div className="space-y-0.5">
+                  <Label htmlFor={`lucro-${bloco.id}`} className="block text-xs font-medium text-muted-foreground">Lucro desejado</Label>
+                  <div className="w-[7.5rem] max-w-full">
                     <NumericInputPtBr
                       tipo="percentual"
                       min={0}
@@ -1057,7 +1090,7 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
                       value={bloco.lucroDesejado}
                       onChange={(valor) => atualizarBloco(bloco.id, 'lucroDesejado', valor)}
                       id={`lucro-${bloco.id}`}
-                      className="h-9 font-semibold tabular-nums"
+                      className="h-8 rounded-md border-transparent bg-transparent p-0 text-2xl font-bold font-display tabular-nums text-primary placeholder:text-primary hover:border-primary/30 focus-visible:ring-1 focus-visible:ring-primary focus-visible:ring-offset-0 md:text-2xl"
                     />
                   </div>
                 </div>
@@ -1125,8 +1158,25 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
 
       </div>
 
+      <AlertDialog open={!!blocoParaExcluir} onOpenChange={open => { if (!open && !excluindoBloco) setBlocoParaExcluir(null); }}>
+        <AlertDialogContent className="max-w-md rounded-2xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir {blocoParaExcluir?.nome}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Este bloco será excluído. Todas as receitas vinculadas a ele perderão o markup selecionado, mas não serão apagadas. Esta ação não pode ser desfeita pela tela.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2 sm:space-x-0">
+            <AlertDialogCancel disabled={excluindoBloco}>Cancelar</AlertDialogCancel>
+            <Button variant="destructive" disabled={excluindoBloco} aria-busy={excluindoBloco} onClick={() => { if (blocoParaExcluir) void removerBloco(blocoParaExcluir.id); }}>
+              {excluindoBloco ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />Excluindo…</> : 'Excluir markup'}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       {/* Modal de edição de nome */}
-      <Dialog open={modalEdicaoNome} onOpenChange={setModalEdicaoNome}>
+      <Dialog open={modalEdicaoNome} onOpenChange={open => { if (!salvandoNome) setModalEdicaoNome(open); }}>
         <DialogContent className="max-w-[425px] gap-0 overflow-hidden rounded-2xl p-0 sm:p-0">
           <DialogHeader className="border-b border-border/80 px-5 py-4 pr-12 text-left">
             <DialogTitle className="font-display">Editar Nome do Bloco</DialogTitle>
@@ -1140,6 +1190,7 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
                 value={nomeTemp}
                 onChange={(e) => setNomeTemp(e.target.value)}
                 placeholder="Digite o nome do bloco"
+                disabled={salvandoNome}
                 autoFocus
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') salvarNome();
@@ -1149,11 +1200,11 @@ export function Markups({ globalPeriod = "12" }: MarkupsProps) {
             </div>
           </div>
           <DialogFooter className="flex-row gap-2 border-t border-border/80 bg-muted/20 px-5 py-3 sm:space-x-0">
-            <Button variant="outline" onClick={cancelarEdicaoNome} className="rounded-xl">
+            <Button variant="outline" onClick={cancelarEdicaoNome} disabled={salvandoNome} className="rounded-xl">
               <X className="h-4 w-4 mr-2" />
               Cancelar
             </Button>
-            <Button onClick={salvarNome} className="rounded-xl">
+            <Button onClick={salvarNome} disabled={salvandoNome} aria-busy={salvandoNome} className="rounded-xl">
               <Check className="h-4 w-4 mr-2" />{localizeText("Salvar")}</Button>
           </DialogFooter>
         </DialogContent>
