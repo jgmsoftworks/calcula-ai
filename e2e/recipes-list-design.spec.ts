@@ -31,6 +31,7 @@ test('recipe list keeps pricing and recipe actions visible, filters work without
       'access-control-expose-headers': 'content-range',
     };
     if (table === 'get_my_access') data = { can_access: true, reason: 'active', server_now: new Date().toISOString(), access_mode: 'legacy', plan: 'Empresarial', trial_ends_at: null, subscription_status: 'active', grace_period_ends_at: null, access_blocked_at: null, is_admin: false, has_subscription: true };
+    if (table === 'check_plan_limits') data = { allowed: true, reason: 'allowed', current_count: 5, max_allowed: -1, plan: 'enterprise' };
     if (table === 'tipos_produto') data = types;
     if (table === 'markups') {
       const normal = { id: 'credit', nome: 'Crédito', tipo: 'normal', margem_lucro: 7, markup_ideal: 2.4195, periodo: '12', gasto_sobre_faturamento: 39.97, encargos_sobre_venda: 11.7 };
@@ -150,4 +151,50 @@ test('recipe list keeps pricing and recipe actions visible, filters work without
   await expect(page.getByText('41,33%', { exact: true })).toBeVisible();
   await expect(page.getByText('Equilíbrio: 48,33%', { exact: true })).toBeVisible();
   expect(catalogReads).toBe(beforeCatalog);
+  const assertNoOverflow = async () => {
+    expect(await page.evaluate(() => {
+      const main = document.querySelector('main')!;
+      return main.scrollWidth <= main.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 1;
+    })).toBeTruthy();
+  };
+  await assertNoOverflow();
+  await page.screenshot({ path: testInfo.outputPath('recipe-edit-pricing.png'), animations: 'disabled' });
+  await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+  await expect(add).toBeVisible();
+  await add.click();
+  await expect(page.getByRole('heading', { name: 'Nova Receita', exact: true })).toBeVisible();
+  const name = page.getByPlaceholder('Nome da receita', { exact: true });
+  await expect(name).toBeVisible();
+  await name.fill('Receita de teste de navegação');
+  await expect(page.getByLabel('Código PDV', { exact: true })).toBeVisible();
+  await assertNoOverflow();
+  await page.screenshot({ path: testInfo.outputPath('recipe-new-general.png'), animations: 'disabled' });
+
+  const next = page.getByRole('button', { name: 'Próximo', exact: true });
+  const steps = [
+    ['2 Ingredientes', () => page.getByPlaceholder('Buscar ingredientes...')],
+    ['3 Sub-receitas', () => page.getByText('Nenhuma sub-receita adicionada', { exact: true })],
+    ['4 Embalagens', () => page.getByPlaceholder('Buscar embalagens...')],
+    ['5 Projeção', () => page.getByLabel('Tipo de Produto *', { exact: true })],
+    ['6 Precificação', () => page.getByLabel('Preço de Venda (un.)', { exact: true })],
+  ] as const;
+  for (const [label, field] of steps) {
+    await next.click();
+    await expect(field()).toBeVisible();
+    if (testInfo.project.name === 'desktop') {
+      await expect(page.getByRole('tab', { name: label, exact: true })).toHaveAttribute('aria-selected', 'true');
+    } else {
+      await expect(page.getByLabel('Etapa da receita')).toContainText(label);
+    }
+    await assertNoOverflow();
+  }
+  await expect(page.getByLabel('Peso Unitário (g)', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Criar', exact: true })).toBeVisible();
+  if (testInfo.project.name === 'desktop') {
+    await page.getByRole('tab', { name: '1 Geral', exact: true }).click();
+  } else {
+    await page.getByLabel('Etapa da receita').click();
+    await page.getByRole('option', { name: '1 Geral', exact: true }).click();
+  }
+  await expect(name).toHaveValue('Receita de teste de navegação');
 });

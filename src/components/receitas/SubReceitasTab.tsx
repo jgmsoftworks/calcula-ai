@@ -81,10 +81,10 @@ export function SubReceitasTab({
   }, 0);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {/* Card explicativo - apenas quando não há markup configurado */}
       {!hasSubReceitaMarkup && (
-        <Card className="glass-card overflow-hidden border-amber-500/50">
+        <Card className="overflow-hidden rounded-xl border-border/70 shadow-none border-amber-500/50">
           <CardContent className="p-4">
             <div className="flex items-start gap-3">
               <Info className="h-5 w-5 text-amber-600 mt-0.5 flex-shrink-0" />
@@ -108,7 +108,8 @@ export function SubReceitasTab({
       )}
 
       {hasSubReceitaMarkup && (
-        <>
+        <Card className="rounded-xl border-border/70 shadow-none">
+          <CardContent className="space-y-4 p-4 sm:p-6">
           <div className="flex gap-2">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -128,26 +129,26 @@ export function SubReceitasTab({
             </div>
           )}
           {receitas.length > 0 && (
-            <div className="border border-green-200 bg-green-50/50 dark:bg-green-950/50 rounded-lg p-2 space-y-2 max-h-60 overflow-y-auto">
+            <div className="max-h-72 divide-y divide-border/60 overflow-y-auto rounded-xl border border-border/70 bg-card">
               {receitas.map((r) => (
                 <div
                   key={r.id}
-                  className="flex items-center justify-between p-3 hover:bg-accent rounded cursor-pointer transition-colors"
+                  className="flex items-center justify-between gap-3 p-3 sm:px-4 hover:bg-muted/35 cursor-pointer transition-colors"
                   onClick={() => handleAddSubReceita(r)}
                 >
-                  <div className="flex items-center gap-3">
-                    <Badge className="bg-green-500 text-white">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Badge variant="secondary" className="shrink-0 bg-primary/10 text-primary">
                       <Package className="h-3 w-3 mr-1" />
                       Sub
                     </Badge>
-                    <div>
-                      <p className="font-medium">{r.nome}</p>
+                    <div className="min-w-0">
+                      <p className="break-words font-medium">{r.nome}</p>
                       <p className="text-sm text-muted-foreground">
                         {formatMoney(r.preco_venda)} / {r.rendimento_unidade || 'un'}
                       </p>
                     </div>
                   </div>
-                  <Button size="sm" variant="outline">
+                  <Button size="sm" variant="outline" className="min-h-11 shrink-0">
                     <Plus className="h-4 w-4 mr-1" />
                     Adicionar
                   </Button>
@@ -161,20 +162,20 @@ export function SubReceitasTab({
               Nenhuma sub-receita encontrada com "{search}"
             </div>
           )}
-        </>
+          </CardContent>
+        </Card>
       )}
 
-      <Card className="glass-card overflow-hidden">
-        <div className="h-1 bg-gradient-to-r from-[#16a34a] to-[#15803d]" />
-        <CardContent className="p-3 md:p-6">
+      <Card className="overflow-hidden rounded-xl border-border/70 shadow-none">
+        <CardContent className="p-4 sm:p-6">
       {subReceitas.length === 0 ? (
-        <div className="text-center py-8 text-muted-foreground">
+        <div className="rounded-xl border border-dashed border-border/70 bg-muted/20 px-4 py-10 text-center text-sm text-muted-foreground">
           Nenhuma sub-receita adicionada
         </div>
       ) : (
           <div className="space-y-4">
           <div className="flex justify-end">
-            <Badge variant="secondary" className="text-base px-4 py-2">
+            <Badge variant="secondary" className="bg-primary/10 text-primary text-base px-4 py-2">
               Total: {formatMoney(total)}
             </Badge>
           </div>
@@ -188,10 +189,10 @@ export function SubReceitasTab({
               const custoTotal = custoUnitario * subReceita.quantidade;
               const unidade = subReceita.sub_receita.rendimento_unidade || 'un';
               return (
-                <div key={subReceita.id} className="border rounded-lg p-3 space-y-2 bg-card">
+                <div key={subReceita.id} className="rounded-xl border border-border/70 bg-muted/20 p-4 space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <p className="font-medium text-sm flex-1">{subReceita.sub_receita.nome}</p>
-                    <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label={`Remover ${subReceita.sub_receita?.nome || 'sub-receita'}`} onClick={() => handleRemoveSubReceita(subReceita.id)}>
+                    <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive" aria-label={`Remover ${subReceita.sub_receita?.nome || 'sub-receita'}`} onClick={() => handleRemoveSubReceita(subReceita.id)}>
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
@@ -212,7 +213,7 @@ export function SubReceitasTab({
             })}
           </div>
 
-          <Table className="recipe-wide-table">
+          <Table className="recipe-wide-table recipe-component-table">
             <TableHeader>
               <TableRow>
                 <TableHead>Sub-receita</TableHead>

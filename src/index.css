@@ -520,7 +520,14 @@ html { scroll-behavior: smooth; }
   .recipe-preservation-wide { grid-column: span 1 / span 1; }
   .recipe-cost-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .recipe-price-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .recipe-projection-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* The selected recipe components use the same neutral surfaces as the editor. */
+.recipe-component-table thead { background: hsl(var(--muted) / .45); }
+.recipe-component-table th { height: 44px; }
+.recipe-component-table td { padding-top: .75rem; padding-bottom: .75rem; }
+.recipe-component-table tr:hover { background: hsl(var(--muted) / .25); }
+
 @container recipe (min-width: 1000px) {
   .recipe-general-grid { grid-template-columns: 240px minmax(0, 1fr); }
 }

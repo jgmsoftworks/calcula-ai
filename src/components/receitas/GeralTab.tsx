@@ -222,10 +222,9 @@ export function GeralTab({
   return (
     <div className="space-y-6">
 
-      {/* SEÇÃO 1: Nome da Receita (largura total) - PRIMEIRO */}
-      <Card className="glass-card overflow-hidden">
-        <div className="h-1 bg-gradient-to-r from-[#7328b1] to-[#af1188]" />
-        <CardContent className="p-6">
+      {/* Identificação da receita */}
+      <Card className="overflow-hidden rounded-xl border-border/70 shadow-none">
+        <CardContent className="grid gap-5 p-4 sm:p-6 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <div className="space-y-2">
         <Label htmlFor="nome">Nome da Receita *</Label>
         <Input
@@ -237,19 +236,30 @@ export function GeralTab({
           autoFocus
         />
       </div>
+          <div className="space-y-2">
+            <Label htmlFor="codigo-pdv">Código PDV</Label>
+            <Input
+              id="codigo-pdv"
+              type="text"
+              value={formData.codigo_pdv || ''}
+              onChange={(event) => onFormChange('codigo_pdv', event.target.value)}
+              maxLength={64}
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </div>
         </CardContent>
       </Card>
 
       {/* SEÇÃO 2: Imagem + Conservação lado a lado */}
-      <Card className="glass-card overflow-hidden">
-        <div className="h-1 bg-gradient-to-r from-[#0483e4] to-[#2c4dc7]" />
-        <CardContent className="p-3 md:p-6">
-      <div className="recipe-general-grid grid grid-cols-1 gap-4 md:gap-6">
+      <Card className="overflow-hidden rounded-xl border-border/70 shadow-none">
+        <CardContent className="p-4 sm:p-6">
+      <div className="recipe-general-grid grid grid-cols-1 gap-6">
 
         {/* Upload de Imagem */}
         <div className="flex w-full max-w-[280px] flex-col gap-2">
           <Label>Imagem da Receita</Label>
-          <div className="relative aspect-square bg-muted rounded-lg overflow-hidden border-2 border-dashed border-muted-foreground/25 hover:border-muted-foreground/50 transition-colors">
+          <div className="relative aspect-square overflow-hidden rounded-xl border border-dashed border-border bg-muted/35 transition-colors hover:border-primary/50">
             {imagePreview || receita?.imagem_url ? (
               <>
                 <img 
@@ -282,7 +292,7 @@ export function GeralTab({
                 htmlFor="image-upload"
                 className="flex flex-col items-center justify-center h-full cursor-pointer p-4 text-center"
               >
-                <Camera className="h-12 w-12 mb-2 text-muted-foreground" />
+                <Camera className="mb-3 h-10 w-10 text-primary/70" />
                 <span className="text-sm font-medium">Clique para adicionar</span>
                 <span className="text-xs text-muted-foreground mt-1">
                   A imagem será redimensionada automaticamente
@@ -308,27 +318,16 @@ export function GeralTab({
               </div>
             )}
           </div>
-          <div className="mt-auto space-y-2 pt-3">
-            <Label htmlFor="codigo-pdv">Código PDV</Label>
-            <Input
-              id="codigo-pdv"
-              type="text"
-              value={formData.codigo_pdv || ''}
-              onChange={(event) => onFormChange('codigo_pdv', event.target.value)}
-              maxLength={64}
-              autoComplete="off"
-              spellCheck={false}
-            />
-          </div>
+
         </div>
 
         {/* Conservação */}
         <div className="flex min-w-0 flex-col gap-2">
           <Label>Conservação</Label>
-          <div className="recipe-preservation-panel flex flex-1 flex-col justify-between gap-4 border rounded-lg p-3 md:p-4">
+          <div className="recipe-preservation-panel flex flex-1 flex-col justify-between gap-4 rounded-xl bg-muted/30 p-3 sm:p-4">
             {/* Congelado */}
-            <div className="recipe-preservation-grid grid grid-cols-2 gap-2 md:gap-4 items-end">
-              <Label className="text-sm font-medium pb-0 md:pb-2 recipe-preservation-wide col-span-2">Congelado</Label>
+            <div className="recipe-preservation-grid grid grid-cols-2 gap-3 md:gap-4 items-end">
+              <Label className="text-sm font-semibold pb-0 md:pb-2 recipe-preservation-wide col-span-2">Congelado</Label>
               <div className="space-y-1.5">
                 <Label htmlFor="temp_congelado" className="text-xs text-muted-foreground">Temp. °C</Label>
                 <TemperatureInput
@@ -375,8 +374,8 @@ export function GeralTab({
             </div>
 
             {/* Refrigerado */}
-            <div className="recipe-preservation-grid grid grid-cols-2 gap-2 md:gap-4 items-end border-t md:border-t-0 pt-4 md:pt-0">
-              <Label className="text-sm font-medium pb-0 md:pb-2 recipe-preservation-wide col-span-2">Refrigerado</Label>
+            <div className="recipe-preservation-grid grid grid-cols-2 gap-3 md:gap-4 items-end border-t border-border/60 pt-4">
+              <Label className="text-sm font-semibold pb-0 md:pb-2 recipe-preservation-wide col-span-2">Refrigerado</Label>
               <div className="space-y-1.5">
                 <Label htmlFor="temp_refrigerado" className="text-xs text-muted-foreground">Temp. °C</Label>
                 <TemperatureInput
@@ -423,8 +422,8 @@ export function GeralTab({
             </div>
 
             {/* Ambiente */}
-            <div className="recipe-preservation-grid grid grid-cols-2 gap-2 md:gap-4 items-end border-t md:border-t-0 pt-4 md:pt-0">
-              <Label className="text-sm font-medium pb-0 md:pb-2 recipe-preservation-wide col-span-2">Ambiente</Label>
+            <div className="recipe-preservation-grid grid grid-cols-2 gap-3 md:gap-4 items-end border-t border-border/60 pt-4">
+              <Label className="text-sm font-semibold pb-0 md:pb-2 recipe-preservation-wide col-span-2">Ambiente</Label>
               <div className="space-y-1.5">
                 <Label htmlFor="temp_ambiente" className="text-xs text-muted-foreground">Temp. °C</Label>
                 <TemperatureInput
@@ -477,23 +476,22 @@ export function GeralTab({
       </Card>
 
       {/* SEÇÃO 3: Modo de Preparo (largura total) */}
-      <Card className="glass-card overflow-hidden">
-        <div className="h-1 bg-gradient-to-r from-[#dd0b52] to-[#f96e0c]" />
-        <CardContent className="p-6">
+      <Card className="overflow-hidden rounded-xl border-border/70 shadow-none">
+        <CardContent className="p-4 sm:p-6">
       <div className="space-y-2">
-        <Label>Passos de Preparo</Label>
+        <Label className="text-base font-semibold">Passos de Preparo</Label>
         <div className="space-y-3">
           {(() => {
             const passos = tempPassos;
             return passos.length > 0 ? (
               passos.map((passo, index) => (
-                <div key={passo.id} className="flex gap-3 items-start border rounded-lg p-4">
-                  <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-semibold">
+                <div key={passo.id} className="flex items-start gap-3 rounded-xl border border-border/70 bg-muted/20 p-3 sm:p-4">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 font-semibold text-primary">
                     {index + 1}
                   </div>
                   
                   {mode === 'edit' && editandoPasso === passo.id ? (
-                    <div className="flex-1 space-y-2">
+                    <div className="min-w-0 flex-1 space-y-2">
                       <Textarea
                         value={textoEdicao}
                         onChange={(e) => setTextoEdicao(e.target.value)}
@@ -516,8 +514,8 @@ export function GeralTab({
                     </div>
                   ) : (
                     <>
-                      <div className="flex-1">
-                        <p className="text-sm whitespace-pre-wrap">{passo.descricao}</p>
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words text-sm whitespace-pre-wrap">{passo.descricao}</p>
                       </div>
                       <div className="flex gap-1">
                         {mode === 'edit' && (
@@ -569,9 +567,8 @@ export function GeralTab({
       </Card>
 
       {/* SEÇÃO 4: Observações (largura total) */}
-      <Card className="glass-card overflow-hidden">
-        <div className="h-1 bg-gradient-to-r from-[#16a34a] to-[#15803d]" />
-        <CardContent className="p-6">
+      <Card className="overflow-hidden rounded-xl border-border/70 shadow-none">
+        <CardContent className="p-4 sm:p-6">
       <div className="space-y-2">
         <Label htmlFor="observacoes">Observações</Label>
         <Textarea

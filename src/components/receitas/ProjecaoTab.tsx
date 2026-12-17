@@ -63,16 +63,16 @@ export const ProjecaoTab = ({ mode = 'edit', receita, formData, onFormChange, te
     <>
       <div className="space-y-6">
         {/* Seção: Dados do Produto */}
-        <Card className="glass-card overflow-hidden">
-          <div className="h-1 bg-gradient-to-r from-[#0483e4] to-[#2c4dc7]" />
-          <CardContent className="p-6 space-y-4">
-          <div className="flex items-center gap-2">
-            <Package className="h-5 w-5 text-primary" />
-            <h3 className="font-semibold font-display">Dados do Produto</h3>
+        <Card className="overflow-hidden rounded-xl border-border/70 shadow-none">
+          <CardContent className="space-y-5 p-4 sm:p-6">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Package className="h-5 w-5" /></span>
+            <h3 className="text-base font-semibold font-display">Dados do Produto</h3>
           </div>
 
+          <div className="recipe-projection-grid grid grid-cols-1 gap-5">
           {/* Tipo de Produto */}
-          <div className="space-y-2">
+          <div className="min-w-0 space-y-2">
             <Label htmlFor="tipo_produto_id">Tipo de Produto *</Label>
             <div className="flex gap-2">
               <Select
@@ -116,7 +116,7 @@ export const ProjecaoTab = ({ mode = 'edit', receita, formData, onFormChange, te
           {/* Rendimento */}
           <div className="space-y-2">
             <Label htmlFor="rendimento_valor">Rendimento *</Label>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-3">
               <NumericInputPtBr
                 id="rendimento_valor"
                 tipo="quantidade_continua"
@@ -144,22 +144,22 @@ export const ProjecaoTab = ({ mode = 'edit', receita, formData, onFormChange, te
               </Select>
             </div>
           </div>
+          </div>
           </CardContent>
         </Card>
 
         {/* Seção: Tempos de Preparo */}
-        <Card className="glass-card overflow-hidden">
-          <div className="h-1 bg-gradient-to-r from-[#7328b1] to-[#af1188]" />
-          <CardContent className="p-6 space-y-4">
-          <div className="flex items-center gap-2">
-            <Clock className="h-5 w-5 text-accent" />
-            <h3 className="font-semibold font-display">Tempos de Preparo</h3>
+        <Card className="overflow-hidden rounded-xl border-border/70 shadow-none">
+          <CardContent className="space-y-5 p-4 sm:p-6">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Clock className="h-5 w-5" /></span>
+            <h3 className="text-base font-semibold font-display">Tempos de Preparo</h3>
           </div>
 
           {/* Tempo de Preparo Total */}
           <div className="space-y-2">
             <Label htmlFor="tempo_preparo_total">Tempo de Preparo Total</Label>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-3">
               <NumericInputPtBr
                 id="tempo_preparo_total"
                 tipo="quantidade_continua"
@@ -192,16 +192,16 @@ export const ProjecaoTab = ({ mode = 'edit', receita, formData, onFormChange, te
                 {tempMaoObra.map((mo) => (
                   <div
                     key={mo.id}
-                    className="flex items-center justify-between p-3 border rounded-lg hover:bg-muted/50 transition-colors"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-muted/20 p-4 transition-colors hover:bg-muted/35"
                   >
-                    <div className="flex-1">
-                      <p className="font-medium">{mo.funcionario_nome}</p>
+                    <div className="min-w-0 flex-1">
+                      <p className="break-words font-medium">{mo.funcionario_nome}</p>
                       <p className="text-sm text-muted-foreground">
                         {mo.funcionario_cargo} • {mo.tempo} {mo.unidade_tempo}
                       </p>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="font-bold text-primary">
+                      <span className="font-semibold tabular-nums text-primary">
                         {formatMoney(mo.valor_total || 0)}
                       </span>
                       <Button
@@ -215,7 +215,7 @@ export const ProjecaoTab = ({ mode = 'edit', receita, formData, onFormChange, te
                     </div>
                   </div>
                 ))}
-                <div className="flex justify-between items-center pt-2 border-t font-bold">
+                <div className="flex items-center justify-between gap-3 rounded-xl bg-primary/5 p-4 font-semibold">
                   <span>Total:</span>
                   <span className="text-primary">
                     {formatMoney(totalMaoObra)}
@@ -223,14 +223,14 @@ export const ProjecaoTab = ({ mode = 'edit', receita, formData, onFormChange, te
                 </div>
               </div>
             ) : (
-              <div className="text-center py-6 text-muted-foreground border rounded-lg border-dashed">
+              <div className="rounded-xl border border-dashed border-border/70 bg-muted/20 px-4 py-8 text-center text-sm text-muted-foreground">
                 Nenhuma mão de obra adicionada
               </div>
             )}
 
             <Button
               variant="outline"
-              className="w-full"
+              className="min-h-11 w-full sm:w-auto"
               onClick={() => setMaoObraModalOpen(true)}
               type="button"
             >

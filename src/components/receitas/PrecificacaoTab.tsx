@@ -213,13 +213,12 @@ export function PrecificacaoTab({ receita, formData, onFormChange }: Precificaca
   return (
     <div className="space-y-6">
       {/* Cost Summary */}
-      <Card className="overflow-hidden">
-        <div className="h-1 w-full bg-gradient-to-r from-[hsl(205,96%,46%)] via-[hsl(273,63%,42%)] to-[hsl(25,95%,51%)]" />
-        <CardHeader className="pb-3">
+      <Card className="overflow-hidden rounded-xl border-border/70 shadow-none">
+        <CardHeader className="p-4 pb-3 sm:p-6 sm:pb-3">
           <CardTitle className="text-base font-display">Resumo de Custos</CardTitle>
         </CardHeader>
-        <CardContent>
-          <div className="recipe-cost-grid grid grid-cols-2 gap-2 md:gap-3">
+        <CardContent className="px-4 pb-4 sm:px-6 sm:pb-6">
+          <div className="recipe-cost-grid grid grid-cols-2 gap-3">
             <CostItem label="Ingredientes" value={custoIngredientes} />
             <CostItem label="Embalagens" value={custoEmbalagens} />
             <CostItem label="Mão de Obra" value={custoMaoObra} />
@@ -230,77 +229,49 @@ export function PrecificacaoTab({ receita, formData, onFormChange }: Precificaca
       </Card>
 
       {/* Price / Weight inputs */}
-      <div className="recipe-price-grid grid grid-cols-1 gap-3 md:gap-4">
-        <Card className="overflow-hidden">
-          <div className="h-0.5 bg-primary/40" />
-          <CardHeader className="pb-2 pt-4">
-            <div className="flex items-center gap-2">
-              <DollarSign className="h-4 w-4 text-primary" />
-              <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                Preço de Venda (un.)
-              </CardTitle>
-            </div>
-          </CardHeader>
-          <CardContent className="pb-4">
+      <Card className="rounded-xl border-border/70 shadow-none">
+        <CardContent className="recipe-price-grid grid grid-cols-1 gap-5 p-4 sm:p-6">
+          <div className="min-w-0 space-y-2">
+            <label htmlFor="receita-preco-venda" className="flex items-center gap-2 text-sm font-medium">
+              <DollarSign className="h-4 w-4 text-primary" aria-hidden="true" />
+              Preço de Venda (un.)
+            </label>
             <NumericInputPtBr
+              id="receita-preco-venda"
               tipo="valor"
               value={formData.preco_venda || 0}
               onChange={(value) => onFormChange('preco_venda', value)}
               disabled={isMarkupSubReceitaAtual}
-              className={cn(
-                "!text-2xl md:!text-2xl md:text-3xl font-bold font-display border-0 p-0 !h-auto bg-transparent focus:ring-0 focus-visible:ring-0",
-                isMarkupSubReceitaAtual 
-                  ? 'text-muted-foreground cursor-not-allowed' 
-                  : 'text-primary'
-              )}
+              className={cn("min-h-12 !text-lg font-semibold tabular-nums", isMarkupSubReceitaAtual ? 'text-muted-foreground cursor-not-allowed' : 'text-primary')}
               placeholder={formatMoney(0)}
             />
-            {isMarkupSubReceitaAtual && (
-              <p className="text-[11px] text-muted-foreground mt-2">
-                Calculado automaticamente pelo markup
-              </p>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card className="overflow-hidden">
-          <div className="h-0.5 bg-accent/40" />
-          <CardHeader className="pb-2 pt-4">
-            <div className="flex items-center gap-2">
-              <Weight className="h-4 w-4 text-accent" />
-              <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                Peso Unitário (g)
-              </CardTitle>
-            </div>
-          </CardHeader>
-          <CardContent className="pb-4">
+            {isMarkupSubReceitaAtual && <p className="text-xs text-muted-foreground">Calculado automaticamente pelo markup</p>}
+          </div>
+          <div className="min-w-0 space-y-2">
+            <label htmlFor="receita-peso-unitario" className="flex items-center gap-2 text-sm font-medium">
+              <Weight className="h-4 w-4 text-primary" aria-hidden="true" />
+              Peso Unitário (g)
+            </label>
             <NumericInputPtBr
+              id="receita-peso-unitario"
               tipo="quantidade_continua"
               value={formData.peso_unitario || 0}
               onChange={(value) => onFormChange('peso_unitario', value)}
-              className="!text-2xl md:!text-2xl md:text-3xl font-bold font-display text-foreground border-0 p-0 !h-auto bg-transparent focus-visible:ring-0"
+              className="min-h-12 !text-lg font-semibold tabular-nums"
               placeholder="0"
             />
-          </CardContent>
-        </Card>
-
-        <Card className="overflow-hidden">
-          <div className="h-0.5 bg-secondary/40" />
-          <CardHeader className="pb-2 pt-4">
-            <div className="flex items-center gap-2">
-              <Scale className="h-4 w-4 text-secondary" />
-              <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                Preço por KG
-              </CardTitle>
+          </div>
+          <div className="min-w-0 space-y-2">
+            <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+              <Scale className="h-4 w-4 text-primary" aria-hidden="true" />
+              Preço por KG
             </div>
-          </CardHeader>
-          <CardContent className="pb-4">
-            <p className="text-2xl md:text-3xl font-bold font-display text-secondary">
+            <p className="flex min-h-12 items-center break-words rounded-xl bg-muted/35 px-4 text-xl font-semibold tabular-nums text-primary">
               {formatMoney(precoKg)}
             </p>
-          </CardContent>
-        </Card>
-      </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Custo Unitário & CMV */}
       {(() => {
@@ -310,73 +281,50 @@ export function PrecificacaoTab({ receita, formData, onFormChange }: Precificaca
         const details = selectedMarkup
           ? markupConfigsMap[`markup_${selectedMarkup.nome.toLowerCase().replace(/\s+/g, '_')}`] ?? null : null;
         const cmvProps = { cost: custoUnitario, price: formData.preco_venda || 0, markup: selectedMarkup,
-          details, loading: isLoadingConfigs, valueClassName: 'text-2xl md:text-3xl font-bold font-display tabular-nums' };
+          details, loading: isLoadingConfigs, valueClassName: 'break-words text-2xl font-semibold tabular-nums' };
 
         return (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
-            <Card className="overflow-hidden">
-              <div className="h-0.5 bg-secondary/40" />
-              <CardHeader className="pb-2 pt-4">
-                <div className="flex items-center gap-2">
-                  <Calculator className="h-4 w-4 text-secondary" />
-                  <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    Custo Unitário
-                  </CardTitle>
+          <Card className="rounded-xl border-border/70 bg-primary/[0.025] shadow-none">
+            <CardContent className="recipe-price-grid grid grid-cols-1 gap-5 p-4 sm:p-6">
+              <div className="min-w-0 space-y-2">
+                <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                  <Calculator className="h-4 w-4 text-primary" aria-hidden="true" /> Custo Unitário
                 </div>
-              </CardHeader>
-              <CardContent className="pb-4">
-                <p className="text-2xl md:text-3xl font-bold font-display text-foreground">
-                  {formatMoney(custoUnitario)}
-                </p>
+                <p className="break-words text-2xl font-semibold tabular-nums text-foreground">{formatMoney(custoUnitario)}</p>
                 {!isSubReceita && rendimento > 0 && (
-                  <p className="text-[11px] text-muted-foreground mt-1">
+                  <p className="text-xs text-muted-foreground">
                     Rendimento: {rendimento} {formData.rendimento_unidade || receita?.rendimento_unidade || 'un'}
                   </p>
                 )}
-              </CardContent>
-            </Card>
-
-            <Card className="overflow-hidden">
-              <div className="h-0.5 bg-primary/40" />
-              <CardHeader className="pb-2 pt-4">
-                <div className="flex items-center gap-2">
-                  <PieChart className="h-4 w-4 text-primary" />
-                  <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    CMV
-                  </CardTitle>
+              </div>
+              <div className="min-w-0 space-y-2">
+                <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                  <PieChart className="h-4 w-4 text-primary" aria-hidden="true" /> CMV
                 </div>
-              </CardHeader>
-              <CardContent className="pb-4">
                 <RecipeCmvValue {...cmvProps} />
-              </CardContent>
-            </Card>
-            <Card className="overflow-hidden">
-              <div className="h-0.5 bg-primary/40" />
-              <CardHeader className="pb-2 pt-4">
-                <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">CMV máximo</CardTitle>
-              </CardHeader>
-              <CardContent className="pb-4">
+              </div>
+              <div className="min-w-0 space-y-2">
+                <div className="text-sm font-medium text-muted-foreground">CMV máximo</div>
                 <RecipeCmvLimit {...cmvProps} />
-              </CardContent>
-            </Card>
-          </div>
+              </div>
+            </CardContent>
+          </Card>
         );
       })()}
 
       {/* Markup Selector */}
-      <Card className="overflow-hidden">
-        <CardHeader className="pb-3">
-          <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center">
-              <TrendingUp className="h-4 w-4 text-primary-foreground" />
+      <Card className="overflow-hidden rounded-xl border-border/70 shadow-none">
+        <CardHeader className="p-4 pb-3 sm:p-6 sm:pb-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <TrendingUp className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
               <CardTitle className="text-base font-display">Markup da Receita *</CardTitle>
-              <p className="text-xs text-muted-foreground mt-0.5">{localizeText("Selecione um markup para salvar a receita.")}</p>
             </div>
           </div>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-4 px-4 pb-4 sm:px-6 sm:pb-6">
           {hasNoMarkups ? (
             <div className="text-center py-8 text-muted-foreground border border-dashed border-border/60 rounded-2xl">
               <AlertTriangle className="h-10 w-10 mx-auto mb-3 text-amber-500/70" />
@@ -400,7 +348,7 @@ export function PrecificacaoTab({ receita, formData, onFormChange }: Precificaca
                     )}
                   >
                     {selectedMarkup ? (
-                      <div className="flex items-center gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
                         <div className={cn(
                           "h-9 w-9 rounded-xl flex items-center justify-center flex-shrink-0",
                           selectedMarkup.tipo === 'sub_receita'
@@ -412,8 +360,8 @@ export function PrecificacaoTab({ receita, formData, onFormChange }: Precificaca
                             : <TrendingUp className="h-4 w-4" />
                           }
                         </div>
-                        <div className="text-left">
-                          <div className="font-semibold text-sm">{selectedMarkup.nome}</div>
+                        <div className="min-w-0 text-left whitespace-normal">
+                          <div className="break-words font-semibold text-sm">{selectedMarkup.nome}</div>
                           <div className="text-xs text-muted-foreground">
                             {selectedMarkup.tipo === 'sub_receita' 
                               ? 'Sub-receita • Preço = Custo' 
@@ -506,18 +454,16 @@ function CostItem({ label, value, highlight = false }: { label: string; value: n
   usePortugalTranslation();
   return (
     <div className={cn(
-      "rounded-xl p-3 text-center",
-      highlight 
-        ? "bg-gradient-to-br from-primary to-secondary text-primary-foreground shadow-md shadow-primary/15" 
-        : "bg-muted/50"
+      "min-w-0 rounded-xl p-3.5 sm:p-4",
+      highlight ? "bg-primary/10 text-primary" : "bg-muted/35"
     )}>
       <div className={cn(
-        "text-[11px] font-medium uppercase tracking-wider mb-1",
-        highlight ? "text-primary-foreground/80" : "text-muted-foreground"
+        "mb-1 text-xs font-medium sm:text-sm",
+        highlight ? "text-primary" : "text-muted-foreground"
       )}>
         {label}
       </div>
-      <div className={cn("text-sm font-bold font-display", highlight && "text-primary-foreground")}>
+      <div className={cn("break-words text-base font-semibold tabular-nums sm:text-lg", highlight && "text-primary")}>
         {formatMoney(value)}
       </div>
     </div>

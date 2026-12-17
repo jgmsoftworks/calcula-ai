@@ -81,10 +81,9 @@ export function EmbalagensTa({
   }, 0);
 
   return (
-    <div className="space-y-4">
-      <Card className="glass-card overflow-hidden">
-        <div className="h-1 bg-gradient-to-r from-[#f96e0c] to-[#dd0b52]" />
-        <CardContent className="p-3 md:p-6 space-y-4">
+    <div className="space-y-5">
+      <Card className="overflow-hidden rounded-xl border-border/70 shadow-none">
+        <CardContent className="p-4 sm:p-6 space-y-4">
           <div className="flex gap-2">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -104,15 +103,15 @@ export function EmbalagensTa({
             </div>
           )}
           {produtos.length > 0 && (
-            <div className="border border-orange-200 bg-orange-50 dark:bg-orange-950 rounded-lg p-2 space-y-2 max-h-60 overflow-y-auto">
+            <div className="max-h-72 divide-y divide-border/60 overflow-y-auto rounded-xl border border-border/70 bg-card">
               {produtos.map((produto) => (
                 <div
                   key={produto.id}
-                  className="flex items-center justify-between gap-2 p-2 md:p-3 hover:bg-orange-100 dark:hover:bg-orange-900 rounded transition-colors"
+                  className="flex items-center justify-between gap-3 p-3 sm:px-4 hover:bg-muted/35 transition-colors"
                 >
                   <div className="flex-1 min-w-0">
-                    <p className="font-medium text-sm md:text-base truncate">{produto.nome}</p>
-                    <p className="text-xs md:text-sm text-muted-foreground truncate">
+                    <p className="font-medium text-sm md:text-base break-words">{produto.nome}</p>
+                    <p className="text-xs md:text-sm text-muted-foreground break-words">
                       {formatMoney(produto.custo_unitario, { minimumFractionDigits: 4, maximumFractionDigits: 4 })} / {produto.unidade_uso || produto.unidade_compra}
                     </p>
                   </div>
@@ -127,11 +126,10 @@ export function EmbalagensTa({
         </CardContent>
       </Card>
 
-      <Card className="glass-card overflow-hidden">
-        <div className="h-1 bg-gradient-to-r from-[#dd0b52] to-[#af1188]" />
-        <CardContent className="p-3 md:p-6">
+      <Card className="overflow-hidden rounded-xl border-border/70 shadow-none">
+        <CardContent className="p-4 sm:p-6">
           {embalagens.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
+            <div className="rounded-xl border border-dashed border-border/70 bg-muted/20 px-4 py-10 text-center text-sm text-muted-foreground">
               Nenhuma embalagem adicionada
             </div>
           ) : (
@@ -146,10 +144,10 @@ export function EmbalagensTa({
                     : embalagem.produto.custo_unitario;
                   const custoTotal = custoUnitario * embalagem.quantidade;
                   return (
-                    <div key={embalagem.id} className="border rounded-lg p-3 space-y-2 bg-card">
+                    <div key={embalagem.id} className="rounded-xl border border-border/70 bg-muted/20 p-4 space-y-3">
                       <div className="flex items-start justify-between gap-2">
                         <p className="font-medium text-sm flex-1">{embalagem.produto.nome}</p>
-                        <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label={`Remover ${embalagem.produto?.nome || 'embalagem'}`} onClick={() => handleRemoveEmbalagem(embalagem.id)}>
+                        <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive" aria-label={`Remover ${embalagem.produto?.nome || 'embalagem'}`} onClick={() => handleRemoveEmbalagem(embalagem.id)}>
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
@@ -166,14 +164,14 @@ export function EmbalagensTa({
                     </div>
                   );
                 })}
-                <div className="flex justify-between items-center pt-2 border-t">
+                <div className="flex items-center justify-between gap-3 rounded-xl bg-primary/5 px-4 py-3 text-primary">
                   <span className="font-semibold">Total:</span>
                   <span className="font-semibold">{formatMoney(total)}</span>
                 </div>
               </div>
 
               {/* Desktop */}
-              <Table className="recipe-wide-table">
+              <Table className="recipe-wide-table recipe-component-table">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Embalagem</TableHead>
@@ -215,7 +213,7 @@ export function EmbalagensTa({
                   })}
                   <TableRow>
                     <TableCell colSpan={4} className="text-right font-semibold">Total:</TableCell>
-                    <TableCell className="text-right font-semibold">{formatMoney(total)}</TableCell>
+                    <TableCell className="text-right font-semibold text-primary">{formatMoney(total)}</TableCell>
                     <TableCell></TableCell>
                   </TableRow>
                 </TableBody>

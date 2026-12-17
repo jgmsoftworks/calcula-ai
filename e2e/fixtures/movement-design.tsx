@@ -30,6 +30,7 @@ export default function Fixture() {
     <Routes>
       <Route path="/" element={<Dashboard />} />
       <Route path="/relatorios/estoque" element={<RelatoriosEstoque />} />
+      <Route path="/receitas/nova" element={<PlanLimitProvider><ReceitaEditor /></PlanLimitProvider>} />
       <Route path="/receitas/:id/editar" element={<PlanLimitProvider><ReceitaEditor /></PlanLimitProvider>} />
       <Route path="/precificacao/media-faturamento" element={<MediaFaturamentoPage />} />
       <Route path="/precificacao/markups" element={<PlanLimitProvider><MarkupsPage /></PlanLimitProvider>} />

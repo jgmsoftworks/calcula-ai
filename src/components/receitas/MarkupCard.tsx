@@ -210,13 +210,13 @@ export function MarkupCard({
 
   return (
     <Card className={cn(
-      "transition-all duration-200",
+      "rounded-xl border-border/70 shadow-none transition-colors",
       isSelected
-        ? 'border-primary border-2 bg-primary/5 shadow-lg shadow-primary/20'
+        ? 'border-primary/30 bg-card'
         : 'hover:border-muted-foreground/20'
     )}>
       <CardHeader
-        className={alwaysExpanded ? "" : "cursor-pointer"}
+        className={cn("p-4 pb-3 sm:p-6 sm:pb-4", !alwaysExpanded && "cursor-pointer")}
         onClick={alwaysExpanded ? undefined : () => setExpanded(!expanded)}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -304,7 +304,7 @@ export function MarkupCard({
       </CardHeader>
 
       {expanded && (
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-5 px-4 pb-4 sm:px-6 sm:pb-6">
           {isLoadingDetalhes ? (
             <div className="space-y-4">
               <div className="grid grid-cols-3 gap-2 md:gap-4">
@@ -322,41 +322,41 @@ export function MarkupCard({
             <>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 md:gap-4">
 
-            <Card className="bg-purple-50 dark:bg-purple-950">
-              <CardHeader className="pb-1 md:pb-2 px-2 md:px-6 pt-2 md:pt-6">
-                <CardTitle className="text-[11px] md:text-sm font-medium leading-tight">
+            <Card className="rounded-xl border-0 bg-muted/35 shadow-none">
+              <CardHeader className="px-4 pb-1 pt-4">
+                <CardTitle className="text-sm font-medium leading-tight text-muted-foreground">
                   Markup da Categoria
                 </CardTitle>
               </CardHeader>
-              <CardContent className="px-2 md:px-6 pb-2 md:pb-6">
-                <p className="text-base md:text-2xl font-bold text-purple-600 dark:text-purple-400 break-all">
+              <CardContent className="px-4 pb-4">
+                <p className="break-words text-xl font-semibold tabular-nums text-accent">
                   {formatNumber(markup.markup_ideal, 4)}
                 </p>
               </CardContent>
             </Card>
 
-            <Card className="bg-purple-50 dark:bg-purple-950">
-              <CardHeader className="pb-1 md:pb-2 px-2 md:px-6 pt-2 md:pt-6">
-                <CardTitle className="text-[11px] md:text-sm font-medium leading-tight">
+            <Card className="rounded-xl border-0 bg-muted/35 shadow-none">
+              <CardHeader className="px-4 pb-1 pt-4">
+                <CardTitle className="text-sm font-medium leading-tight text-muted-foreground">
                   Markup Aplicado
                 </CardTitle>
               </CardHeader>
-              <CardContent className="px-2 md:px-6 pb-2 md:pb-6">
-                <p className="text-base md:text-2xl font-bold text-purple-600 dark:text-purple-400 break-all">
+              <CardContent className="px-4 pb-4">
+                <p className="break-words text-xl font-semibold tabular-nums text-accent">
                   {hasPrice ? formatNumber(markupAplicado, 4) : '—'}
                 </p>
               </CardContent>
             </Card>
 
-            <Card className="bg-blue-50 dark:bg-blue-950">
-              <CardHeader className="pb-1 md:pb-2 px-2 md:px-6 pt-2 md:pt-6">
-                <CardTitle className="text-[11px] md:text-sm font-medium leading-tight">
+            <Card className="rounded-xl border-0 bg-primary/10 shadow-none">
+              <CardHeader className="px-4 pb-1 pt-4">
+                <CardTitle className="text-sm font-medium leading-tight text-muted-foreground">
                   Sugestão de Preço
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-1 px-2 md:px-6 pb-2 md:pb-6">
+              <CardContent className="space-y-1 px-4 pb-4">
                 {precoSugerido !== null ? (
-                  <p className="text-base md:text-2xl font-bold text-blue-600 dark:text-blue-400 break-all">
+                  <p className="break-words text-xl font-semibold tabular-nums text-primary">
                     {formatMoney(precoSugerido)}
                   </p>
                 ) : (
@@ -391,7 +391,7 @@ export function MarkupCard({
                     </Tooltip>
                   </TooltipProvider>
                 ) : precoSugerido !== null ? (
-                  <p className="text-[10px] md:text-xs text-muted-foreground leading-tight">
+                  <p className="text-xs text-muted-foreground leading-tight">
                     ({formatMoney(custoTotal)} × {formatNumber(markup.markup_ideal, 4)})
                   </p>
                 ) : (
@@ -404,7 +404,7 @@ export function MarkupCard({
           </div>
 
           <div className="space-y-2">
-            <div className="flex justify-between items-center p-3 bg-muted rounded-lg">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/35 px-4 py-3.5">
               <span className="font-medium">Lucro Bruto (un.)</span>
               <div className="text-right">
                 <span className={cn("font-bold", !hasPrice ? "text-muted-foreground" : lucroBruto < 0 ? "text-destructive" : "text-green-600")}>{hasPrice ? formatMoney(lucroBruto) : "—"}</span>
@@ -412,7 +412,7 @@ export function MarkupCard({
               </div>
             </div>
 
-            <div className="flex justify-between items-center p-3 bg-muted rounded-lg">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/35 px-4 py-3.5">
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -444,7 +444,7 @@ export function MarkupCard({
               </div>
             </div>
 
-            <div className="flex justify-between items-center p-3 bg-muted rounded-lg">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/35 px-4 py-3.5">
               <span className="font-medium">{localizeText("Faturamento Bruto (total)")}</span>
               <div className="text-right">
                 <span className="font-bold">{hasPrice ? formatMoney(markup.tipo !== 'sub_receita' ? precoVenda * (rendimentoValor || 1) : precoVenda) : '—'}</span>

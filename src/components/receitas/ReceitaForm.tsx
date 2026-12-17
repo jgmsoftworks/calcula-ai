@@ -452,15 +452,15 @@ export function ReceitaForm({ receita, onClose, backLabel = 'Voltar para receita
   };
 
   return (
-    <section aria-labelledby="receita-form-title" className="recipe-editor min-w-0 space-y-5">
-      <div className="flex items-start gap-3">
+    <section aria-labelledby="receita-form-title" className="recipe-editor min-w-0 space-y-5 sm:space-y-6">
+      <div className="flex items-center gap-3">
         <Button
           type="button"
           variant="outline"
           size="icon"
           onClick={onClose}
           disabled={saving}
-          className="shrink-0"
+          className="h-11 w-11 shrink-0 rounded-xl"
           aria-label={backLabel}
           title={backLabel}
         >
@@ -470,21 +470,24 @@ export function ReceitaForm({ receita, onClose, backLabel = 'Voltar para receita
           <h1 id="receita-form-title" className="text-xl font-semibold sm:text-2xl">
             {receita ? 'Editar Receita' : 'Nova Receita'}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Preencha as etapas e salve sua receita ao finalizar.
-          </p>
+          {receita && formData.nome && <p className="mt-1 break-words text-sm text-muted-foreground">{formData.nome}</p>}
         </div>
       </div>
 
       {saveError && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{localizeText(saveError)}</p>}
 
-      <div className="min-w-0 rounded-2xl border bg-card shadow-sm">
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="min-w-0">
-          <div className="rounded-t-2xl px-2 md:px-6 py-2 md:py-4 border-b bg-background">
-            <div className="recipe-compact space-y-2 px-1">
-              <label htmlFor="receita-etapa" className="block text-sm font-medium">
-                Etapa {currentTabIndex + 1} de {tabs.length}
-              </label>
+      <div className="min-w-0 space-y-5">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="min-w-0 space-y-5">
+          <div className="rounded-xl border border-border/70 bg-card p-3 sm:p-4">
+            <div className="recipe-compact space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <label htmlFor="receita-etapa" className="block text-sm font-medium">
+                  Etapa {currentTabIndex + 1} de {tabs.length}
+                </label>
+                <div className="flex flex-1 max-w-[112px] gap-1.5" aria-hidden="true">
+                  {tabs.map((tab, index) => <span key={tab} className={`h-1.5 flex-1 rounded-full ${index === currentTabIndex ? 'bg-primary' : 'bg-muted'}`} />)}
+                </div>
+              </div>
               <Select value={activeTab} disabled={saving} onValueChange={setActiveTab}>
                 <SelectTrigger id="receita-etapa" aria-label="Etapa da receita" className="h-12">
                   <SelectValue />
@@ -494,17 +497,25 @@ export function ReceitaForm({ receita, onClose, backLabel = 'Voltar para receita
                 </SelectContent>
               </Select>
             </div>
-            <TabsList className="recipe-wide-tabs w-full grid-cols-6 gap-1 h-auto">
-              <TabsTrigger className="min-h-11" disabled={saving} value="geral">1 Geral</TabsTrigger>
-              <TabsTrigger className="min-h-11" disabled={saving} value="ingredientes">2 Ingredientes</TabsTrigger>
-              <TabsTrigger className="min-h-11" disabled={saving} value="sub-receitas">3 Sub-receitas</TabsTrigger>
-              <TabsTrigger className="min-h-11" disabled={saving} value="embalagens">4 Embalagens</TabsTrigger>
-              <TabsTrigger className="min-h-11" disabled={saving} value="projecao">5 Projeção</TabsTrigger>
-              <TabsTrigger className="min-h-11" disabled={saving} value="precificacao" onPointerEnter={preloadPrecificacaoTab} onFocus={preloadPrecificacaoTab}>{localizeText("6 Precificação")}</TabsTrigger>
+            <TabsList aria-label="Etapas da receita" className="recipe-wide-tabs h-auto w-full grid-cols-6 gap-2 overflow-visible rounded-none bg-transparent p-0">
+              {tabs.map((tab, index) => (
+                <TabsTrigger
+                  key={tab}
+                  value={tab}
+                  aria-label={localizeText(tabLabels[tab])}
+                  disabled={saving}
+                  onPointerEnter={tab === 'precificacao' ? preloadPrecificacaoTab : undefined}
+                  onFocus={tab === 'precificacao' ? preloadPrecificacaoTab : undefined}
+                  className="group min-h-[76px] flex-col gap-1.5 rounded-xl border border-transparent px-2 py-2.5 text-sm text-muted-foreground hover:bg-muted/50 data-[state=active]:border-primary/25 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none sm:whitespace-normal sm:px-2"
+                >
+                  <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground group-data-[state=active]:bg-primary group-data-[state=active]:text-primary-foreground">{index + 1}</span>
+                  <span className="break-words leading-tight">{localizeText(tabLabels[tab].slice(2))}</span>
+                </TabsTrigger>
+              ))}
             </TabsList>
           </div>
 
-          <div className="min-w-0 px-3 md:px-6 py-4 md:py-6">
+          <div className="min-w-0">
             <TabsContent value="geral" className="mt-0">
               <GeralTab
                 receita={receitaCompleta}
@@ -601,17 +612,18 @@ export function ReceitaForm({ receita, onClose, backLabel = 'Voltar para receita
           </div>
         </Tabs>
 
-      <div className="flex justify-between items-center gap-2 rounded-b-2xl px-3 md:px-6 py-3 md:py-4 border-t bg-background">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-card p-3 sm:px-5 sm:py-4">
           <Button variant="outline" size="sm" className="min-h-11 min-w-11" onClick={handlePrevious} disabled={currentTabIndex === 0 || saving} aria-label="Etapa anterior">
             <ChevronLeft className="h-4 w-4 md:mr-2" />
             <span className="hidden md:inline">Anterior</span>
           </Button>
 
-          <Button variant="outline" size="sm" className="min-h-11" onClick={onClose} disabled={saving}>
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <Button variant="ghost" size="sm" className="min-h-11" onClick={onClose} disabled={saving}>
             Cancelar
           </Button>
 
-          <Button size="sm" className="min-h-11" onClick={currentTabIndex === tabs.length - 1 ? handleSave : handleNext} disabled={loading || saving}>
+          <Button size="sm" className="min-h-11 px-4 sm:min-w-32" onClick={currentTabIndex === tabs.length - 1 ? handleSave : handleNext} disabled={loading || saving}>
             {(loading || saving) && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
             {currentTabIndex === tabs.length - 1
               ? (receita ? 'Atualizar' : 'Criar')
@@ -619,6 +631,7 @@ export function ReceitaForm({ receita, onClose, backLabel = 'Voltar para receita
             }
             {currentTabIndex < tabs.length - 1 && <ChevronRight className="h-4 w-4 ml-1 md:ml-2" />}
           </Button>
+          </div>
         </div>
       </div>
     </section>
