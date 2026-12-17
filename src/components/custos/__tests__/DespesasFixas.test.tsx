@@ -41,14 +41,14 @@ it('exibe total geral e filtra a lista sem mudar valores ou gravar dados', async
   render(<DespesasFixas />);
   const list = await screen.findByRole('list', { name: 'Despesas fixas' });
   expect(within(list).getAllByRole('listitem')).toHaveLength(2);
-  expect(screen.getByText(formatters.valor(200))).toBeInTheDocument();
-  fireEvent.keyDown(screen.getByRole('combobox', { name: 'Categoria' }), { key: 'ArrowDown' });
+  expect(screen.getByText(formatters.valor(200).replace(/\s+/g, ' '))).toBeInTheDocument();
+  fireEvent.keyDown(screen.getByLabelText('Categoria'), { key: 'ArrowDown' });
   fireEvent.keyDown(await screen.findByRole('option', { name: /Estrutura/ }), { key: 'Enter' });
   await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(1));
   expect(within(list).getByText('Aluguel sintético')).toBeInTheDocument();
   expect(within(list).queryByText('Outras despesas')).not.toBeInTheDocument();
   expect(screen.getByText('Total da categoria')).toBeInTheDocument();
-  expect(screen.getByText(formatters.valor(200))).toBeInTheDocument();
+  expect(screen.getByText(formatters.valor(200).replace(/\s+/g, ' '))).toBeInTheDocument();
   expect(state.write).not.toHaveBeenCalled();
 });
 
