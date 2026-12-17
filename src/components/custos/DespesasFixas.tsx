@@ -7,11 +7,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Badge } from '@/components/ui/badge';
-import { Plus, Edit, Trash2, Calendar, Package } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Plus, Edit, Trash2, Receipt, FolderOpen } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -216,32 +214,12 @@ export function DespesasFixas() {
     setIsModalOpen(true);
   };
 
-  const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat(getBusinessRegion().locale, {
-      style: 'currency',
-      currency: getBusinessRegion().currency
-    }).format(value);
-  };
-
   const formatCurrencyInput = (value: number) => {
     return new Intl.NumberFormat(getBusinessRegion().locale, {
       style: 'decimal',
       minimumFractionDigits: 2,
       maximumFractionDigits: 2
     }).format(value);
-  };
-
-  const handleValueChange = (inputValue: string) => {
-    // Remove tudo que não é dígito
-    const numericValue = inputValue.replace(/\D/g, '');
-    
-    // Converte para número dividindo por 100 (para ter centavos)
-    const numberValue = parseInt(numericValue || '0') / 100;
-    
-    // Formata como moeda brasileira
-    const formattedValue = formatCurrencyInput(numberValue);
-    
-    setFormData({ ...formData, valor: formattedValue });
   };
 
   const getTotalDespesas = () => {
@@ -275,191 +253,141 @@ export function DespesasFixas() {
     loadCategorias();
   };
 
+  const filteredTotal = selectedCategory === 'sem-categoria'
+    ? getTotalSemCategoria()
+    : selectedCategory
+    ? getTotalByCategoria(selectedCategory)
+    : getTotalDespesas();
+
   return (
-    <div className="grid grid-cols-12 gap-4 animate-fade-in sm:gap-6">
-      {/* Sidebar com categorias */}
-      <div className="col-span-12 lg:col-span-3 space-y-3">
-        <Card className="glass-card overflow-hidden">
-          <div className="h-1 bg-gradient-to-r from-[#0483e4] to-[#2c4dc7]" />
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Categorias</h3>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setIsCategoriaModalOpen(true)}
-                className="gap-1 h-7 text-xs rounded-xl border-border/50"
-              >
-                <Plus className="h-3 w-3" />
-                Adicionar
-              </Button>
-            </div>
-            
-            {/* Total geral - clicável para mostrar todas */}
-            <button
-              onClick={() => setSelectedCategory(null)}
-              className={`w-full mb-4 p-3 rounded-xl border transition-all text-left ${
-                selectedCategory === null
-                  ? 'bg-[#0483e4]/10 border-[#0483e4]/40'
-                  : 'bg-[#0483e4]/5 border-[#0483e4]/20 hover:bg-[#0483e4]/10'
-              }`}
-            >
-              <div className="flex justify-between items-center">
-                <span className="text-xs font-medium text-muted-foreground">Total Geral (todas)</span>
-                <span className="text-sm font-bold font-display text-[#0483e4]">
-                  {formatters.valor(getTotalDespesas())}
-                </span>
-              </div>
-            </button>
-
-            <div className="space-y-1">
-              {categorias.map((categoria) => (
-                <button
-                  key={categoria.id}
-                  onClick={() => setSelectedCategory(categoria.id)}
-                  className={`w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                    selectedCategory === categoria.id
-                      ? 'bg-primary/10 text-primary border border-primary/20'
-                      : 'hover:bg-muted/50 text-muted-foreground border border-transparent'
-                  }`}
-                >
-                  <div className="flex justify-between items-center">
-                    <span className="truncate">{categoria.nome}</span>
-                    <span className="text-[10px] font-bold ml-2">{formatters.valor(getTotalByCategoria(categoria.id))}</span>
-                  </div>
-                </button>
-              ))}
-              
-              {getTotalSemCategoria() > 0 && (
-                <button
-                  onClick={() => setSelectedCategory('sem-categoria')}
-                  className={`w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                    selectedCategory === 'sem-categoria'
-                      ? 'bg-primary/10 text-primary border border-primary/20'
-                      : 'hover:bg-muted/50 text-muted-foreground border border-transparent'
-                  }`}
-                >
-                  <div className="flex justify-between items-center">
-                    <span className="italic truncate">Sem Categoria</span>
-                    <span className="text-[10px] font-bold ml-2">{formatters.valor(getTotalSemCategoria())}</span>
-                  </div>
-                </button>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+    <div className="space-y-5 animate-fade-in">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h1 className="text-2xl font-bold font-display text-foreground">{localizeText("Despesas Fixas")}</h1>
+        <Button onClick={handleNewDespesa} className="h-10 w-full gap-2 rounded-xl sm:w-auto">
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          Adicionar Despesa
+        </Button>
       </div>
 
-      {/* Conteúdo principal */}
-      <div className="col-span-12 lg:col-span-9">
-        <Card className="glass-card overflow-hidden">
-          <div className="h-1 bg-gradient-brand-horizontal" />
-          <CardHeader className="pb-2">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <CardTitle className="text-base font-display">
-                  {selectedCategory === 'sem-categoria'
-                    ? 'Sem Categoria'
-                    : selectedCategory 
-                    ? categorias.find(c => c.id === selectedCategory)?.nome || 'Categoria não encontrada'
-                    : 'Despesas Fixas'
-                  }
-                </CardTitle>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  {selectedCategory === 'sem-categoria'
-                    ? 'Despesas que não possuem categoria atribuída'
-                    : selectedCategory 
-                    ? categorias.find(c => c.id === selectedCategory)?.descricao || 'Gerencie suas despesas desta categoria'
-                    : 'Gerencie suas despesas mensais fixas'
-                  }
-                </p>
-              </div>
-              <div className="shrink-0 text-right">
-                <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Total</p>
-                <p className="text-xl font-bold font-display text-foreground">
-                  {selectedCategory === 'sem-categoria'
-                    ? formatters.valor(getTotalSemCategoria())
-                    : selectedCategory 
-                    ? formatters.valor(getTotalByCategoria(selectedCategory))
-                    : formatters.valor(getTotalDespesas())
-                  }
-                </p>
-              </div>
+      <Card className="overflow-hidden border-border/70">
+        <div className="h-1 bg-gradient-brand-horizontal" />
+        <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6 sm:py-5">
+          <div>
+            <p className="text-xs font-medium text-muted-foreground">Total mensal</p>
+            <p className="mt-1 text-2xl font-bold font-display tracking-tight tabular-nums text-primary">
+              {formatters.valor(getTotalDespesas())}
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <Receipt className="h-5 w-5" aria-hidden="true" />
             </div>
-          </CardHeader>
-          
-          <CardContent>
-            <div className="mb-4 flex flex-col gap-2 min-[400px]:flex-row min-[400px]:items-center min-[400px]:justify-between">
-              <h3 className="text-sm font-medium font-display">Lista de Despesas</h3>
-              <Button onClick={handleNewDespesa} variant="outline" size="sm" className="h-10 w-full gap-1.5 rounded-xl border-border/50 text-sm min-[400px]:h-8 min-[400px]:w-auto min-[400px]:text-xs">
-                <Plus className="h-3 w-3" />
-                Adicionar Despesa
-              </Button>
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">Despesas cadastradas</p>
+              <p className="mt-0.5 text-lg font-semibold font-display tabular-nums text-foreground">{despesas.length}</p>
             </div>
+          </div>
+        </div>
+      </Card>
 
-            {filteredDespesas.length === 0 ? (
-              <div className="text-center py-12 rounded-xl bg-muted/30 border border-dashed border-border/50">
-                <Package className="h-10 w-10 text-muted-foreground mx-auto mb-3 opacity-30" />
-                <p className="text-sm font-medium font-display text-muted-foreground mb-1">{localizeText("Nenhuma despesa cadastrada")}</p>
-                <p className="text-xs text-muted-foreground">
-                  Clique em "Adicionar Despesa" para começar.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {filteredDespesas.map((despesa, i) => {
-                  const categoria = categorias.find(c => c.id === despesa.categoria_id);
-                  return (
-                    <div
-                      key={despesa.id}
-                      className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 rounded-xl border border-border/30 bg-muted/40 p-3 transition-all animate-slide-up hover:border-border/60 sm:flex sm:items-center sm:justify-between"
-                      style={{ animationDelay: `${i * 30}ms` }}
-                    >
-                      <div className="contents sm:flex sm:min-w-0 sm:flex-1 sm:items-center sm:gap-3">
-                        <div className="row-span-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#0483e4]/10">
-                          <Package className="h-4 w-4 text-[#0483e4]" />
-                        </div>
-                        <div className="min-w-0 overflow-hidden sm:flex-1">
-                          <p className="truncate font-display text-sm font-medium">{despesa.nome}</p>
-                          {despesa.descricao && (
-                            <p className="truncate text-xs text-muted-foreground">{despesa.descricao}</p>
-                          )}
-                          {categoria && (
-                            <Badge variant="secondary" className="mt-1 h-5 max-w-full truncate whitespace-nowrap px-1.5 text-[10px] leading-none">
-                              {categoria.nome}
-                            </Badge>
-                          )}
-                        </div>
-                      </div>
-                      <div className="col-start-2 flex min-w-0 items-center justify-between gap-2 sm:col-auto sm:shrink-0 sm:justify-start sm:gap-3">
-                        <p className="truncate whitespace-nowrap font-display text-sm font-bold text-foreground">{formatters.valor(despesa.valor)}</p>
-                        <div className="flex shrink-0 gap-0.5">
-                          <Button size="sm" variant="ghost" onClick={() => handleEdit(despesa)} className="h-10 w-10 rounded-xl p-0 sm:h-8 sm:w-8" aria-label={`Editar ${despesa.nome}`}>
-                            <Edit className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button size="sm" variant="ghost" onClick={() => handleDelete(despesa.id)} className="h-10 w-10 rounded-xl p-0 text-destructive hover:bg-destructive/10 hover:text-destructive sm:h-8 sm:w-8" aria-label={`Excluir ${despesa.nome}`}>
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        </div>
-                      </div>
+      <Card className="overflow-hidden border-border/70">
+        <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-end sm:justify-between sm:px-5 sm:py-4">
+          <div className="flex min-w-0 flex-wrap items-end gap-2">
+            <div className="min-w-[min(100%,200px)] flex-1 space-y-1.5 sm:w-64 sm:flex-none">
+              <Label htmlFor="filtro-categoria-despesa" className="text-xs font-medium">Categoria</Label>
+              <Select value={selectedCategory ?? 'all'} onValueChange={(value) => setSelectedCategory(value === 'all' ? null : value)}>
+                <SelectTrigger id="filtro-categoria-despesa" className="h-10">
+                  <SelectValue placeholder="Todas as categorias" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todas as categorias</SelectItem>
+                  {categorias.map((categoria) => (
+                    <SelectItem key={categoria.id} value={categoria.id}>
+                      {categoria.nome} · {formatters.valor(getTotalByCategoria(categoria.id))}
+                    </SelectItem>
+                  ))}
+                  {despesas.some(despesa => !despesa.categoria_id) && (
+                    <SelectItem value="sem-categoria">Sem categoria · {formatters.valor(getTotalSemCategoria())}</SelectItem>
+                  )}
+                </SelectContent>
+              </Select>
+            </div>
+            <Button variant="outline" onClick={() => setIsCategoriaModalOpen(true)} className="h-10 gap-2 rounded-xl">
+              <FolderOpen className="h-4 w-4" aria-hidden="true" />
+              Categorias
+            </Button>
+          </div>
+          {selectedCategory && (
+            <div className="flex items-center justify-between gap-x-4 text-sm sm:flex-col sm:items-end sm:gap-0">
+              <p className="text-xs text-muted-foreground">Total da categoria</p>
+              <p className="font-semibold font-display tabular-nums text-primary">{formatters.valor(filteredTotal)}</p>
+            </div>
+          )}
+        </div>
+
+        {filteredDespesas.length === 0 ? (
+          <CardContent className="px-5 py-12 text-center">
+            <Receipt className="mx-auto mb-3 h-10 w-10 text-muted-foreground opacity-40" aria-hidden="true" />
+            <p className="text-sm font-medium font-display">{localizeText("Nenhuma despesa cadastrada")}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Clique em "Adicionar Despesa" para começar.</p>
+          </CardContent>
+        ) : (
+          <>
+            <div className="hidden grid-cols-[minmax(0,1fr)_minmax(0,160px)_128px_80px] items-center gap-3 border-b border-border bg-muted/50 px-5 py-3 text-xs font-medium text-muted-foreground lg:grid">
+              <span>Despesa</span>
+              <span>Categoria</span>
+              <span className="text-right">Valor mensal</span>
+              <span className="text-right">Ações</span>
+            </div>
+            <ul aria-label="Despesas fixas" className="divide-y divide-border/60">
+              {filteredDespesas.map((despesa) => {
+                const categoria = categorias.find(c => c.id === despesa.categoria_id);
+                return (
+                  <li key={despesa.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-4 transition-colors hover:bg-muted/30 lg:grid-cols-[minmax(0,1fr)_minmax(0,160px)_128px_80px] lg:gap-y-0 lg:px-5 lg:py-3">
+                    <div className="col-start-1 row-start-1 min-w-0">
+                      <p className="break-words text-sm font-semibold font-display leading-tight text-foreground">{despesa.nome}</p>
+                      {despesa.descricao && (
+                        <p title={despesa.descricao} className="mt-1 line-clamp-2 whitespace-pre-line break-words text-xs leading-relaxed text-muted-foreground">{despesa.descricao}</p>
+                      )}
                     </div>
-                  );
-                })}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+                    <div className="col-start-1 row-start-2 min-w-0 lg:col-start-2 lg:row-start-1">
+                      {categoria ? (
+                        <span className="inline-flex max-w-full rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+                          <span className="truncate" title={categoria.nome}>{categoria.nome}</span>
+                        </span>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Sem categoria</span>
+                      )}
+                    </div>
+                    <div className="col-start-2 row-start-2 text-right lg:col-start-3 lg:row-start-1">
+                      <p className="text-xs text-muted-foreground lg:hidden">Valor mensal</p>
+                      <p className="whitespace-nowrap text-sm font-bold font-display tabular-nums text-foreground">{formatters.valor(despesa.valor)}</p>
+                    </div>
+                    <div className="col-start-2 row-start-1 flex justify-end gap-1 lg:col-start-4">
+                      <Button size="sm" variant="ghost" onClick={() => handleEdit(despesa)} className="h-9 w-9 rounded-lg p-0 text-muted-foreground hover:text-primary lg:h-8 lg:w-8" aria-label={`Editar ${despesa.nome}`} title="Editar">
+                        <Edit className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => handleDelete(despesa.id)} className="h-9 w-9 rounded-lg p-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive lg:h-8 lg:w-8" aria-label={`Excluir ${despesa.nome}`} title="Excluir">
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+      </Card>
 
-      {/* Modal */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
+        <DialogContent className="flex max-h-[calc(100dvh-1rem)] max-w-xl flex-col gap-0 overflow-hidden p-0 sm:max-h-[90dvh] sm:p-0">
+          <DialogHeader className="shrink-0 border-b border-border px-5 py-5 pr-14 text-left sm:px-6 sm:pr-16">
             <DialogTitle className="font-display">
               {editingDespesa ? 'Editar Despesa' : 'Adicionar Despesa'}
             </DialogTitle>
+            <DialogDescription className="sr-only">Preencha os dados da despesa fixa.</DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
             <div className="space-y-1.5">
               <Label htmlFor="nome" className="text-xs">Nome da despesa</Label>
               <Input
@@ -469,43 +397,38 @@ export function DespesasFixas() {
                 placeholder="Ex: Aluguel, Energia, Internet..."
               />
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="valor" className="text-xs">Valor</Label>
-              <NumericInputPtBr
-                tipo="valor"
-                value={parseFloat(formData.valor.replace(/\./g, '').replace(',', '.')) || 0}
-                onChange={(valor) => setFormData({ ...formData, valor: formatCurrencyInput(valor) })}
-                min={0}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <Label className="text-xs">Categoria (opcional)</Label>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setIsCategoriaModalOpen(true)}
-                  className="h-6 text-[10px] gap-1 px-2"
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="valor" className="text-xs">Valor mensal</Label>
+                <NumericInputPtBr
+                  id="valor"
+                  tipo="valor"
+                  value={parseFloat(formData.valor.replace(/\./g, '').replace(',', '.')) || 0}
+                  onChange={(valor) => setFormData({ ...formData, valor: formatCurrencyInput(valor) })}
+                  min={0}
+                />
+              </div>
+              <div className="min-w-0 space-y-1.5">
+                <Label htmlFor="categoria-despesa" className="text-xs">Categoria (opcional)</Label>
+                <Select
+                  value={formData.categoria_id ?? 'none'}
+                  onValueChange={(v) => setFormData({ ...formData, categoria_id: v === 'none' ? null : v })}
                 >
-                  <Plus className="h-3 w-3" />
+                  <SelectTrigger id="categoria-despesa">
+                    <SelectValue placeholder="Sem categoria" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Sem categoria</SelectItem>
+                    {categorias.map((cat) => (
+                      <SelectItem key={cat.id} value={cat.id}>{cat.nome}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setIsCategoriaModalOpen(true)} className="h-7 gap-1 px-1 text-xs text-primary">
+                  <Plus className="h-3 w-3" aria-hidden="true" />
                   Nova categoria
                 </Button>
               </div>
-              <Select
-                value={formData.categoria_id ?? 'none'}
-                onValueChange={(v) => setFormData({ ...formData, categoria_id: v === 'none' ? null : v })}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Sem categoria" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">Sem categoria</SelectItem>
-                  {categorias.map((cat) => (
-                    <SelectItem key={cat.id} value={cat.id}>{cat.nome}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="descricao" className="text-xs">Descrição (opcional)</Label>
@@ -514,18 +437,17 @@ export function DespesasFixas() {
                 value={formData.descricao}
                 onChange={(e) => setFormData({ ...formData, descricao: e.target.value })}
                 placeholder="Descrição adicional..."
-                className="min-h-[80px]"
+                className="min-h-[96px] resize-y"
               />
             </div>
-            <div className="flex gap-3 pt-2">
-              <Button onClick={handleSave} className="flex-1 gap-2 rounded-xl">
-                <Plus className="h-4 w-4" />
-                {editingDespesa ? 'Atualizar' : 'Salvar'}
-              </Button>
-              <Button variant="outline" onClick={() => setIsModalOpen(false)} className="rounded-xl">
-                Cancelar
-              </Button>
-            </div>
+          </div>
+          <div className="flex shrink-0 gap-2 border-t border-border bg-card px-5 py-3 sm:justify-end sm:px-6 sm:py-4">
+            <Button variant="outline" onClick={() => setIsModalOpen(false)} className="flex-1 rounded-xl sm:flex-none sm:px-6">
+              Cancelar
+            </Button>
+            <Button onClick={handleSave} className="flex-1 rounded-xl sm:flex-none sm:px-8">
+              {editingDespesa ? 'Atualizar' : 'Salvar'}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
