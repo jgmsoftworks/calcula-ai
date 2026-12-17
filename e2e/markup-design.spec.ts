@@ -128,7 +128,8 @@ test('despesas e markups mantêm seus controles acessíveis sem rolagem horizont
   await expect(desiredProfit).toHaveCSS('font-size', await cmv.getByText('19,87%', { exact: true }).evaluate(el => getComputedStyle(el).fontSize));
   await expect(desiredProfit).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expect(desiredProfit).toHaveCSS('border-top-width', '0px');
-  await expect(desiredProfit).toHaveCSS('box-shadow', 'none');
+  // Tailwind's shadow-none can compute as layers with zero-size transparent shadows.
+  await expect(desiredProfit).toHaveCSS('box-shadow', /^(none|rgba\(0, 0, 0, 0\) 0px 0px 0px 0px(?:, rgba\(0, 0, 0, 0\) 0px 0px 0px 0px)*)$/);
   if (page.viewportSize()!.width >= 1280) {
     const period = await retailCard.getByRole('combobox', { name: 'Período:' }).boundingBox();
     const gear = await configure.boundingBox();

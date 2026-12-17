@@ -21,7 +21,10 @@ test('recipe list keeps pricing and recipe actions visible, filters work without
     const url = new URL(route.request().url());
     const table = url.pathname.split('/').pop();
     let data: unknown = [];
-    const headers: Record<string, string> = {};
+    const headers: Record<string, string> = {
+      'access-control-allow-origin': '*',
+      'access-control-expose-headers': 'content-range',
+    };
     if (table === 'get_my_access') data = { can_access: true, reason: 'active', server_now: new Date().toISOString(), access_mode: 'legacy', plan: 'Empresarial', trial_ends_at: null, subscription_status: 'active', grace_period_ends_at: null, access_blocked_at: null, is_admin: false, has_subscription: true };
     if (table === 'tipos_produto') data = types;
     if (table === 'markups') data = [{ id: 'sub' }];
@@ -43,11 +46,12 @@ test('recipe list keeps pricing and recipe actions visible, filters work without
   const add = toolbar.getByRole('button', { name: 'Nova Receita', exact: true });
   await expect(search).toBeVisible();
   await expect(add).toBeVisible();
-  await expect(toolbar.getByRole('button', { name: 'Exportar Excel' })).toBeEnabled();
   const cake = page.getByRole('heading', { name: recipes[0].nome });
   const filling = page.getByRole('heading', { name: recipes[1].nome });
   await expect(cake).toBeVisible();
   await expect(filling).toBeVisible();
+  await expect(page.getByText('2 receitas', { exact: true })).toBeVisible();
+  await expect(toolbar.getByRole('button', { name: 'Exportar Excel' })).toBeEnabled();
   await expect(page.getByText('Custo Total', { exact: true })).toHaveCount(2);
   await expect(page.getByText('CMV', { exact: true })).toHaveCount(2);
   await expect(page.getByText('Lucro Líquido', { exact: true })).toHaveCount(2);
