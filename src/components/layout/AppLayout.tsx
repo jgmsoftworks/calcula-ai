@@ -5,6 +5,7 @@ import { LanguageSelector } from '@/components/LanguageSelector';
 import { useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
+import { FirstWelcome } from './FirstWelcome';
 import { AppSidebar } from './AppSidebar';
 import { useAuth } from '@/hooks/useAuth';
 import { useMarkupInitializer } from '@/hooks/useMarkupInitializer';
@@ -162,6 +163,9 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   return (
     <SidebarProvider className={isMovementWorkspace || isProductEditor ? 'h-dvh min-h-0 flex-col overflow-hidden' : 'flex-col'}>
       <SubscriptionStatusGate>
+      {!isAdmin && location.pathname === '/' && new URLSearchParams(location.search).get('welcome') === 'true' && (
+        <FirstWelcome support={access.hasPlatformSupport} />
+      )}
       <div className={`flex w-full min-w-0 bg-background ${isMovementWorkspace || isProductEditor ? 'relative min-h-0 flex-1 overflow-hidden' : 'min-h-svh overflow-x-clip'}`}>
         <AppSidebar contained={isMovementWorkspace || isProductEditor} />
         
@@ -284,4 +288,3 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
     </SidebarProvider>
   );
 };
-
