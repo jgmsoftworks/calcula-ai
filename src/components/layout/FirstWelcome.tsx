@@ -1,9 +1,36 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, CirclePlay, MessageCircle, PanelLeft, Sparkle, X } from 'lucide-react';
+import { useOptimizedUserConfigurations } from '@/hooks/useOptimizedUserConfigurations';
 import './first-welcome.css';
 
-export function FirstWelcome({ support }: { support: boolean }) {
+const welcomeKey = 'calculeco_welcome_v1';
+type WelcomeProps = { support: boolean; admin: boolean };
+
+export function FirstWelcome(props: WelcomeProps) {
+  const { loadConfiguration, saveConfiguration } = useOptimizedUserConfigurations();
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void loadConfiguration<{ seen: boolean }>(welcomeKey).then((value) => {
+      if (active) setOpen(!value?.seen);
+    });
+    return () => {
+      active = false;
+    };
+  }, [loadConfiguration]);
+
+  function dismiss() {
+    setOpen(false);
+    // A failed save must not prevent the visitor from using the app.
+    void saveConfiguration(welcomeKey, { seen: true }).catch(() => undefined);
+  }
+
+  return open ? <WelcomeDialog {...props} dismiss={dismiss} /> : null;
+}
+
+function WelcomeDialog({ support, admin, dismiss }: WelcomeProps & { dismiss: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const navigate = useNavigate();
   const { pathname, search, hash } = useLocation();
@@ -22,7 +49,9 @@ export function FirstWelcome({ support }: { support: boolean }) {
   }, []);
 
   function finish(tutorial = false) {
+    dismiss();
     const params = new URLSearchParams(search);
+    if (!tutorial && !params.has('welcome')) return;
     params.delete('welcome');
     navigate(tutorial ? '/tutorial' : { pathname, search: params.toString(), hash }, { replace: true });
   }
@@ -78,13 +107,19 @@ export function FirstWelcome({ support }: { support: boolean }) {
           </div>
           <section>
             <h2>Tutoriais em vídeo</h2>
-            <p className="fw-desktop">
-              Clique no ícone de vídeo no canto superior direito para aprender a usar a plataforma passo a
-              passo.
-            </p>
-            <p className="fw-mobile">
-              Toque no perfil, no alto à direita, e escolha Tutoriais para ver o passo a passo.
-            </p>
+            {admin ? (
+              <p>Selecione “Ver tutoriais” abaixo para acessar as aulas da plataforma.</p>
+            ) : (
+              <>
+                <p className="fw-desktop">
+                  Clique no ícone de vídeo no canto superior direito para aprender a usar a plataforma passo
+                  a passo.
+                </p>
+                <p className="fw-mobile">
+                  Toque no perfil, no alto à direita, e escolha Tutoriais para ver o passo a passo.
+                </p>
+              </>
+            )}
           </section>
         </div>
         {support && (
