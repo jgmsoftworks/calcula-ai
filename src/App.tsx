@@ -79,6 +79,8 @@ function AppEntryLayout() {
     if (!user) return <PublicHome />;
   }
 
+  if (loading) return routeLoading;
+  if (user?.app_metadata?.billing_signup_id) return <Navigate to="/reset-password" replace />;
   return <AppLayoutRoute />;
 }
 

@@ -1,3 +1,5 @@
+> Histórico da oferta encerrada em 18/12/2026. Não usar estas campanhas ou links para novas vendas. O fluxo vigente está em [Compra e acesso](payment-access-flow.md).
+
 # Aquisição com teste de 7 dias
 
 Landing e apresentação → /auth?mode=signup&trial=1&source=landing → conta gratuita → primeira receita → /planos → checkout autenticado → pagamento confirmado → mesma conta liberada.

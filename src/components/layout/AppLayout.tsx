@@ -218,7 +218,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                 </Tooltip>
               )}
               <NotificationCenter />
-              <WhatsAppSupportButton />
+              {access.hasPlatformSupport && <WhatsAppSupportButton />}
 
               {/* User menu */}
               <DropdownMenu>

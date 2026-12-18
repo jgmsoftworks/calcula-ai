@@ -46,17 +46,17 @@ test('hero uses the original robot scene for the viewport and respects reduced m
   await expect(video).toHaveAttribute('src', new RegExp(`hero-calculaai-${variant}-loop`));
 });
 
-test('public plans show the catalog period and preserve trial attribution', async ({ page }) => {
+test('public plans show the catalog period and link to Stripe with campaign attribution', async ({ page }) => {
   await page.route('**/rest/v1/planos?**', route => route.fulfill({
     json: [{
       id: 'fixture-lite',
       slug: 'lite',
       nome_publico: 'Iniciante',
       preco_centavos: 990,
-      preco_anual_centavos: 9590,
+      preco_anual_centavos: 5988,
       moeda: 'brl',
       limites: { produtos: 30, receitas: 5, markups: 1, movimentacoes: -1, pdf_exports: 0 },
-      features: ['Suporte da plataforma'],
+      features: [],
     }],
   }));
 
@@ -65,14 +65,11 @@ test('public plans show the catalog period and preserve trial attribution', asyn
   await expect(plans.getByRole('heading', { name: 'Iniciante' })).toBeVisible();
   await expect(plans.getByText('R$ 9,90', { exact: true })).toBeVisible();
   await plans.getByRole('button', { name: 'Anual', exact: true }).click();
-  await expect(plans.getByText('R$ 95,90', { exact: true })).toBeVisible();
+  await expect(plans.getByText('R$ 59,88', { exact: true })).toBeVisible();
 
-  await plans.getByRole('link', { name: 'Experimentar por 7 dias' }).click();
-  await expect(page.locator('#signupEmail')).toBeVisible();
-  const query = new URL(page.url()).searchParams;
-  expect(query.get('plan')).toBe('lite');
-  expect(query.get('billing')).toBe('yearly');
-  expect(query.get('utm_campaign')).toBe('teste-home');
+  const link = plans.getByRole('link', { name: 'Assinar Iniciante' });
+  await expect(link).toHaveAttribute('href', 'https://buy.stripe.com/8x25kCalSeeo3Cv8Ot7IY09?utm_campaign=teste-home');
+  await expect(plans.getByText(/Suporte da plataforma|7 dias/i)).toHaveCount(0);
 });
 
 test('login renders, preserves input and toggles password visibility on desktop/mobile', async ({ page }) => {
@@ -105,9 +102,10 @@ test('unknown route offers a working return to the application', async ({ page }
   await expect(page).toHaveURL(/\/auth(?:\?|$)/);
 });
 
-test('signup opens without a cookie prompt and preferences are optional and editable', async ({ page }) => {
+test('old signup link opens plans without a cookie prompt and preferences are optional and editable', async ({ page }) => {
   await page.goto('/auth?mode=signup&trial=1');
-  await expect(page.locator('#signupEmail')).toBeVisible();
+  await expect(page).toHaveURL(/\/#planos$/);
+  await expect(page.locator('#signupEmail')).toHaveCount(0);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   const manage = page.getByRole('button', { name: 'Gerenciar cookies', exact: true });
   await manage.click();
@@ -123,6 +121,7 @@ test('signup opens without a cookie prompt and preferences are optional and edit
   await dialog.getByRole('button', { name: 'Recusar opcionais' }).click();
   await expect(dialog).toBeHidden();
   await page.reload();
-  await expect(page.locator('#signupEmail')).toBeVisible();
+  await expect(page).toHaveURL(/\/#planos$/);
+  await expect(page.locator('#signupEmail')).toHaveCount(0);
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });

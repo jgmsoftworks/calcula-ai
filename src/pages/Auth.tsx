@@ -1,20 +1,14 @@
 import { errorMessage } from '@/lib/errors';
 import { LanguageSelector } from '@/components/LanguageSelector';
-import { initialBusinessCountry, isAppLanguage, isBusinessCountry, type BusinessCountry } from '@/lib/business-region';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTheme } from 'next-themes';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Mail,
   Lock,
-  User,
-  Building2,
-  Phone,
   ArrowRight,
   Shield,
   CheckCircle,
@@ -28,12 +22,9 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link, Navigate } from 'react-router-dom';
 import { acquisitionDestination, consumeAcquisition, rememberAcquisition } from '@/lib/acquisition';
-import { trackFunnel } from '@/lib/funnel-analytics';
 import { useTranslation } from 'react-i18next';
-import { supabase } from '@/integrations/supabase/client';
-import { LEGAL_CONSENT_VERSION } from '@/lib/consent';
 import { ManageCookiesButton } from '@/components/legal/CookieBanner';
 import { AuthAnimation } from '@/components/AuthAnimation';
 import authLogo from '@/assets/logo-calculaai-auth.webp';
@@ -90,35 +81,23 @@ const GoogleButton = ({ label, onClick, loading, compact = false }: { label: str
 );
 
 const Auth = () => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { resolvedTheme, setTheme } = useTheme();
   const pageRef = useRef<HTMLDivElement>(null);
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [fullName, setFullName] = useState('');
-  const [businessName, setBusinessName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [country, setCountry] = useState<BusinessCountry>(() => initialBusinessCountry());
   const [loading, setLoading] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
   const [showForgotPassword, setShowForgotPassword] = useState(false);
-  const [showResendConfirmation, setShowResendConfirmation] = useState(false);
   const [showLoginPassword, setShowLoginPassword] = useState(false);
-  const [showSignupPassword, setShowSignupPassword] = useState(false);
   const [showLoginResend, setShowLoginResend] = useState(false);
-  const [acceptTerms, setAcceptTerms] = useState(false);
-  const [acceptPrivacy, setAcceptPrivacy] = useState(false);
 
-  const { user, signIn, signUp, signInWithGoogle, resetPassword, resendConfirmation } = useAuth();
+  const { user, signIn, signInWithGoogle, resetPassword, resendConfirmation } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
 
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const query = searchParams.toString();
-  const mode = searchParams.get('mode') === 'signup' ? 'signup' : 'login';
-  const compactSignup = mode === 'signup' && !showForgotPassword;
   useLayoutEffect(() => {
     const previousRestoration = window.history.scrollRestoration;
     window.history.scrollRestoration = 'manual';
@@ -172,13 +151,6 @@ const Auth = () => {
     consumeAcquisition();
     navigate(target, { replace: true });
   };
-  const selectMode = (value: string) => {
-    const next = new URLSearchParams(searchParams);
-    next.set('mode', value === 'signup' ? 'signup' : 'login');
-    setSearchParams(next, { replace: true });
-  };
-
-
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -204,63 +176,6 @@ const Auth = () => {
     }
   };
 
-  const handleSignup = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!acceptTerms || !acceptPrivacy) {
-      toast({
-        title: 'Aceite necessário',
-        description: 'Para criar sua conta, é necessário ler e aceitar os Termos de Uso e a Política de Privacidade.',
-        variant: 'destructive',
-      });
-      return;
-    }
-    trackFunnel('signup_started', { method: 'email' });
-    setLoading(true);
-    try {
-      const { data, error } = await signUp(email, password, fullName, businessName, phone, country, isAppLanguage(i18n.language) ? i18n.language : undefined);
-      if (error) {
-        let errorMessage = t('auth.tryAgain');
-        if (error.message.includes('Password should be at least')) errorMessage = t('auth.passwordMinLength');
-        else if (error.message.includes('Unable to validate email')) errorMessage = t('auth.invalidEmail');
-        else if (error.message.includes('Signup requires a valid password')) errorMessage = t('auth.enterValidPassword');
-        else if (error.message.includes('User already registered')) errorMessage = t('auth.alreadyRegistered');
-        else errorMessage = error.message;
-        toast({ title: t('auth.signupError'), description: errorMessage, variant: 'destructive' });
-        return;
-      }
-      if (data?.user?.identities?.length === 0) {
-        toast({ title: t('auth.emailAlreadyExists'), description: t('auth.emailAlreadyExistsDesc'), variant: 'destructive' });
-        return;
-      }
-
-      const newUserId = data?.user?.id ?? null;
-      if (newUserId) {
-        trackFunnel('signup_completed', { method: 'email' });
-        const ua = typeof navigator !== 'undefined' ? navigator.userAgent : null;
-        try {
-          await supabase.from('user_consents').insert([
-            { user_id: newUserId, consent_type: 'terms_of_use', accepted: true, version: LEGAL_CONSENT_VERSION, user_agent: ua },
-            { user_id: newUserId, consent_type: 'privacy_policy', accepted: true, version: LEGAL_CONSENT_VERSION, user_agent: ua },
-          ]);
-        } catch (consentErr) {
-          console.warn('[auth] Falha ao registrar consentimentos legais', consentErr);
-        }
-      }
-
-      if (data?.session) {
-        toast({ title: t('auth.accountCreated'), description: t('auth.welcomeBack') });
-        completeAuth();
-        return;
-      }
-      toast({ title: t('auth.accountCreated'), description: t('auth.confirmEmail') });
-      setShowResendConfirmation(true);
-    } catch (error: unknown) {
-      toast({ title: t('auth.unexpectedError'), description: t('auth.tryAgain'), variant: 'destructive' });
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleForgotPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -272,19 +187,6 @@ const Auth = () => {
       setResetEmail('');
     } catch (error: unknown) {
       toast({ title: t('auth.sendError'), description: errorMessage(error) || t('auth.tryAgain'), variant: 'destructive' });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleResendConfirmation = async () => {
-    setLoading(true);
-    try {
-      const { error } = await resendConfirmation(email);
-      if (error) throw error;
-      toast({ title: t('auth.emailResent'), description: t('auth.checkYourBox') });
-    } catch (error: unknown) {
-      toast({ title: t('common.error'), description: errorMessage(error) || t('auth.tryAgain'), variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -308,7 +210,6 @@ const Auth = () => {
   };
 
   const handleGoogleLogin = async () => {
-    if (mode === 'signup') trackFunnel('signup_started', { method: 'google' });
     setLoading(true);
     try {
       const { error, openedInNewTab } = await signInWithGoogle();
@@ -322,6 +223,10 @@ const Auth = () => {
       setLoading(false);
     }
   };
+
+  if (!user && searchParams.get('mode') === 'signup') {
+    return <Navigate replace to="/#planos" />;
+  }
 
   const Divider = () => (
     <div className="auth-divider relative my-4">
@@ -361,8 +266,8 @@ const Auth = () => {
 
           {/* On desktop the video sets the panel height; long forms scroll within their own column. */}
           <section className="relative min-w-0">
-            <div className={`auth-form-scroll flex flex-col justify-center px-5 sm:px-10 lg:absolute lg:inset-0 lg:justify-start lg:overflow-y-auto lg:px-14 xl:px-16 ${compactSignup ? 'py-6' : 'py-8 sm:py-10 lg:py-8'}`}>
-            <div className={`auth-form-content mx-auto w-full max-w-[430px] lg:my-auto ${compactSignup ? 'space-y-3' : 'space-y-5'}`}>
+            <div className={`auth-form-scroll flex flex-col justify-center px-5 sm:px-10 lg:absolute lg:inset-0 lg:justify-start lg:overflow-y-auto lg:px-14 xl:px-16 py-8 sm:py-10 lg:py-8`}>
+            <div className={`auth-form-content mx-auto w-full max-w-[430px] lg:my-auto space-y-5`}>
 
             {/* Logo */}
             <div className="flex justify-center">
@@ -384,7 +289,7 @@ const Auth = () => {
             <Card className="overflow-hidden rounded-[24px] border border-slate-200/80 dark:border-white/10 bg-white dark:bg-zinc-950 shadow-[0_18px_55px_-35px_rgba(20,25,60,0.45)] dark:shadow-none">
               <div className="h-1 bg-gradient-brand-horizontal" />
 
-              <CardContent className={`auth-card-body ${compactSignup ? 'p-5' : 'p-5 sm:p-7'}`}>
+              <CardContent className={`auth-card-body p-5 sm:p-7`}>
                 {showForgotPassword ? (
                   <div className="space-y-5 animate-fade-in">
                     <div className="text-center space-y-2">
@@ -408,17 +313,7 @@ const Auth = () => {
                     </form>
                   </div>
                 ) : (
-                  <Tabs value={mode} onValueChange={selectMode} className={compactSignup ? 'space-y-3' : 'space-y-5'}>
-                    <TabsList className="grid w-full grid-cols-2 bg-muted/50 dark:bg-white/5 p-1 rounded-2xl h-12">
-                      <TabsTrigger value="login" className="data-[state=active]:bg-background dark:data-[state=active]:bg-black data-[state=active]:shadow-soft data-[state=active]:text-primary rounded-xl text-sm font-semibold transition-all">
-                        {t('auth.login')}
-                      </TabsTrigger>
-                      <TabsTrigger value="signup" className="data-[state=active]:bg-background dark:data-[state=active]:bg-black data-[state=active]:shadow-soft data-[state=active]:text-primary rounded-xl text-sm font-semibold transition-all">
-                        {t('auth.signup')}
-                      </TabsTrigger>
-                    </TabsList>
-
-                    <TabsContent value="login" className="animate-fade-in space-y-4 mt-0">
+                  <div className="space-y-4">
                       <form onSubmit={handleLogin} className="space-y-4">
                         <InputField id="email" label={t('auth.email')} icon={Mail} type="email" placeholder={t('auth.emailPlaceholder')} value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} />
                         <InputField id="password" label={t('auth.password')} icon={Lock} placeholder={t('auth.passwordPlaceholder')} value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} showPassword={showLoginPassword} onTogglePassword={() => setShowLoginPassword(!showLoginPassword)} />
@@ -446,72 +341,8 @@ const Auth = () => {
                           </div>
                         )}
                       </form>
-                    </TabsContent>
-
-                    <TabsContent value="signup" className="animate-fade-in space-y-4 mt-0">
-                      <div className="rounded-xl bg-primary/5 px-3 py-2 text-center">
-                        <p className="text-sm font-semibold text-primary">{t('regional.trialTitle')}</p>
-                        <p className="mt-1 text-xs text-muted-foreground">Recursos e limites do Iniciante. Sem cartão e sem cobrança automática.</p>
-                      </div>
-                      <form onSubmit={handleSignup} className="space-y-2.5">
-                        <label className="block space-y-1 text-sm font-medium">
-                          {t('regional.country')}
-                          <select className="h-11 w-full rounded-xl border bg-background px-3" value={country} onChange={event => {
-                            const next = event.target.value;
-                            if (!isBusinessCountry(next)) return;
-                            setCountry(next);
-                            const params = new URLSearchParams(searchParams);
-                            params.set('country', next);
-                            params.set('lang', next === 'PT' ? 'pt-PT' : 'pt-BR');
-                            setSearchParams(params, { replace: true });
-                            void i18n.changeLanguage(next === 'PT' ? 'pt-PT' : 'pt-BR');
-                          }}>
-                            <option value="BR">Brasil · BRL (R$)</option><option value="PT">Portugal · EUR (€)</option>
-                          </select>
-                        </label>
-                        <InputField compact id="fullName" label={t('auth.fullName')} icon={User} placeholder={t('auth.namePlaceholder')} value={fullName} onChange={(e) => setFullName(e.target.value)} />
-                        <div className="grid gap-2.5 sm:grid-cols-2">
-                          <InputField compact id="businessName" label={t('auth.businessName')} icon={Building2} placeholder={t('auth.businessPlaceholder')} value={businessName} onChange={(e) => setBusinessName(e.target.value)} />
-                          <InputField compact id="phone" label={t('auth.phone')} icon={Phone} type="tel" placeholder={country === 'PT' ? '+351 912 345 678' : t('auth.phonePlaceholder')} value={phone} onChange={(e) => setPhone(e.target.value)} />
-                        </div>
-                        <InputField compact id="signupEmail" label={t('auth.email')} icon={Mail} type="email" placeholder={t('auth.emailPlaceholder')} value={email} onChange={(e) => setEmail(e.target.value)} />
-                        <InputField compact id="signupPassword" label={t('auth.password')} icon={Lock} placeholder={t('auth.minChars')} value={password} onChange={(e) => setPassword(e.target.value)} showPassword={showSignupPassword} onTogglePassword={() => setShowSignupPassword(!showSignupPassword)} />
-
-                        <div className="space-y-2 pt-1">
-                          <label className="flex items-start gap-2 cursor-pointer">
-                            <Checkbox id="acceptTerms" checked={acceptTerms} onCheckedChange={(v) => setAcceptTerms(v === true)} className="mt-0.5" />
-                            <span className="text-xs text-muted-foreground leading-snug">
-                              Li e aceito os{' '}
-                              <Link to="/termos-de-uso" target="_blank" className="text-primary underline underline-offset-2">Termos de Uso</Link>.
-                            </span>
-                          </label>
-                          <label className="flex items-start gap-2 cursor-pointer">
-                            <Checkbox id="acceptPrivacy" checked={acceptPrivacy} onCheckedChange={(v) => setAcceptPrivacy(v === true)} className="mt-0.5" />
-                            <span className="text-xs text-muted-foreground leading-snug">
-                              Li e aceito a{' '}
-                              <Link to="/politica-de-privacidade" target="_blank" className="text-primary underline underline-offset-2">Política de Privacidade</Link>.
-                            </span>
-                          </label>
-                        </div>
-
-                        <Button type="submit" disabled={loading || !acceptTerms || !acceptPrivacy} className="w-full h-11 rounded-[14px] bg-gradient-brand-horizontal text-white font-semibold hover:brightness-110 hover:-translate-y-0.5 transition-all shadow-[0_10px_30px_-10px_hsl(var(--primary)/0.5)] disabled:opacity-50 disabled:hover:translate-y-0">
-                          {loading ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <><span>{t('regional.trialStart')}</span><ArrowRight className="h-4 w-4 ml-2" /></>}
-                        </Button>
-
-                        <Divider />
-                        <GoogleButton compact label={t('auth.signupWithGoogle')} onClick={handleGoogleLogin} loading={loading} />
-
-                        {showResendConfirmation && (
-                          <div className="text-center space-y-2 p-3 bg-primary/5 rounded-xl">
-                            <p className="text-xs text-muted-foreground">{t('auth.didntReceive')}</p>
-                            <Button type="button" variant="ghost" size="sm" onClick={handleResendConfirmation} disabled={loading} className="text-primary text-xs">
-                              <RefreshCw className="h-3.5 w-3.5 mr-1.5" />{t('auth.resendEmail')}
-                            </Button>
-                          </div>
-                        )}
-                      </form>
-                    </TabsContent>
-                  </Tabs>
+                    <Link className="block text-center text-sm font-medium text-primary underline underline-offset-4" to="/#planos">Ainda não assina? Ver planos</Link>
+                  </div>
                 )}
               </CardContent>
             </Card>

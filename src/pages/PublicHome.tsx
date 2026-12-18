@@ -15,7 +15,6 @@ import { useBusinessRegion } from '@/contexts/BusinessRegionContext';
 import { formatPreco, planPriceAvailable, precoDoPlano, usePlanos } from '@/hooks/usePlanos';
 import type { Billing, PlanSlug } from '@/hooks/usePlanos';
 import { useVisibleLoopVideo } from '@/hooks/useVisibleLoopVideo';
-import { parseAcquisition } from '@/lib/acquisition';
 import './PublicHome.css';
 
 const mobileMascots = { src: mobileMascotVideo, media: '(max-width: 800px)' };
@@ -41,18 +40,18 @@ const segments = [
 ];
 
 const gettingStarted = [
-  ['Crie sua conta grátis', 'Comece seus 7 dias de teste sem informar cartão.'],
+  ['Escolha seu plano', 'Compare os recursos e pague pela Stripe.'],
+  ['Acesse sua conta', 'Confira o e-mail da compra. No primeiro acesso, troque a senha temporária pela sua.'],
   ['Calcule sua primeira receita', 'Cadastre os ingredientes e confira o custo e o preço de venda.'],
-  ['Escolha como continuar', 'Ao terminar o teste, escolha um plano dentro do aplicativo e siga com seus cadastros.'],
 ];
 
 const questions = [
-  ['Como começo a usar?', 'Crie sua conta e experimente por 7 dias. O teste usa os limites do Iniciante. Ao final, escolha um plano na mesma conta.'],
+  ['Como começo a usar?', 'Escolha o plano e pague pela Stripe. Após a confirmação, enviamos as instruções para o e-mail usado na compra. Se já tiver conta, use sua senha atual.'],
   ['Serve para o meu tipo de negócio?', 'A Calcula Aí atende negócios de alimentação que precisam organizar receitas, custos e estoque, como docerias, restaurantes, bares e operações de delivery.'],
   ['Preciso entender de finanças?', 'Você começa registrando ingredientes, receitas e despesas da sua operação. A plataforma organiza esses dados para ajudar na formação dos preços.'],
   ['Como funciona a precificação?', 'O sistema usa o custo da ficha técnica e as despesas e taxas do markup. A precisão do resultado depende dos dados que você cadastrar.'],
   ['Consigo usar pelo celular?', 'Sim. Acesse pelo navegador do celular, tablet ou computador com conexão à internet.'],
-  ['Todos os planos têm suporte?', 'Sim. O suporte ajuda com dúvidas de uso da plataforma.'],
+  ['Quais planos incluem suporte?', 'O suporte da plataforma está disponível no Profissional e no Empresarial. O Iniciante não inclui esse atendimento.'],
   ['Qual é a diferença entre mensal e anual?', 'Os limites são do plano escolhido. A opção mensal é cobrada por mês e a anual é cobrada pelo total de 12 meses.'],
   ['Como funciona o cancelamento?', 'Você gerencia sua assinatura no sistema. As condições de cancelamento e renovação estão nos Termos de Uso.'],
 ];
@@ -63,17 +62,29 @@ const guides = [
   ['cmv-restaurante', 'CMV de restaurante', 'O custo da mercadoria vendida indica quanto do faturamento foi usado nas mercadorias. Acompanhe o indicador por período para entender o impacto do estoque no resultado.'],
 ];
 
-function trialUrl(search: string, plan?: PlanSlug, billing?: Billing) {
-  const query = new URLSearchParams(search);
-  query.set('source', 'landing');
-  query.set('trial', '1');
-  if (plan && billing) {
-    query.set('plan', plan);
-    query.set('billing', billing);
+const PAYMENT_LINKS: Record<PlanSlug, Record<Billing, string>> = {
+  lite: {
+    monthly: "https://buy.stripe.com/00wbJ051ydakb4X1m17IY00",
+    yearly: "https://buy.stripe.com/8x25kCalSeeo3Cv8Ot7IY09",
+  },
+  professional: {
+    monthly: "https://buy.stripe.com/3cI6oGdy4b2c7SL0hX7IY0a",
+    yearly: "https://buy.stripe.com/9B63cudy4gmwb4X8Ot7IY0b",
+  },
+  enterprise: {
+    monthly: "https://buy.stripe.com/fZu28qalS5HS6OHd4J7IY0c",
+    yearly: "https://buy.stripe.com/fZu14m65Cgmwb4XggV7IY0d",
+  },
+};
+
+function paymentUrl(search: string, plan: PlanSlug, billing: Billing) {
+  const url = new URL(PAYMENT_LINKS[plan][billing]);
+  const params = new URLSearchParams(search);
+  for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) {
+    const value = params.get(key);
+    if (value) url.searchParams.set(key, value.slice(0, 200));
   }
-  const params = parseAcquisition(query.toString());
-  params.set('mode', 'signup');
-  return `/auth?${params}`;
+  return url.toString();
 }
 
 function HomeMascots() {
@@ -116,7 +127,7 @@ function PublicPlans({ search }: { search: string }) {
     <section id="planos" className="site-section site-soft" aria-labelledby="site-plans-title">
       <div className="site-wrap">
         <h2 id="site-plans-title">O plano certo para o seu momento.</h2>
-        <p className="site-intro">Compare a capacidade de cada plano e comece com 7 dias de teste grátis.</p>
+        <p className="site-intro">Compare os recursos e escolha a cobrança mensal ou anual.</p>
         {loading ? <p role="status">Carregando planos…</p> : error || !planos.length ? (
           <div className="site-plan-fallback">
             <p>Consulte os planos também dentro da Calcula Aí.</p>
@@ -150,14 +161,16 @@ function PublicPlans({ search }: { search: string }) {
                     {available && billing === 'yearly' && hasAnnualAnalysis && (
                       <p className="site-plan-note">Inclui 1 Análise do Negócio durante a vigência anual.</p>
                     )}
-                    <Link className="site-button site-button-outline" to={trialUrl(search, plan.slug, billing)}>
-                      Experimentar por 7 dias <ArrowRight size={16} aria-hidden="true" />
-                    </Link>
+                    {available && country === 'BR' && plan.moeda.toUpperCase() === 'BRL' && PAYMENT_LINKS[plan.slug] ? (
+                      <a className="site-button site-button-outline" href={paymentUrl(search, plan.slug, billing)}>
+                        Assinar {plan.nome_publico} <ArrowRight size={16} aria-hidden="true" />
+                      </a>
+                    ) : <Link className="site-button site-button-outline" to="/auth">Entrar</Link>}
                   </article>
                 );
               })}
             </div>
-            <p className="site-plan-note">O teste começa no Iniciante. Depois, você escolhe o plano dentro do aplicativo.</p>
+            <p className="site-plan-note">Renovação automática. O acesso será enviado ao e-mail usado no pagamento.</p>
           </>
         )}
       </div>
@@ -167,7 +180,6 @@ function PublicPlans({ search }: { search: string }) {
 
 export default function PublicHome() {
   const { search, hash } = useLocation();
-  const trial = trialUrl(search);
   const { country } = useBusinessRegion();
 
   useEffect(() => {
@@ -201,10 +213,10 @@ export default function PublicHome() {
                 markup e controle de estoque. Para docerias e restaurantes que querem vender com mais clareza.
               </p>
               <div className="site-actions">
-                <Link className="site-button" to={trial}>Experimentar grátis por 7 dias <ArrowRight size={18} aria-hidden="true" /></Link>
+                <a className="site-button" href="#planos">Ver planos <ArrowRight size={18} aria-hidden="true" /></a>
                 <a className="site-text-link" href="#produto">Explorar recursos</a>
               </div>
-              <p className="site-hero-caption">Comece grátis e descubra quanto custa sua receita.</p>
+              <p className="site-hero-caption">Descubra quanto custa sua receita.</p>
             </div>
             <HomeMascots />
           </div>
@@ -269,7 +281,7 @@ export default function PublicHome() {
               {country === 'BR' && (
                 <details>
                   <summary>O que é a Análise do Negócio?<ChevronDown size={18} aria-hidden="true" /></summary>
-                  <p>É um encontro durante a assinatura anual para revisar seus custos, preços e os números cadastrados. Combine a data com o suporte após contratar o plano.</p>
+                  <p>É um encontro durante a assinatura anual para revisar seus custos, preços e os números cadastrados. O agendamento é feito após a contratação.</p>
                 </details>
               )}
             </div>
@@ -288,7 +300,7 @@ export default function PublicHome() {
         <section className="site-section site-closing" aria-labelledby="site-cta-title">
           <div className="site-wrap">
             <h2 id="site-cta-title">Calcule o custo da sua primeira receita.</h2>
-            <Link className="site-button" to={trial}>Experimentar grátis por 7 dias <ArrowRight size={18} aria-hidden="true" /></Link>
+            <a className="site-button" href="#planos">Ver planos <ArrowRight size={18} aria-hidden="true" /></a>
           </div>
         </section>
       </main>
