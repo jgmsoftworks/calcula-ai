@@ -7,9 +7,10 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter } from 'react-router-dom';
 import Geladeira from '../Geladeira';
-const mocks = vi.hoisted(() => ({ from: vi.fn(), rpc: vi.fn() }));
+const mocks = vi.hoisted(() => ({ from: vi.fn(), rpc: vi.fn(), exportExcel: vi.fn() }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: mocks }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'owner' } }) }));
+vi.mock('@/hooks/useExportRelatorioEstoque', () => ({ useExportRelatorioEstoque: () => ({ exportando:false, exportarRelatorioExcel:mocks.exportExcel }) }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn() } }));
 const recipe = { id:'r1',nome:'Recheio de Ninho',numero_sequencial:1,imagem_url:'/recheio.jpg',rendimento_valor:2,rendimento_unidade:'kg',status:'finalizada',markup:{tipo:'sub_receita'},ingredientes:[{quantidade:1,produto:{custo_unitario:50,unidade_uso:null,fator_conversao:null}}] };
 const item = {id:'i1',user_id:'owner',receita_id:'r1',unidade:'kg',estoque_atual:1.5,estoque_minimo:2,receita:recipe};
@@ -47,6 +48,57 @@ describe('Geladeira interaction', () => {
     const row=screen.getByRole('row',{name:/Recheio de Ninho/});
     expect(within(row).getByRole('cell',{name:'Recheios'})).toBeInTheDocument();
     expect(within(row).queryByText('Sub-receita')).not.toBeInTheDocument();
+  });
+  it('filters by the displayed product category, independently of markup, search and balance', async () => {
+    const category = {id:'fillings',nome:'Recheios'};
+    const rows = [
+      {...item, receita:{...recipe,tipo_produto:category}},
+      {...item,id:'i2',receita_id:'r2',estoque_atual:4,receita:{...recipe,id:'r2',nome:'Recheio de Chocolate',tipo_produto:category,markup:{tipo:'normal'}}},
+      {...item,id:'i3',receita_id:'r3',receita:{...recipe,id:'r3',nome:'Bolo Nuvem',tipo_produto:{id:'cakes',nome:'Bolos'},markup:{tipo:'sub_receita'}}},
+      {...item,id:'i4',receita_id:'r4',receita:{...recipe,id:'r4',nome:'Bolo sem tipo',tipo_produto:null}},
+    ];
+    mocks.from.mockImplementation(table => {
+      const data = table === 'geladeira_itens' ? rows : [];
+      const query = {select:()=>query,eq:()=>query,order:()=>query,range:()=>query,abortSignal:()=>query,
+        then:(resolve:(r:unknown)=>unknown)=>Promise.resolve({data,count:data.length,error:null}).then(resolve)};
+      return query;
+    });
+    await open();
+    const types = screen.getByRole('combobox',{name:'Tipo de receita'});
+    const balance = screen.getByRole('combobox',{name:'Filtrar saldo'});
+    const search = screen.getByRole('textbox',{name:'Buscar na Geladeira'});
+    fireEvent.keyDown(types,{key:'Enter'});
+    expect((await screen.findAllByRole('option')).map(option=>option.textContent)).toEqual(['Todos os tipos','Bolos','Recheios','Sem tipo']);
+    fireEvent.keyDown(screen.getByRole('option',{name:'Recheios'}),{key:'Enter'});
+    expect(screen.getByRole('row',{name:/Recheio de Ninho/})).toBeInTheDocument();
+    expect(screen.getByRole('row',{name:/Recheio de Chocolate/})).toBeInTheDocument();
+    expect(screen.queryByRole('row',{name:/Bolo Nuvem/})).not.toBeInTheDocument();
+    fireEvent.change(search,{target:{value:'chocolate'}});
+    expect(screen.queryByRole('row',{name:/Recheio de Ninho/})).not.toBeInTheDocument();
+    expect(screen.getByRole('row',{name:/Recheio de Chocolate/})).toBeInTheDocument();
+    fireEvent.change(search,{target:{value:''}});
+    fireEvent.keyDown(balance,{key:'Enter'});
+    fireEvent.keyDown(await screen.findByRole('option',{name:'Abaixo do mínimo'}),{key:'Enter'});
+    expect(screen.getByRole('row',{name:/Recheio de Ninho/})).toBeInTheDocument();
+    expect(screen.queryByRole('row',{name:/Recheio de Chocolate/})).not.toBeInTheDocument();
+    fireEvent.change(search,{target:{value:'ninho'}});
+    fireEvent.click(screen.getByRole('button',{name:'Exportar Excel'}));
+    expect(mocks.exportExcel).toHaveBeenCalledWith(
+      {titulo:'Geladeira',filtros:['Busca: ninho','Tipo: Recheios','Abaixo do mínimo']},
+      expect.any(Array),
+      [expect.objectContaining({receita:'Recheio de Ninho',tipo:'Recheios',quantidade:1.5,custoUnitario:25,custoArmazenado:37.5})],
+      {'Custo total armazenado (R$)':37.5},
+    );
+    fireEvent.change(search,{target:{value:''}});
+    fireEvent.keyDown(types,{key:'Enter'});
+    fireEvent.keyDown(await screen.findByRole('option',{name:'Sem tipo'}),{key:'Enter'});
+    expect(screen.getByRole('row',{name:/Bolo sem tipo/})).toBeInTheDocument();
+    expect(screen.queryByRole('row',{name:/Recheio de Ninho/})).not.toBeInTheDocument();
+    fireEvent.keyDown(types,{key:'Enter'});
+    fireEvent.keyDown(await screen.findByRole('option',{name:'Todos os tipos'}),{key:'Enter'});
+    expect(screen.getByRole('row',{name:/Bolo Nuvem/})).toBeInTheDocument();
+    expect(screen.getByRole('row',{name:/Recheio de Ninho/})).toBeInTheDocument();
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
   it('distinguishes same-name recipes by category, searches it and keeps the selected category', async () => {
     const recipes = [

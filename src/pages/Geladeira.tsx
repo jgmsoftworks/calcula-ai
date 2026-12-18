@@ -22,6 +22,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 const qty = (value: number) => formatters.quantidadeContinua(value);
 const money = (value: number | null) => value === null ? 'Indisponível' : formatMoney(value);
 const unitMoney = (value: number | null) => value === null ? 'Indisponível' : formatMoney(value, { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+function tipoReceita(item: GeladeiraItem) {
+  const tipo = item.receita.tipo_produto;
+  return tipo?.nome?.trim() ? { id: tipo.id, nome: tipo.nome.trim() } : { id: 'sem-tipo', nome: 'Sem tipo' };
+}
 type Modal = { tipo: 'cadastro' | 'edicao' | 'remocao'; item?: GeladeiraItem };
 
 export default function Geladeira() {
@@ -51,12 +55,21 @@ export default function Geladeira() {
   const previewQuery = useQuery({ queryKey: ['geladeira-receita-detalhes', user?.id, previewItem?.receita_id], enabled: !!user && !!previewItem,
     queryFn: ({ signal }) => fetchReceitaParaVisualizacao(user!.id, previewItem!.receita_id, signal), staleTime: 0 });
   const items = useMemo(() => itemsQuery.data || [], [itemsQuery.data]);
-  const filtered = useMemo(() => items.filter(item => {
-    const sub = item.receita.markup?.tipo === 'sub_receita';
-    return `${item.receita.nome} ${item.receita.numero_sequencial}`.toLocaleLowerCase().includes(search.toLocaleLowerCase())
-      && (tipo === 'todos' || (tipo === 'sub' ? sub : !sub))
-      && (saldo === 'todos' || (saldo === 'baixo' ? item.estoque_atual < item.estoque_minimo : item.estoque_atual > 0));
-  }), [items, search, tipo, saldo]);
+  const tipos = useMemo(() => {
+    const porId = new Map<string, string>();
+    for (const item of items) {
+      const { id, nome } = tipoReceita(item);
+      porId.set(id, nome);
+    }
+    return [...porId].sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'));
+  }, [items]);
+  const tipoSelecionado = tipos.find(([id]) => id === tipo);
+  const filtroTipo = tipoSelecionado?.[0] ?? 'todos';
+  const filtered = useMemo(() => items.filter(item =>
+    `${item.receita.nome} ${item.receita.numero_sequencial}`.toLocaleLowerCase().includes(search.toLocaleLowerCase())
+      && (filtroTipo === 'todos' || tipoReceita(item).id === filtroTipo)
+      && (saldo === 'todos' || (saldo === 'baixo' ? item.estoque_atual < item.estoque_minimo : item.estoque_atual > 0))
+  ), [items, search, filtroTipo, saldo]);
   const lastPage = Math.max(0, Math.ceil(filtered.length / 24) - 1);
   const currentPage = Math.min(page, lastPage);
   const visible = filtered.slice(currentPage * 24, currentPage * 24 + 24);
@@ -71,14 +84,14 @@ export default function Geladeira() {
     const moeda = currencySymbol();
     const filtros: string[] = [];
     if (search) filtros.push(`Busca: ${search}`);
-    if (tipo !== 'todos') filtros.push(tipo === 'sub' ? 'Sub-receitas' : 'Receitas finais');
+    if (tipoSelecionado) filtros.push(`Tipo: ${tipoSelecionado[1]}`);
     if (saldo !== 'todos') filtros.push(saldo === 'baixo' ? 'Abaixo do mínimo' : 'Com saldo');
 
     const linhas = filtered.map(item => {
       const custo = custoUnitarioGeladeira(item.receita);
       return {
         codigo: item.receita.numero_sequencial, receita: item.receita.nome,
-        tipo: item.receita.tipo_produto?.nome?.trim() || 'Sem tipo', unidade: item.unidade,
+        tipo: tipoReceita(item).nome, unidade: item.unidade,
         quantidade: item.estoque_atual, minimo: item.estoque_minimo,
         custoUnitario: custo ?? 'Indisponível',
         custoArmazenado: custo === null ? 'Indisponível' : custo * item.estoque_atual,
@@ -171,7 +184,13 @@ export default function Geladeira() {
     </div>
     <div className="flex flex-col gap-3 sm:flex-row">
       <div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" /><Input aria-label="Buscar na Geladeira" placeholder="Buscar por receita ou código..." className="h-11 pl-9" value={search} onChange={e => { setSearch(e.target.value); setPage(0); }} /></div>
-      <Select value={tipo} onValueChange={v => { setTipo(v); setPage(0); }}><SelectTrigger aria-label="Tipo de receita" className="h-11 sm:w-48"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todos">Todos os tipos</SelectItem><SelectItem value="final">Receitas finais</SelectItem><SelectItem value="sub">Sub-receitas</SelectItem></SelectContent></Select>
+      <Select value={filtroTipo} onValueChange={v => { setTipo(v); setPage(0); }}>
+        <SelectTrigger aria-label="Tipo de receita" title={tipoSelecionado?.[1]} className="h-11 sm:w-48"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="todos">Todos os tipos</SelectItem>
+          {tipos.map(([id, nome]) => <SelectItem key={id} value={id}>{nome}</SelectItem>)}
+        </SelectContent>
+      </Select>
       <Select value={saldo} onValueChange={v => { setSaldo(v); setPage(0); }}><SelectTrigger aria-label="Filtrar saldo" className="h-11 sm:w-48"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todos">Todos os saldos</SelectItem><SelectItem value="disponivel">Com saldo</SelectItem><SelectItem value="baixo">Abaixo do mínimo</SelectItem></SelectContent></Select>
     </div>
     {itemsQuery.isPending ? <p role="status" className="py-12 text-center text-muted-foreground">Carregando Geladeira…</p> : itemsQuery.isError ? <div role="alert" className="space-y-3 py-10 text-center"><p>Não foi possível carregar a Geladeira.</p><Button variant="outline" onClick={() => void itemsQuery.refetch()}>Tentar novamente</Button></div> : !filtered.length ?
@@ -179,12 +198,12 @@ export default function Geladeira() {
       <div className="hidden overflow-hidden rounded-xl border bg-card lg:block"><Table><TableHeader><TableRow><TableHead>Receita</TableHead><TableHead>Tipo</TableHead><TableHead className="text-right">Quantidade</TableHead><TableHead className="text-right">Mínimo</TableHead><TableHead className="text-right">Custo por unidade</TableHead><TableHead className="text-right">Custo armazenado</TableHead><TableHead className="text-right">Ações</TableHead></TableRow></TableHeader>
         <TableBody>{visible.map(item => { const cost = custoUnitarioGeladeira(item.receita); return <TableRow key={item.id}>
           <TableCell className="min-w-[220px] max-w-[380px]">{recipeButton(item)}</TableCell>
-          <TableCell><Badge variant="secondary" className="whitespace-nowrap">{item.receita.tipo_produto?.nome?.trim() || 'Sem tipo'}</Badge></TableCell>
+          <TableCell><Badge variant="secondary" className="whitespace-nowrap">{tipoReceita(item).nome}</Badge></TableCell>
           <TableCell className={`whitespace-nowrap text-right font-medium tabular-nums ${item.estoque_atual < item.estoque_minimo ? 'text-amber-700 dark:text-amber-400' : ''}`}>{qty(item.estoque_atual)} {item.unidade}{item.estoque_atual < item.estoque_minimo && <span className="block text-xs font-normal">Abaixo do mínimo</span>}</TableCell>
           <TableCell className="text-right tabular-nums">{qty(item.estoque_minimo)} {item.unidade}</TableCell><TableCell className="whitespace-nowrap text-right tabular-nums">{unitMoney(cost)} / {item.unidade}</TableCell><TableCell className="whitespace-nowrap text-right font-medium tabular-nums">{money(cost === null ? null : cost * item.estoque_atual)}</TableCell><TableCell>{actions(item)}</TableCell>
         </TableRow>; })}</TableBody></Table></div>
       <div className="divide-y rounded-xl border bg-card lg:hidden">{visible.map(item => { const cost = custoUnitarioGeladeira(item.receita); return <div key={item.id} className="space-y-3 p-4">
-        <div className="flex items-start justify-between gap-2"><div className="min-w-0">{recipeButton(item)}<p className="mt-2 text-xs text-muted-foreground">{item.receita.tipo_produto?.nome?.trim() || 'Sem tipo'}</p></div>{actions(item)}</div>
+        <div className="flex items-start justify-between gap-2"><div className="min-w-0">{recipeButton(item)}<p className="mt-2 text-xs text-muted-foreground">{tipoReceita(item).nome}</p></div>{actions(item)}</div>
         <dl className="grid grid-cols-2 gap-3 text-sm"><div><dt className="text-xs text-muted-foreground">Quantidade</dt><dd className="mt-1 font-semibold">{qty(item.estoque_atual)} {item.unidade}</dd></div><div className="text-right"><dt className="text-xs text-muted-foreground">Custo armazenado</dt><dd className="mt-1 font-semibold">{money(cost === null ? null : cost * item.estoque_atual)}</dd></div><div><dt className="text-xs text-muted-foreground">Mínimo</dt><dd>{qty(item.estoque_minimo)} {item.unidade}</dd></div><div className="text-right"><dt className="text-xs text-muted-foreground">Custo por {item.unidade}</dt><dd>{unitMoney(cost)}</dd></div></dl>
         {item.estoque_atual < item.estoque_minimo && <p className="text-xs text-amber-700 dark:text-amber-400">Abaixo do mínimo</p>}
       </div>; })}</div>
