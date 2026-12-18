@@ -49,6 +49,8 @@ describe('plans selection', () => {
     expect(within(card('Iniciante')).getByText('Fichas técnicas em PDF não incluídas')).toBeVisible();
     expect(within(card('Profissional')).getByText('80 fichas técnicas em PDF por mês')).toBeVisible();
     expect(within(card('Empresarial')).getByText('Receitas sem limite')).toBeVisible();
+    expect(within(card('Iniciante')).queryByText(/suporte/i)).toBeNull();
+    expect(within(card('Profissional')).getByText('Suporte pelo WhatsApp')).toBeVisible();
     expect(screen.getByText('5 dias restantes')).toBeVisible();
     expect(screen.queryByText(/mais popular/i)).toBeNull();
   });
@@ -59,8 +61,8 @@ describe('plans selection', () => {
     render(<Planos />);
     fireEvent.click(screen.getByRole('button', { name: 'Cobrança anual' }));
     expect(screen.getByRole('button', { name: 'Cobrança anual' })).toHaveAttribute('aria-pressed', 'true');
-    expect(within(card('Profissional')).getByText('R$ 280,00')).toBeVisible();
-    expect(within(card('Profissional')).getByText('R$ 280,00 cobrados por ano. Equivale a R$ 23,33/mês.')).toBeVisible();
+    expect(within(card('Profissional')).getByText('R$ 23,33')).toBeVisible();
+    expect(within(card('Profissional')).getByText('R$ 280,00 cobrados por ano')).toBeVisible();
     expect(within(card('Profissional')).getByText('R$ 78,80')).toBeVisible();
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Escolher Profissional' })); });
     expect(mocks.createCheckout).toHaveBeenCalledExactlyOnceWith('professional', 'yearly', 'parceiro');

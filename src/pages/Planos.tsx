@@ -11,7 +11,7 @@ import { useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslation } from 'react-i18next';
 import { planDisplayName } from '@/lib/plan-names';
-import { annualSaving, comparisonRows, limitLabel, planBenefits, planPositioning } from '@/components/planos/plan-presentation';
+import { annualSaving, comparisonRows, limitLabel, planBenefits } from '@/components/planos/plan-presentation';
 import '@/components/planos/plans.css';
 
 const Planos = () => {
@@ -62,31 +62,30 @@ const Planos = () => {
 
   const currentName = planDisplayName(currentPlan);
   const accountKnown = !access.loading && !access.error;
-  const hasAnnualSaving = planos.some(plan => annualSaving(plan) > 0);
+  const maxSaving = Math.max(0, ...planos.map(plan =>
+    planPriceAvailable(plan, 'yearly') && plan.preco_centavos > 0
+      ? Math.floor(100 * annualSaving(plan) / (12 * plan.preco_centavos)) : 0));
 
   return (
     <div className="plans-page mx-auto w-full max-w-6xl pb-8">
       <header className="plans-heading">
         <div>
-          <p className="plans-eyebrow"><span aria-hidden="true" />PLANOS CALCULA AÍ</p>
-          <h1 className="font-display">Precifique melhor.<br /><span>Abra espaço para crescer.</span></h1>
-          <p className="plans-intro">Mais receitas, custos organizados e fichas técnicas para acompanhar sua produção.</p>
+          <h1 className="font-display">Escolha seu <span>plano</span></h1>
+          <p className="plans-intro">{manageSubscription
+            ? 'Valores para novas assinaturas. Seu preço atual continua o mesmo se você mantiver o plano.'
+            : 'Compare os recursos e escolha o que funciona para a sua cozinha.'}</p>
         </div>
         <aside className="plans-account" aria-label="Seu plano e acesso" data-compact={access.isTrial && !access.trialExpired}>
           {access.loading || loading ? <p role="status">Conferindo seu plano…</p> : access.error ? <>
             <p className="font-semibold">Não conseguimos conferir sua conta.</p>
             <Button variant="outline" size="sm" onClick={() => void access.refresh()}>Tentar novamente</Button>
           </> : <>
-            <p className="plans-account-label">{access.isTrial ? 'Seu teste grátis' : 'Seu plano atual'}</p>
+            <p className="plans-account-label">{access.isTrial ? 'Seu teste' : 'Seu plano atual'}</p>
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <strong className="font-display text-xl">{currentName}</strong>
               {access.isTrial && <span className="plans-account-tag">{access.trialExpired ? 'Teste encerrado' : `${access.daysRemaining} ${access.daysRemaining === 1 ? 'dia restante' : 'dias restantes'}`}</span>}
             </div>
-            <p className="plans-account-description text-sm leading-relaxed text-muted-foreground">{access.trialExpired
-              ? 'Continue de onde parou. Suas receitas e seus dados estão salvos.'
-              : access.isTrial ? 'Explore os recursos do Iniciante. Para continuar depois do teste, escolha um plano abaixo.'
-              : access.isBlocked ? 'Escolha como continuar. Seus dados permanecem nesta conta.'
-              : 'Seu negócio continua na mesma conta, mesmo quando o plano muda.'}</p>
+            {(access.trialExpired || access.isBlocked) && <p className="plans-account-description">Seus dados estão salvos.</p>}
             {manageSubscription && <button type="button" className="plans-text-link" onClick={() => void openCustomerPortal()} disabled={busy}>Gerenciar assinatura <ArrowRight className="h-4 w-4" aria-hidden="true" /></button>}
           </>}
         </aside>
@@ -94,11 +93,11 @@ const Planos = () => {
 
       <section aria-labelledby="plans-options-title">
         <div className="plans-toolbar">
-          <div><h2 id="plans-options-title" className="font-display text-lg font-bold">Qual é o momento do seu negócio?</h2><p className="plans-toolbar-description mt-1 text-sm text-muted-foreground">Compare os recursos e encontre seu próximo passo.</p></div>
+          <h2 id="plans-options-title" className="sr-only">Planos e períodos de cobrança</h2>
           <div className="plans-billing" role="group" aria-label="Período de cobrança">
             {(['monthly', 'yearly'] as Billing[]).map(option => <button key={option} type="button" aria-label={option === 'monthly' ? 'Cobrança mensal' : 'Cobrança anual'} aria-pressed={billing === option} onClick={() => setBilling(option)}>
               {option === 'monthly' ? 'Mensal' : 'Anual'}
-              {option === 'yearly' && hasAnnualSaving && <span>Economize</span>}
+              {option === 'yearly' && maxSaving > 0 && <span>Até {maxSaving}% a menos</span>}
             </button>)}
           </div>
         </div>
@@ -111,30 +110,29 @@ const Planos = () => {
           <Button variant="outline" className="mt-4" onClick={() => void reloadPlans()}>Carregar planos novamente</Button>
         </div> : <div className="plans-grid">
           {planos.map(plano => {
-            const isCurrent = accountKnown && !loading && currentPlan === plano.slug;
+            const isCurrent = accountKnown && !loading && (!access.isBlocked || access.isTrial) && currentPlan === plano.slug;
             const featured = plano.slug === 'professional';
-            const positioning = planPositioning[plano.slug];
+
             const saving = annualSaving(plano);
             const marketUnavailable = !planPriceAvailable(plano, billing);
             const annualUnavailable = billing === 'yearly' && plano.preco_centavos > 0 && plano.preco_anual_centavos <= 0;
             const price = precoDoPlano(plano, billing);
-            return <article key={plano.id} className={`plans-card ${featured ? 'plans-card-featured' : ''}`} aria-labelledby={`plan-${plano.slug}`} data-current={isCurrent}>
+            const benefits = planBenefits(plano).filter(item => !/suporte/i.test(item.label));
+            if (plano.slug !== 'lite') benefits.push({ label: featured ? 'Suporte pelo WhatsApp' : 'Suporte prioritário', included: true });
+            return <article data-plan={plano.slug} key={plano.id} className={`plans-card ${featured ? 'plans-card-featured' : ''}`} aria-labelledby={`plan-${plano.slug}`} data-current={isCurrent}>
               <div className="plans-card-heading">
-                <p className="plans-card-audience">{positioning?.audience || 'Para o seu negócio'}</p>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 id={`plan-${plano.slug}`} className="font-display text-2xl font-bold">{plano.nome_publico}</h3>
-                  {isCurrent && <span className="plans-current-tag">{access.isTrial ? 'Seu plano no teste' : 'Seu plano atual'}</span>}
-                </div>
-                <p className="plans-card-description">{positioning?.description || plano.descricao}</p>
+                <div className="plans-chef" aria-hidden="true" />
+                {isCurrent && <span className="plans-current-tag">{access.isTrial ? 'Seu plano no teste' : 'Seu plano atual'}</span>}
+                <h3 id={`plan-${plano.slug}`}>{plano.nome_publico}</h3>
               </div>
               <div className="plans-price-block" aria-live="polite" aria-atomic="true">
-                <div className="plans-price">{marketUnavailable ? <strong className="text-xl">{t('regional.pricePending')}</strong> : annualUnavailable ? <strong className="text-xl">Anual indisponível</strong> : <><strong>{formatPreco(price, plano.moeda)}</strong>{price > 0 && <span>/{billing === 'yearly' ? 'ano' : 'mês'}</span>}</>}</div>
+                <div className="plans-price">{marketUnavailable ? <strong className="text-xl">{t('regional.pricePending')}</strong> : annualUnavailable ? <strong className="text-xl">Anual indisponível</strong> : <><strong key={billing}>{formatPreco(billing === 'yearly' ? Math.round(price / 12) : price, plano.moeda)}</strong>{price > 0 && <span>/mês</span>}</>}</div>
                 <p className="plans-price-note">{marketUnavailable ? t('regional.billingPending') : annualUnavailable ? 'Você pode escolher a cobrança mensal.' : billing === 'yearly' && price > 0
-                  ? `${formatPreco(price, plano.moeda)} cobrados por ano. Equivale a ${formatPreco(Math.round(price / 12), plano.moeda)}/mês.`
+                  ? `${formatPreco(price, plano.moeda)} cobrados por ano`
                   : price > 0 ? 'Cobrança mensal.' : 'Sem cobrança.'}</p>
-                <p className="plans-saving">{saving > 0 && !annualUnavailable ? billing === 'yearly'
-                  ? <>Economia de <strong>{formatPreco(saving, plano.moeda)}</strong> em relação a 12 mensalidades.</>
-                  : <>No anual, economize <strong>{formatPreco(saving, plano.moeda)}</strong> por ano.</> : '\u00a0'}</p>
+                {saving > 0 && !annualUnavailable && !marketUnavailable && (
+                  <p className="plans-saving">{billing === 'yearly' ? 'Economia de ' : 'No anual, poupe '}<strong>{formatPreco(saving, plano.moeda)}</strong> por ano</p>
+                )}
               </div>
               <Button className="plans-select-button" onClick={() => void handleSelectPlan(plano)} disabled={busy || loading || access.loading || access.error || annualUnavailable || (marketUnavailable && !manageSubscription)} aria-busy={processingPlan === plano.slug}>
                 {processingPlan === plano.slug ? <><Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />Abrindo…</>
@@ -142,9 +140,8 @@ const Planos = () => {
                   : <>Escolher {plano.nome_publico}<ArrowRight className="h-4 w-4" aria-hidden="true" /></>}
               </Button>
               <div className="plans-card-features">
-                <p className="mb-4 text-xs font-semibold uppercase tracking-wider">O que você tem à mão</p>
-                <ul className="space-y-3.5">
-                  {planBenefits(plano).map(benefit => <li key={benefit.label} className="flex items-start gap-2.5 text-sm leading-relaxed" data-included={benefit.included}>
+                <ul className="plans-list">
+                  {benefits.map(benefit => <li key={benefit.label} className="flex items-start gap-2.5 text-sm leading-relaxed" data-included={benefit.included}>
                     {benefit.included ? <Check className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> : <Minus className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />}
                     <span>{benefit.label}</span>
                   </li>)}
@@ -158,7 +155,7 @@ const Planos = () => {
       </section>
 
       {!planosLoading && !plansError && planos.length > 0 && <section className="plans-comparison" aria-labelledby="plans-comparison-title">
-        <div className="plans-section-heading"><p className="plans-section-kicker">CADA DETALHE CONTA</p><h2 id="plans-comparison-title" className="font-display text-2xl font-bold">Veja o que muda em cada plano.</h2><p className="mt-2 text-sm text-muted-foreground">Os limites abaixo valem para a sua conta.</p></div>
+        <div className="plans-section-heading"><p className="plans-section-kicker">COMPARATIVO</p><h2 id="plans-comparison-title" className="font-display text-2xl font-bold">Compare os limites</h2></div>
         <div className="plans-table-scroll" role="region" aria-label="Comparação de recursos dos planos" tabIndex={0}>
           <table className="plans-table">
             <caption className="sr-only">{localizeText("Limites de receitas, matérias-primas, precificação, fichas técnicas e estoque por plano.")}</caption>
@@ -170,7 +167,7 @@ const Planos = () => {
       </section>}
 
       <section className="plans-faq" aria-labelledby="plans-faq-title">
-        <div><p className="plans-section-kicker">ANTES DE ESCOLHER</p><h2 id="plans-faq-title" className="font-display text-2xl font-bold">Pode ficar tranquilo.</h2><p className="mt-3 text-sm leading-relaxed text-muted-foreground">Você dá o próximo passo sem perder o trabalho que já fez.</p></div>
+        <div><h2 id="plans-faq-title" className="font-display text-2xl font-bold">Dúvidas frequentes</h2></div>
         <div>
           {[
             { question: 'O que acontece com minhas receitas quando eu assino?', answer: 'Você continua na mesma conta. Receitas, matérias-primas e histórico permanecem salvos. Os recursos do plano escolhido são liberados após a confirmação do pagamento.' },
