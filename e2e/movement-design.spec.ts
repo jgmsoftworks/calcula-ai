@@ -201,7 +201,7 @@ test('downloads every matching fridge recipe to Excel with numeric costs and qua
     estoque_atual: i === 25 ? 1.5 : 4, estoque_minimo: 2,
     receita: {
       id: `receita-${i}`, nome: i < 24 ? `Bolo ${i}` : 'Recheio de Natal', numero_sequencial: 100 + i,
-      tipo_produto: i === 26 ? null : { nome: 'Recheios' },
+      tipo_produto: i === 26 ? null : i < 24 ? { id: 'cakes', nome: 'Bolos' } : { id: 'fillings', nome: 'Recheios' },
       markup: { tipo: i >= 25 ? 'sub_receita' : 'normal' }, rendimento_valor: i === 26 ? null : 2,
       ingredientes: [{ quantidade: 1, produto: { custo_unitario: 12.2532 } }],
     },
@@ -231,11 +231,15 @@ test('downloads every matching fridge recipe to Excel with numeric costs and qua
   const search = page.getByRole('textbox', { name: 'Buscar na Geladeira' });
   await search.fill('natal');
   await page.getByRole('combobox', { name: 'Tipo de receita' }).click();
-  await page.getByRole('option', { name: 'Sub-receitas' }).click();
+  await expect(page.getByRole('option', { name: 'Bolos', exact: true })).toBeVisible();
+  await expect(page.getByRole('option', { name: 'Sem tipo', exact: true })).toBeVisible();
+  await page.getByRole('option', { name: 'Recheios', exact: true }).click();
+  await expect(page.getByText('2 receitas', { exact: true })).toBeVisible();
   await page.getByRole('combobox', { name: 'Filtrar saldo' }).click();
   await page.getByRole('option', { name: 'Abaixo do mínimo' }).click();
   const sheet = await downloadSheet();
   const rows = utils.sheet_to_json<unknown[]>(sheet, { header: 1 });
+  expect(rows).toContainEqual(['Filtros: Busca: natal | Tipo: Recheios | Abaixo do mínimo']);
   expect(rows).toContainEqual(['Receita', 'Código', 'Tipo', 'Unidade', 'Quantidade', 'Mínimo', 'Custo por unidade (R$)', 'Custo armazenado (R$)']);
   const cost = 12.2532 / 2;
   expect(rows.filter(row => row.length === 8 && typeof row[1] === 'number')).toEqual([

@@ -35,8 +35,12 @@ a categoria pelo nome da receita. Os testes verificam seleção, troca de etapas
 envio, reabertura e persistência SQL na criação e na edição.
 
 A coluna Tipo da Geladeira e o resumo mobile exibem `tipo_produto.nome`, com
-“Sem tipo” quando ausente. A distinção receita final/sub-receita continua na
-classificação do markup e no filtro Tipo de receita. Custos e saldos não mudam.
+“Sem tipo” quando ausente. Desde 18/12/2026, o filtro Tipo de receita usa as
+categorias dos itens da Geladeira pelo ID de `tipo_produto`, sem duplicatas,
+com a opção “Sem tipo” quando há itens sem categoria. As opções vêm da lista
+completa, independentemente da busca, do saldo e da página. A exportação Excel
+usa o mesmo filtro e informa a categoria selecionada. A distinção receita
+final/sub-receita continua na classificação do markup. Custos e saldos não mudam.
 Em Movimentações, os cartões dos itens da Geladeira também mostram esse tipo
 abaixo do nome, no lugar do texto genérico “Geladeira”, com a mesma indicação
 “Sem tipo” quando ausente. O dado vem da receita já carregada na consulta.
