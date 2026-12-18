@@ -5,7 +5,7 @@ import { useAuth } from '@/hooks/useAuth';
 
 export interface AccountAccess {
   can_access: boolean;
-  reason: 'admin' | 'active' | 'trial_active' | 'trial_expired' | 'payment_required' | 'profile_missing';
+  reason: 'admin' | 'active' | 'trial_active' | 'trial_expired' | 'payment_required' | 'password_change_required' | 'profile_missing';
   server_now: string;
   access_mode: 'legacy' | 'trial' | 'subscription';
   plan: string;
@@ -60,6 +60,9 @@ export function useSubscriptionStatus() {
   return {
     loading: !!user && query.isPending,
     error: query.isError,
+    hasPlatformSupport: !!access && !query.isError && (access.is_admin || (
+      !isTrial && /^(professional|profissional|enterprise|empresarial)$/i.test(access.plan)
+    )),
     status: access?.subscription_status,
     accessBlockedAt: access?.access_blocked_at,
     isBlocked: !access?.is_admin && (!access?.can_access || trialExpired || graceExpired),

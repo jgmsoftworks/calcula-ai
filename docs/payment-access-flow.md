@@ -10,11 +10,20 @@ retorno só consulta o estado e não aceita uma senha nem autentica pelo ID da c
 | Situação | Conta e plano | E-mail |
 | --- | --- | --- |
 | Checkout concluído, pagamento pendente | Não cria conta nem libera plano | Aguardando aprovação |
-| Pagamento aprovado, cliente novo | Cria conta com senha inicial aleatória e individual; vincula o plano | E-mail usado na compra, senha inicial, botão de login e recomendação de troca no perfil |
+| Pagamento aprovado, cliente novo | Cria conta com senha inicial aleatória e individual; vincula o plano | E-mail usado na compra, senha inicial, botão de login e troca obrigatória antes de usar o painel |
 | Pagamento aprovado, conta existente | Mantém a conta e a senha; atualiza o plano | Login em calculaaibr.com |
 | Teste contratado ativo | Libera somente o período contratado | Explica que o teste começou, sem afirmar que houve cobrança |
 | Pagamento assíncrono recusado | Não libera novo acesso | Orientação para conferir o pagamento |
 | Renovação / conversão do teste | Sincroniza período e status | Confirmação da cobrança ou aviso de falha |
+
+## Venda direta · 18/12/2026
+
+Os seis links em BRL foram conferidos na Stripe. Nenhum oferece teste. O mensal do
+Iniciante conserva o link e exige pagamento imediato. O webhook cria a conta com
+`app_metadata.billing_signup_id` somente para novos compradores. O acesso é
+bloqueado até uma alteração efetiva da senha no Auth. Recuperação de senha também
+atende à exigência. O cadastro isolado não concede teste. Contas anteriores e
+renovações conservam suas regras. Revisar ao mudar o checkout ou o provedor de login.
 
 ## Configuração antes de ativar
 

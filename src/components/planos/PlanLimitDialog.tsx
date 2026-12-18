@@ -41,7 +41,7 @@ export default function PlanLimitDialog({ feature, result, onClose, onReturnFocu
         </DialogTitle>
         <DialogDescription className="mt-3 text-sm leading-relaxed">
           {blockedPdf
-            ? `O plano ${plan}, inclusive durante o teste grátis, não inclui baixar ou imprimir fichas técnicas. Conheça os planos que liberam esse recurso.`
+            ? `O plano ${plan} não inclui baixar ou imprimir fichas técnicas. Conheça os planos que liberam esse recurso.`
             : `Você atingiu o limite de ${result.maxAllowed !== undefined ? `${result.maxAllowed} ` : ''}${featureNames[feature]} do plano ${plan}. Escolha um plano com mais espaço para continuar criando.`}
         </DialogDescription>
         <p className="mt-3 text-xs text-muted-foreground">{localizeText("Tudo o que você já cadastrou continua salvo.")}</p>

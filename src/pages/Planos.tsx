@@ -174,7 +174,7 @@ const Planos = () => {
         <div>
           {[
             { question: 'O que acontece com minhas receitas quando eu assino?', answer: 'Você continua na mesma conta. Receitas, matérias-primas e histórico permanecem salvos. Os recursos do plano escolhido são liberados após a confirmação do pagamento.' },
-            { question: 'Como funcionam os 7 dias grátis?', answer: 'O teste oferece os recursos e limites do plano Iniciante por 7 dias, sem cobrança automática. Fichas técnicas em PDF não estão incluídas. Ao terminar, escolha e pague um plano para continuar; seus dados ficam preservados.' },
+            { question: 'Quando começa o acesso?', answer: 'Após a confirmação do pagamento pela Stripe. Se você já tem conta, entre com o mesmo e-mail e senha.' },
             { question: 'Qual é a diferença entre mensal e anual?', answer: 'No mensal, a cobrança é a cada mês. No anual, o valor total exibido é cobrado uma vez por ano. A economia mostrada compara o anual com 12 mensalidades do mesmo plano.' },
             { question: 'Posso mudar de plano depois?', answer: 'Sim. Com uma assinatura ativa, use “Gerenciar assinatura” para consultar as opções de mudança. Você confere os valores e as condições antes de confirmar.' },
           ].map(item => <details key={item.question}><summary>{item.question}<ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" /></summary><p>{item.answer}</p></details>)}

@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Lock, ArrowRight, CheckCircle } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -19,7 +20,9 @@ const ResetPassword = () => {
   const navigate = useNavigate();
   const [activation] = useState(() => new URLSearchParams(window.location.hash.slice(1)));
   const [activationVerified, setActivationVerified] = useState(false);
-  const isSetup = activation.get('setup') === '1';
+  const { user, signOut } = useAuth();
+  const temporary = Boolean(user?.app_metadata?.billing_signup_id);
+  const isSetup = temporary || activation.get('setup') === '1';
   const { toast } = useToast();
 
   useEffect(() => {
@@ -78,6 +81,19 @@ const ResetPassword = () => {
         throw error;
       }
 
+      // The server clears the billing marker only when the password changes.
+      if (sessionData.session.user.app_metadata?.billing_signup_id) {
+        const { data, error: refreshError } = await supabase.auth.refreshSession();
+        if (refreshError || !data.user || data.user.app_metadata?.billing_signup_id) {
+          await signOut();
+          navigate('/auth', { replace: true });
+          toast({ title: 'Senha alterada. Entre novamente com a nova senha.' });
+          return;
+        }
+        window.location.replace('/?welcome=true');
+        return;
+      }
+
       toast({
         title: localizeText("Senha atualizada!"),
         description: localizeText("Sua senha foi redefinida com sucesso"),
@@ -119,7 +135,7 @@ const ResetPassword = () => {
               {isSetup ? 'Defina sua senha' : 'Redefinir Senha'}
             </h1>
             <p className="text-muted-foreground">
-              {isSetup ? 'Sua conta está pronta. Crie sua senha pessoal para começar.' : 'Digite sua nova senha abaixo'}
+              {temporary ? 'Troque a senha temporária recebida por e-mail para acessar a Calcula Aí.' : isSetup ? 'Sua conta está pronta. Crie sua senha pessoal para começar.' : 'Digite sua nova senha abaixo'}
             </p>
           </div>
 
@@ -193,6 +209,7 @@ const ResetPassword = () => {
                   )}
                 </Button>
               </form>
+              {temporary && <Button type="button" className="w-full mt-3" variant="ghost" disabled={loading} onClick={async () => { await signOut(); navigate('/auth', { replace: true }); }}>Sair da conta</Button>}
             </CardContent>
           </Card>
         </div>
