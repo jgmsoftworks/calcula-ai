@@ -215,21 +215,53 @@
   font-size: 19px;
 }
 .plans-price-note {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--mut);
-  margin: 5px 0 9px;
+  margin: 3px 0 15px;
 }
 .plans-saving {
-  color: #07624b;
-  background: #ddfaed;
-  display: inline-block;
-  font-size: 12px;
-  padding: 4px 9px;
-  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 14px;
+  border-radius: 15px;
+  color: #075c46;
+  background: linear-gradient(112deg, #dcfbed, #c1f5e2);
+  box-shadow: inset 0 0 0 1px #029a6a26;
+}
+.plans-saving > svg { flex-shrink: 0; }
+.plans-saving > span {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.plans-saving strong {
+  display: block;
+  font: 800 clamp(21px, 2.2cqi, 26px)/1.2 var(--font-display);
+  letter-spacing: -.04em;
+  white-space: nowrap;
+}
+.plans-saving small {
+  margin-left: auto;
+  padding: 4px 8px;
+  border-radius: 20px;
+  font-weight: 700;
+  font-size: 13px;
+  background: #06644c;
+  color: white;
 }
 .plans-card-featured .plans-saving {
-  color: #96f7d5;
-  background: #37d9ad21;
+  background: linear-gradient(110deg, #8ef8d9, #53edba);
+  color: #073f38;
+}
+@container plans (min-width: 780px) and (max-width: 970px) {
+  .plans-saving { padding: 10px; gap: 7px; }
+  .plans-saving > svg { width: 20px; }
+  .plans-saving small { font-size: 11px; padding: 4px 6px; }
+}
+@container plans (max-width: 335px) {
+  .plans-saving { padding: 10px; gap: 7px; }
+  .plans-saving > svg { width: 20px; }
 }
 .plans-page .plans-select-button {
   width: 100%;

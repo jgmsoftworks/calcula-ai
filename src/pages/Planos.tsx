@@ -2,7 +2,7 @@ import { localizeText } from '@/i18n/localizeText';
 import { useTranslation as usePortugalTranslation } from 'react-i18next';
 import { trackFunnel } from '@/lib/funnel-analytics';
 import { useState, useEffect } from 'react';
-import { ArrowRight, Check, ChevronDown, Loader2, LockKeyhole, Minus } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, Loader2, LockKeyhole, Minus, PiggyBank } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { usePlanLimits } from '@/hooks/usePlanLimits';
 import { usePlanos, formatPreco, planPriceAvailable, precoDoPlano, type Plano, type Billing } from '@/hooks/usePlanos';
@@ -131,7 +131,14 @@ const Planos = () => {
                   ? `${formatPreco(price, plano.moeda)} cobrados por ano`
                   : price > 0 ? 'Cobrança mensal.' : 'Sem cobrança.'}</p>
                 {saving > 0 && !annualUnavailable && !marketUnavailable && (
-                  <p className="plans-saving">{billing === 'yearly' ? 'Economia de ' : 'No anual, poupe '}<strong>{formatPreco(saving, plano.moeda)}</strong> por ano</p>
+                  <p className="plans-saving">
+                    <PiggyBank aria-hidden="true" size={27} />
+                    <span>
+                      {billing === 'yearly' ? 'Economia anual' : 'Economize no anual'}
+                      <strong>{formatPreco(saving, plano.moeda)}</strong>
+                    </span>
+                    <small>−{Math.floor(100 * saving / (12 * plano.preco_centavos))}%</small>
+                  </p>
                 )}
               </div>
               <Button className="plans-select-button" onClick={() => void handleSelectPlan(plano)} disabled={busy || loading || access.loading || access.error || annualUnavailable || (marketUnavailable && !manageSubscription)} aria-busy={processingPlan === plano.slug}>

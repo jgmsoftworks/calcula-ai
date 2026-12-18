@@ -63,6 +63,7 @@ describe('plans selection', () => {
     expect(screen.getByRole('button', { name: 'Cobrança anual' })).toHaveAttribute('aria-pressed', 'true');
     expect(within(card('Profissional')).getByText('R$ 23,33')).toBeVisible();
     expect(within(card('Profissional')).getByText('R$ 280,00 cobrados por ano')).toBeVisible();
+    expect(within(card('Profissional')).getByText('Economia anual')).toBeVisible();
     expect(within(card('Profissional')).getByText('R$ 78,80')).toBeVisible();
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Escolher Profissional' })); });
     expect(mocks.createCheckout).toHaveBeenCalledExactlyOnceWith('professional', 'yearly', 'parceiro');
@@ -114,3 +115,4 @@ describe('plans selection', () => {
     expect(screen.queryByRole('table')).toBeNull();
   });
 });
+
