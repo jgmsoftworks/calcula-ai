@@ -163,8 +163,8 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   return (
     <SidebarProvider className={isMovementWorkspace || isProductEditor ? 'h-dvh min-h-0 flex-col overflow-hidden' : 'flex-col'}>
       <SubscriptionStatusGate>
-      {!isAdmin && location.pathname === '/' && new URLSearchParams(location.search).get('welcome') === 'true' && (
-        <FirstWelcome support={access.hasPlatformSupport} />
+      {!access.loading && !access.error && !access.isBlocked && (
+        <FirstWelcome key={user.id} support={access.hasPlatformSupport} admin={isAdmin} />
       )}
       <div className={`flex w-full min-w-0 bg-background ${isMovementWorkspace || isProductEditor ? 'relative min-h-0 flex-1 overflow-hidden' : 'min-h-svh overflow-x-clip'}`}>
         <AppSidebar contained={isMovementWorkspace || isProductEditor} />
