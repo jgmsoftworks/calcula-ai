@@ -249,14 +249,12 @@
 }
 .public-home .site-grid,
 .public-home .site-pair,
-.public-home .site-faq,
-.public-home .site-features {
+.public-home .site-faq {
   display: grid;
   gap: 20px;
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-.public-home .site-grid,
-.public-home .site-features {
+.public-home .site-grid {
   margin-top: 36px;
 }
 .public-home .site-pair {
@@ -340,37 +338,6 @@
 }
 .public-home .site-card p {
   font-size: 15px;
-}
-.site-features .site-icon {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
-  color: #96dcff;
-  background: #42aaff20;
-  margin-bottom: 24px;
-}
-.site-features article:nth-child(3n + 2) .site-icon {
-  color: #dfb3ff;
-  background: #a66aff27;
-}
-.site-features article:nth-child(3n) .site-icon {
-  color: #ffb7b1;
-  background: #ff798625;
-}
-.site-features article:last-child {
-  grid-column: 1/-1;
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  padding-block: 18px;
-}
-.site-features article:last-child :is(p, .site-icon) {
-  margin: 0;
-}
-.site-features article:last-child .site-icon {
-  flex: none;
 }
 .public-home .site-steps .site-card {
   padding-top: 108px;
@@ -547,9 +514,6 @@
     margin-inline: auto;
     max-width: 56ch;
   }
-  .public-home .site-features {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .public-home .site-footer-layout {
     flex-direction: column;
   }
@@ -599,30 +563,6 @@
   }
 }
 @media (max-width: 560px) {
-  .public-home .site-features {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
-  .site-features .site-card,
-  .site-features .site-card:last-child {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 6px 14px;
-    align-items: start;
-    background: none;
-    border: 0;
-    border-top: 1px solid var(--site-line);
-    border-radius: 0;
-    padding: 21px 0;
-  }
-  .site-features .site-card .site-icon {
-    grid-row: span 2;
-    margin: 0;
-  }
-  .site-features .site-card p {
-    margin: 0;
-    font-size: 14px;
-  }
   .public-home .site-hero h1 {
     font-size: clamp(31px, 9.85vw, 48px);
   }
@@ -719,5 +659,121 @@
   .public-home .site-nav,
   .public-home .site-segments {
     width: min(1340px, calc(100% - 96px));
+  }
+}
+.public-home #produto {
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 56%, #493485, transparent 65%), var(--site-soft);
+  padding-block: clamp(36px, 4vw, 60px);
+}
+#produto .site-label {
+  justify-content: center;
+}
+#produto .site-label::after {
+  content: '';
+  width: 25px;
+  height: 3px;
+  border-radius: 4px;
+  background: var(--rainbow);
+}
+.site-feature-viewport {
+  overflow: hidden;
+  cursor: grab;
+}
+.site-feature-viewport:active {
+  cursor: grabbing;
+}
+.site-feature-track {
+  display: flex;
+  touch-action: pan-y pinch-zoom;
+  padding-block: 36px;
+}
+.site-feature-slide {
+  flex: 0 0 33.333333%;
+  min-width: 0;
+  padding-inline: 6px;
+}
+.site-feature-art {
+  position: relative;
+  overflow: hidden;
+  border-radius: 6%;
+  opacity: 0.72;
+  transform: scale(0.9);
+  transition:
+    transform 0.55s ease,
+    opacity 0.55s ease,
+    box-shadow 0.55s ease;
+}
+.site-feature-art img {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+.site-feature-slide[data-active='true'] .site-feature-art {
+  transform: scale(1);
+  opacity: 1;
+  box-shadow:
+    0 10px 32px #09082070,
+    0 0 24px #a283ff66;
+}
+.site-feature-controls,
+.site-feature-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.site-feature-controls {
+  gap: clamp(4px, 1vw, 16px);
+}
+.site-feature-controls button {
+  display: grid;
+  place-items: center;
+  height: 42px;
+  width: 42px;
+  padding: 0;
+  border-radius: 50%;
+  background: #ffffff0d;
+  border: 1px solid #ffffff36;
+  color: white;
+}
+.site-feature-dots button {
+  width: clamp(24px, 3vw, 32px);
+  background: none;
+  border: none;
+}
+.site-feature-dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 12px;
+  background: #8186a7;
+}
+.site-feature-dots [aria-current] span {
+  width: 22px;
+  background: var(--rainbow);
+}
+.site-feature-controls button:hover {
+  background: #ac99ff36;
+}
+@media (max-width: 1000px) {
+  .site-feature-slide {
+    flex-basis: min(430px, 84vw);
+  }
+  .site-feature-viewport {
+    margin-inline: -18px;
+  }
+}
+@media (max-width: 560px) {
+  .site-feature-track {
+    padding-block: 24px;
+  }
+  .site-feature-controls > button {
+    width: 34px;
+    height: 34px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-feature-art {
+    transition: none;
   }
 }

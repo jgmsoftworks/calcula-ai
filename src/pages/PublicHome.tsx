@@ -2,14 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   ArrowRight,
-  BarChart3,
-  Calculator,
-  CalendarDays,
   ChevronDown,
-  ClipboardList,
-  Coins,
-  Package,
-  Percent,
   CakeSlice,
   ChefHat,
   MoveRight,
@@ -25,6 +18,7 @@ import { useBusinessRegion } from '@/contexts/BusinessRegionContext';
 import { planPriceAvailable, precoDoPlano, usePlanos } from '@/hooks/usePlanos';
 import type { Billing, PlanSlug } from '@/hooks/usePlanos';
 import { useVisibleLoopVideo } from '@/hooks/useVisibleLoopVideo';
+import { FeatureCarousel } from './FeatureCarousel';
 import './PublicHome.css';
 
 const mobileMascots = { src: mobileMascotVideo, media: '(max-width: 800px)' };
@@ -96,20 +90,6 @@ function SliceExample() {
     </section>
   );
 }
-
-const features = [
-  [
-    ClipboardList,
-    'Fichas técnicas',
-    'Padronize ingredientes, preparo e rendimento. Confira o custo de cada receita.',
-  ],
-  [Coins, 'Custos da operação', 'Reúna despesas fixas, folha de pagamento e encargos de venda.'],
-  [Package, 'Estoque', 'Acompanhe entradas, saídas, perdas e o histórico de movimentações.'],
-  [Calculator, 'Precificação', 'Calcule o preço por produto e compare o resultado em cada canal de venda.'],
-  [Percent, 'Markup', 'Considere despesas, taxas e margem desejada ao formar o preço.'],
-  [BarChart3, 'Produtividade', 'Acompanhe o desempenho da produção e o que sai da cozinha.'],
-  [CalendarDays, 'Rotina da cozinha', 'Organize o cronograma e acompanhe as tarefas da equipe.'],
-] as const;
 
 const segments = [
   'Docerias',
@@ -384,17 +364,7 @@ export default function PublicHome() {
             <h2 id="site-product-title">
               Da ficha técnica <span>ao preço de venda.</span>
             </h2>
-            <div className="site-features">
-              {features.map(([Icon, title, text]) => (
-                <article className="site-card" key={title}>
-                  <span className="site-icon">
-                    <Icon size={21} aria-hidden="true" />
-                  </span>
-                  <h3>{title}</h3>
-                  <p>{text}</p>
-                </article>
-              ))}
-            </div>
+            <FeatureCarousel />
           </div>
         </section>
 
