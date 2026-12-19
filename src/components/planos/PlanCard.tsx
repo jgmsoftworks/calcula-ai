@@ -1,86 +1,99 @@
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Check, Crown, Zap, CreditCard, Gift } from 'lucide-react';
-import { PlanType } from '@/hooks/usePlanLimits';
-import { Plano, planPriceAvailable, formatPreco } from '@/hooks/usePlanos';
+import type { ReactNode } from 'react';
+import { Check, Minus, PiggyBank } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { formatPreco, planPriceAvailable, precoDoPlano, type Plano, type Billing } from '@/hooks/usePlanos';
+import { annualSaving, planBenefits } from './plan-presentation';
+import './plans.css';
 
 interface PlanCardProps {
   plano: Plano;
-  currentPlan: PlanType;
-  onSelectPlan: (plan: string) => void;
-  loading?: boolean;
+  billing: Billing;
+  currentLabel?: string;
+  children: ReactNode;
+  publicOffer?: boolean;
 }
 
-const PlanIcon = ({ planType }: { planType: string }) => {
-  switch (planType) {
-    case 'lite':
-      return <Gift className="h-5 w-5 text-[#0483e4]" />;
-    case 'professional':
-      return <Zap className="h-5 w-5 text-primary" />;
-    case 'enterprise':
-      return <Crown className="h-5 w-5 text-yellow-500" />;
-    default:
-      return null;
-  }
-};
+export function PlanCard({ plano, billing, currentLabel, children, publicOffer }: PlanCardProps) {
+  const { t } = useTranslation();
+  const featured = plano.slug === 'professional';
 
-export const PlanCard = ({ plano, currentPlan, onSelectPlan, loading }: PlanCardProps) => {
-  const isCurrentPlan = currentPlan === plano.slug;
-
+  const saving = annualSaving(plano);
+  const marketUnavailable =
+    !planPriceAvailable(plano, billing) || (publicOffer && precoDoPlano(plano, billing) <= 0);
+  const annualUnavailable =
+    billing === 'yearly' && plano.preco_centavos > 0 && plano.preco_anual_centavos <= 0;
+  const price = precoDoPlano(plano, billing);
+  const benefits = planBenefits(plano).filter((item) => !/suporte/i.test(item.label));
+  if (plano.slug !== 'lite')
+    benefits.push({ label: featured ? 'Suporte pelo WhatsApp' : 'Suporte prioritário', included: true });
   return (
-    <Card className={`relative transition-all duration-200 ${
-      isCurrentPlan ? 'ring-2 ring-primary shadow-lg' : 'hover:shadow-md'
-    } ${plano.slug === 'professional' ? 'border-primary' : ''}`}>
-      {plano.slug === 'professional' && (
-        <Badge className="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-primary text-primary-foreground">
-          Mais Popular
-        </Badge>
-      )}
-
-      <CardHeader className="text-center pb-4">
-        <div className="flex items-center justify-center gap-2 mb-2">
-          <PlanIcon planType={plano.slug} />
-          <CardTitle className="text-xl">{plano.nome_publico}</CardTitle>
+    <article
+      data-plan={plano.slug}
+      className={`plans-card ${featured ? 'plans-card-featured' : ''}`}
+      aria-labelledby={`plan-${plano.slug}`}
+      data-current={Boolean(currentLabel)}
+    >
+      <div className="plans-card-heading">
+        <div className="plans-chef" aria-hidden="true" />
+        {currentLabel && <span className="plans-current-tag">{currentLabel}</span>}
+        <h3 id={`plan-${plano.slug}`}>{plano.nome_publico}</h3>
+      </div>
+      <div className="plans-price-block" aria-live="polite" aria-atomic="true">
+        <div className="plans-price">
+          {marketUnavailable ? (
+            <strong className="text-xl">{t('regional.pricePending')}</strong>
+          ) : annualUnavailable ? (
+            <strong className="text-xl">Anual indisponível</strong>
+          ) : (
+            <>
+              <strong key={billing}>
+                {formatPreco(billing === 'yearly' ? Math.round(price / 12) : price, plano.moeda)}
+              </strong>
+              {price > 0 && <span>/mês</span>}
+            </>
+          )}
         </div>
-
-        <div className="flex items-baseline justify-center gap-1">
-          <span className="text-3xl font-bold">{planPriceAvailable(plano) ? formatPreco(plano.preco_centavos, plano.moeda) : 'Preço em definição'}</span>
-          {plano.preco_centavos > 0 && <span className="text-muted-foreground">/mês</span>}
-        </div>
-      </CardHeader>
-
-      <CardContent className="space-y-4">
-        <ul className="space-y-2">
-          {plano.features.map((feature, index) => (
-            <li key={index} className="flex items-start gap-2">
-              <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
-              <span className="text-sm">{feature}</span>
+        <p className="plans-price-note">
+          {marketUnavailable
+            ? t('regional.billingPending')
+            : annualUnavailable
+              ? 'Você pode escolher a cobrança mensal.'
+              : billing === 'yearly' && price > 0
+                ? `${formatPreco(price, plano.moeda)} cobrados por ano`
+                : price > 0
+                  ? 'Cobrança mensal.'
+                  : 'Sem cobrança.'}
+        </p>
+        {saving > 0 && !annualUnavailable && !marketUnavailable && (
+          <p className="plans-saving">
+            <PiggyBank aria-hidden="true" size={27} />
+            <span>
+              {billing === 'yearly' ? 'Economia anual' : 'Economize no anual'}
+              <strong>{formatPreco(saving, plano.moeda)}</strong>
+            </span>
+            <small>−{Math.floor((100 * saving) / (12 * plano.preco_centavos))}%</small>
+          </p>
+        )}
+      </div>
+      {children}
+      <div className="plans-card-features">
+        <ul className="plans-list">
+          {benefits.map((benefit) => (
+            <li
+              key={benefit.label}
+              className="flex items-start gap-2.5 text-sm leading-relaxed"
+              data-included={benefit.included}
+            >
+              {benefit.included ? (
+                <Check className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              ) : (
+                <Minus className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              )}
+              <span>{benefit.label}</span>
             </li>
           ))}
         </ul>
-
-        <Button
-          className="w-full"
-          variant={isCurrentPlan ? 'secondary' : 'default'}
-          onClick={() => onSelectPlan(plano.slug)}
-          disabled={loading || !planPriceAvailable(plano, 'monthly')}
-        >
-          {loading ? 'Carregando...' :
-           isCurrentPlan ? (
-             <>
-               <CreditCard className="h-4 w-4 mr-2" />
-               Gerenciar Assinatura
-             </>
-           ) : 'Selecionar Plano'}
-        </Button>
-
-        {isCurrentPlan && (
-          <Badge className="w-full justify-center" variant="secondary">
-            Ativo
-          </Badge>
-        )}
-      </CardContent>
-    </Card>
+      </div>
+    </article>
   );
-};
+}

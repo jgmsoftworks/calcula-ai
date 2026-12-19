@@ -2,17 +2,17 @@ import { localizeText } from '@/i18n/localizeText';
 import { useTranslation as usePortugalTranslation } from 'react-i18next';
 import { trackFunnel } from '@/lib/funnel-analytics';
 import { useState, useEffect } from 'react';
-import { ArrowRight, Check, ChevronDown, Loader2, LockKeyhole, Minus, PiggyBank } from 'lucide-react';
+import { ArrowRight, ChevronDown, Loader2, LockKeyhole } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { usePlanLimits } from '@/hooks/usePlanLimits';
-import { usePlanos, formatPreco, planPriceAvailable, precoDoPlano, type Plano, type Billing } from '@/hooks/usePlanos';
+import { usePlanos, planPriceAvailable, precoDoPlano, type Plano, type Billing } from '@/hooks/usePlanos';
 import { useStripe } from '@/hooks/useStripe';
 import { useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslation } from 'react-i18next';
 import { planDisplayName } from '@/lib/plan-names';
-import { annualSaving, comparisonRows, limitLabel, planBenefits } from '@/components/planos/plan-presentation';
-import '@/components/planos/plans.css';
+import { annualSaving, comparisonRows, limitLabel } from '@/components/planos/plan-presentation';
+import { PlanCard } from '@/components/planos/PlanCard';
 
 const Planos = () => {
   usePortugalTranslation();
@@ -111,50 +111,16 @@ const Planos = () => {
         </div> : <div className="plans-grid">
           {planos.map(plano => {
             const isCurrent = accountKnown && !loading && (!access.isBlocked || access.isTrial) && currentPlan === plano.slug;
-            const featured = plano.slug === 'professional';
-
-            const saving = annualSaving(plano);
             const marketUnavailable = !planPriceAvailable(plano, billing);
             const annualUnavailable = billing === 'yearly' && plano.preco_centavos > 0 && plano.preco_anual_centavos <= 0;
-            const price = precoDoPlano(plano, billing);
-            const benefits = planBenefits(plano).filter(item => !/suporte/i.test(item.label));
-            if (plano.slug !== 'lite') benefits.push({ label: featured ? 'Suporte pelo WhatsApp' : 'Suporte prioritário', included: true });
-            return <article data-plan={plano.slug} key={plano.id} className={`plans-card ${featured ? 'plans-card-featured' : ''}`} aria-labelledby={`plan-${plano.slug}`} data-current={isCurrent}>
-              <div className="plans-card-heading">
-                <div className="plans-chef" aria-hidden="true" />
-                {isCurrent && <span className="plans-current-tag">{access.isTrial ? 'Seu plano no teste' : 'Seu plano atual'}</span>}
-                <h3 id={`plan-${plano.slug}`}>{plano.nome_publico}</h3>
-              </div>
-              <div className="plans-price-block" aria-live="polite" aria-atomic="true">
-                <div className="plans-price">{marketUnavailable ? <strong className="text-xl">{t('regional.pricePending')}</strong> : annualUnavailable ? <strong className="text-xl">Anual indisponível</strong> : <><strong key={billing}>{formatPreco(billing === 'yearly' ? Math.round(price / 12) : price, plano.moeda)}</strong>{price > 0 && <span>/mês</span>}</>}</div>
-                <p className="plans-price-note">{marketUnavailable ? t('regional.billingPending') : annualUnavailable ? 'Você pode escolher a cobrança mensal.' : billing === 'yearly' && price > 0
-                  ? `${formatPreco(price, plano.moeda)} cobrados por ano`
-                  : price > 0 ? 'Cobrança mensal.' : 'Sem cobrança.'}</p>
-                {saving > 0 && !annualUnavailable && !marketUnavailable && (
-                  <p className="plans-saving">
-                    <PiggyBank aria-hidden="true" size={27} />
-                    <span>
-                      {billing === 'yearly' ? 'Economia anual' : 'Economize no anual'}
-                      <strong>{formatPreco(saving, plano.moeda)}</strong>
-                    </span>
-                    <small>−{Math.floor(100 * saving / (12 * plano.preco_centavos))}%</small>
-                  </p>
-                )}
-              </div>
+            const currentLabel = isCurrent ? (access.isTrial ? 'Seu plano no teste' : 'Seu plano atual') : undefined;
+            return <PlanCard key={plano.id} plano={plano} billing={billing} currentLabel={currentLabel}>
               <Button className="plans-select-button" onClick={() => void handleSelectPlan(plano)} disabled={busy || loading || access.loading || access.error || annualUnavailable || (marketUnavailable && !manageSubscription)} aria-busy={processingPlan === plano.slug}>
                 {processingPlan === plano.slug ? <><Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />Abrindo…</>
                   : marketUnavailable && !manageSubscription ? t('regional.notAvailable') : annualUnavailable ? 'Indisponível no anual' : manageSubscription ? isCurrent ? 'Gerenciar meu plano' : 'Alterar assinatura'
                   : <>Escolher {plano.nome_publico}<ArrowRight className="h-4 w-4" aria-hidden="true" /></>}
               </Button>
-              <div className="plans-card-features">
-                <ul className="plans-list">
-                  {benefits.map(benefit => <li key={benefit.label} className="flex items-start gap-2.5 text-sm leading-relaxed" data-included={benefit.included}>
-                    {benefit.included ? <Check className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> : <Minus className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />}
-                    <span>{benefit.label}</span>
-                  </li>)}
-                </ul>
-              </div>
-            </article>;
+            </PlanCard>;
           })}
         </div>}
         {manageSubscription && <p className="mt-4 text-center text-sm text-muted-foreground">Ao alterar sua assinatura, você escolhe o novo plano e confere os valores na próxima tela.</p>}

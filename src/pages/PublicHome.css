@@ -257,26 +257,24 @@
 .public-home .site-steps h3 { display: inline; }
 .public-home .site-steps li::marker { color: hsl(var(--brand-azure)); font-weight: 800; }
 
-.public-home .site-billing {
-  display: inline-flex;
-  gap: 0.2rem;
-  margin-top: 1.4rem;
-  padding: 0.22rem;
-  border: 1px solid var(--site-line);
-  border-radius: 0.6rem;
+.public-home .site-offer {
+  background: radial-gradient(ellipse at 50% 42%, #39247480, transparent 65%), #090b17;
 }
-.public-home .site-billing button { min-height: 2.5rem; padding-inline: 1.25rem; border-radius: 0.4rem; font-size: 0.875rem; font-weight: 700; }
-.public-home .site-billing [aria-pressed="true"] { background: hsl(var(--brand-blue)); }
-.public-home .site-plan { display: flex; flex-direction: column; align-items: flex-start; }
-.public-home .site-plan-featured { border-color: hsl(var(--brand-azure) / 0.65); }
-.public-home .site-plan .site-price { color: var(--site-paper); margin-top: 1.3rem; }
-.public-home .site-price strong { font-size: 1.95rem; line-height: 1.1; letter-spacing: -0.045em; }
-.public-home .site-plan-note, .public-home .site-plan .site-plan-note { font-size: 0.875rem; }
-.public-home .site-benefits { display: grid; gap: 0.45rem; margin-block: 1.15rem auto; font-size: 0.875rem; }
-.public-home .site-benefits li { display: flex; align-items: baseline; gap: 0.5rem; }
-.public-home .site-benefits svg { flex: none; color: hsl(var(--brand-azure)); align-self: center; }
-.public-home .site-benefits li:not(:has(svg)) { color: var(--site-muted); padding-left: 1.5rem; }
-.public-home .site-plan .site-button { width: 100%; margin-top: 1.35rem; }
+.public-home .site-offer .plans-page {
+  --pc: #161b30;
+  --ink: #f9faff;
+  --mut: #cbd1e7;
+  --rule: #383e5a;
+}
+.site-offer #site-plans-title { max-width: none; text-align: center; }
+.site-offer .site-intro { margin: 14px auto 24px; text-align: center; }
+.site-offer .plans-billing { width: fit-content; margin: 0 auto 30px; }
+.site-offer .plans-card:not(.plans-card-featured) .plans-card-heading:before { opacity: .17; }
+.site-offer .plans-card h3 { font-size: clamp(21px, 2.35cqi, 28px); letter-spacing: -.045em; }
+.site-offer .plans-card .plans-price-note { color: var(--mut); margin-top: 3px; }
+.site-offer .plans-card .plans-saving { color: #075c46; margin-top: 0; }
+.site-offer .plans-card-featured .plans-saving { color: #073f38; }
+.site-offer .site-plan-note { text-align: center; font-size: 14px; margin: 24px auto 0; text-wrap: balance; }
 .public-home .site-plan-fallback .site-button { margin-top: 0.75rem; }
 
 .public-home .site-about { align-items: center; margin-top: 0; gap: 1.5rem 2.5rem; }

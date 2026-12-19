@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
-  ArrowRight, BarChart3, Calculator, CalendarDays, Check, ChevronDown,
+  ArrowRight, BarChart3, Calculator, CalendarDays, ChevronDown,
   ClipboardList, Coins, Package, Percent,
 } from 'lucide-react';
 import logo from '@/assets/logo-calculaai-auth.webp';
@@ -10,9 +10,9 @@ import mobileMascotVideo from '@/assets/hero-calculaai-mobile-loop.mp4';
 import desktopMascotPoster from '@/assets/hero-calculaai-desktop-poster.webp';
 import mobileMascotPoster from '@/assets/hero-calculaai-mobile-poster.webp';
 import { ManageCookiesButton } from '@/components/legal/CookieBanner';
-import { planBenefits, planPositioning } from '@/components/planos/plan-presentation';
+import { PlanCard } from '@/components/planos/PlanCard';
 import { useBusinessRegion } from '@/contexts/BusinessRegionContext';
-import { formatPreco, planPriceAvailable, precoDoPlano, usePlanos } from '@/hooks/usePlanos';
+import { planPriceAvailable, precoDoPlano, usePlanos } from '@/hooks/usePlanos';
 import type { Billing, PlanSlug } from '@/hooks/usePlanos';
 import { useVisibleLoopVideo } from '@/hooks/useVisibleLoopVideo';
 import './PublicHome.css';
@@ -118,16 +118,16 @@ function HomeMascots() {
 }
 
 function PublicPlans({ search }: { search: string }) {
-  const [billing, setBilling] = useState<Billing>('monthly');
+  const [billing, setBilling] = useState<Billing>('yearly');
   const { country } = useBusinessRegion();
   const { planos, loading, error, reload } = usePlanos();
   const hasAnnualAnalysis = country === 'BR';
 
   return (
-    <section id="planos" className="site-section site-soft" aria-labelledby="site-plans-title">
-      <div className="site-wrap">
+    <section id="planos" className="site-section site-soft site-offer" aria-labelledby="site-plans-title">
+      <div className="site-wrap plans-page">
         <h2 id="site-plans-title">O plano certo para o seu momento.</h2>
-        <p className="site-intro">Compare os recursos e escolha a cobrança mensal ou anual.</p>
+        <p className="site-intro">Escolha entre pagamento mensal e anual. Após a confirmação, você recebe o acesso no e-mail da compra.</p>
         {loading ? <p role="status">Carregando planos…</p> : error || !planos.length ? (
           <div className="site-plan-fallback">
             <p>Consulte os planos também dentro da Calcula Aí.</p>
@@ -135,42 +135,29 @@ function PublicPlans({ search }: { search: string }) {
           </div>
         ) : (
           <>
-            <div className="site-billing" role="group" aria-label="Período da assinatura">
+            <div className="plans-billing" role="group" aria-label="Período da assinatura">
               <button type="button" aria-pressed={billing === 'monthly'} onClick={() => setBilling('monthly')}>Mensal</button>
               <button type="button" aria-pressed={billing === 'yearly'} onClick={() => setBilling('yearly')}>Anual</button>
             </div>
-            <div className="site-grid" aria-live="polite">
+            <div className="plans-grid" aria-live="polite">
               {planos.map((plan) => {
                 const price = precoDoPlano(plan, billing);
                 const available = price > 0 && planPriceAvailable(plan, billing);
                 return (
-                  <article className={`site-card site-plan${plan.slug === 'professional' ? ' site-plan-featured' : ''}`} key={plan.id}>
-                    <h3>{plan.nome_publico}</h3>
-                    <p>{planPositioning[plan.slug]?.description ?? plan.descricao}</p>
-                    <p className="site-price">
-                      {available ? <><strong>{formatPreco(price, plan.moeda)}</strong> /{billing === 'yearly' ? 'ano' : 'mês'}</> : 'Consulte a disponibilidade no app'}
-                    </p>
-                    {available && billing === 'yearly' && (
-                      <p className="site-plan-note">Equivale a {formatPreco(Math.round(price / 12), plan.moeda)} por mês, com cobrança anual.</p>
-                    )}
-                    <ul className="site-benefits">
-                      {planBenefits(plan).map(({ label, included }) => (
-                        <li key={label}>{included && <Check size={16} aria-hidden="true" />}<span>{label}</span></li>
-                      ))}
-                    </ul>
-                    {available && billing === 'yearly' && hasAnnualAnalysis && (
-                      <p className="site-plan-note">Inclui 1 Análise do Negócio durante a vigência anual.</p>
-                    )}
+                  <PlanCard key={plan.id} plano={plan} billing={billing} publicOffer>
                     {available && country === 'BR' && plan.moeda.toUpperCase() === 'BRL' && PAYMENT_LINKS[plan.slug] ? (
-                      <a className="site-button site-button-outline" href={paymentUrl(search, plan.slug, billing)}>
+                      <a className="plans-select-button" href={paymentUrl(search, plan.slug, billing)}>
                         Assinar {plan.nome_publico} <ArrowRight size={16} aria-hidden="true" />
                       </a>
-                    ) : <Link className="site-button site-button-outline" to="/auth">Entrar</Link>}
-                  </article>
+                    ) : <Link className="plans-select-button" to="/auth">Entrar</Link>}
+                  </PlanCard>
                 );
               })}
             </div>
-            <p className="site-plan-note">Renovação automática. O acesso será enviado ao e-mail usado no pagamento.</p>
+            <p className="site-plan-note">
+              Pagamento seguro pela Stripe. Renovação automática {billing === 'yearly' ? 'anual, com cobrança do total em uma única vez.' : 'mensal.'}
+              {billing === 'yearly' && hasAnnualAnalysis && ' Inclui 1 Análise do Negócio por ano.'}
+            </p>
           </>
         )}
       </div>
