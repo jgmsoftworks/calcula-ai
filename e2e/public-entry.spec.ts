@@ -4,7 +4,7 @@ test('visitors see the public home and can open login', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: 'Você vende bem. Quanto sobra?' })).toBeVisible();
   await expect(page.locator('form, input[type="file"], iframe')).toHaveCount(0);
-  await expect(page.locator('main img')).toHaveCount(1);
+  await expect(page.locator('.site-hero-mascots img')).toHaveCount(1);
   await expect(page.getByRole('img', { name: 'Mascotes da Calcula Aí trabalhando na cozinha' })).toBeVisible();
   await expect(page.locator('main video')).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
@@ -12,6 +12,14 @@ test('visitors see the public home and can open login', async ({ page }) => {
   await page.getByRole('link', { name: 'O sistema', exact: true }).click();
   await expect(page).toHaveURL(/#produto$/);
   await expect(page.getByRole('heading', { name: 'Da ficha técnica ao preço de venda.' })).toBeInViewport();
+
+  const resources = page.locator('#produto');
+  await expect(resources.locator('article img')).toHaveCount(7);
+  await resources.getByRole('button', { name: 'Mostrar Fichas técnicas' }).click();
+  await resources.getByRole('button', { name: 'Próximo recurso' }).click();
+  await expect(resources.locator('[aria-current=true]')).toHaveAccessibleName('Mostrar Custos da operação');
+  await resources.getByRole('button', { name: 'Recurso anterior' }).click();
+  await expect(resources.locator('[aria-current=true]')).toHaveAccessibleName('Mostrar Fichas técnicas');
 
   await page.getByRole('link', { name: 'Entrar', exact: true }).click();
   await expect(page).toHaveURL(/\/auth$/);
