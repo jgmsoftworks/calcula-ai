@@ -2,7 +2,7 @@ import { test, expect } from '../playwright-fixture';
 
 test('visitors see the public home and can open login', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1, name: 'Precificação de alimentos. Saiba quanto sobra.' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Você vende bem. Quanto sobra?' })).toBeVisible();
   await expect(page.locator('form, input[type="file"], iframe')).toHaveCount(0);
   await expect(page.locator('main img')).toHaveCount(1);
   await expect(page.getByRole('img', { name: 'Mascotes da Calcula Aí trabalhando na cozinha' })).toBeVisible();
@@ -11,11 +11,24 @@ test('visitors see the public home and can open login', async ({ page }) => {
 
   await page.getByRole('link', { name: 'O sistema', exact: true }).click();
   await expect(page).toHaveURL(/#produto$/);
-  await expect(page.getByRole('heading', { name: 'Ficha técnica, custos e preços conectados.' })).toBeInViewport();
+  await expect(page.getByRole('heading', { name: 'Da ficha técnica ao preço de venda.' })).toBeInViewport();
 
   await page.getByRole('link', { name: 'Entrar', exact: true }).click();
   await expect(page).toHaveURL(/\/auth$/);
   await expect(page.locator('#email')).toBeVisible();
+});
+
+test('public example shows the contribution per slice before fixed expenses', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Simular uma venda' }).click();
+  const amount = page.locator('#simulador output');
+  await expect(amount).toHaveText('R$ 10,10');
+  const price = page.getByRole('slider', { name: /Preço de venda/ });
+  await price.press('End');
+  await expect(amount).toHaveText('R$ 23,40');
+  await price.press('Home');
+  await expect(amount).toHaveText('R$ 0,60');
+  await expect(page.getByText(/7 dias|teste grátis/i)).toHaveCount(0);
 });
 
 test('hero uses the original robot scene for the viewport and respects reduced motion', async ({ page, isMobile }) => {
