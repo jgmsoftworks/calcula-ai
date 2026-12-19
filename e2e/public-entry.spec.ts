@@ -6,6 +6,7 @@ test('visitors see the public home and can open login', async ({ page }) => {
   await expect(page.locator('form, input[type="file"], iframe')).toHaveCount(0);
   await expect(page.locator('.site-hero-mascots img')).toHaveCount(1);
   await expect(page.getByRole('img', { name: 'Mascotes da Calcula Aí trabalhando na cozinha' })).toBeVisible();
+  await expect(page.locator('.public-home')).toHaveCSS('font-family', /Montserrat/);
   await expect(page.locator('main video')).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 
@@ -24,6 +25,7 @@ test('visitors see the public home and can open login', async ({ page }) => {
   await page.getByRole('link', { name: 'Entrar', exact: true }).click();
   await expect(page).toHaveURL(/\/auth$/);
   await expect(page.locator('#email')).toBeVisible();
+  await expect(page.locator('.auth-page')).toHaveCSS('font-family', /Montserrat/);
 });
 
 test('public example shows the contribution per slice before fixed expenses', async ({ page }) => {

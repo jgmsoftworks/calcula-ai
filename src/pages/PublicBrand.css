@@ -1,0 +1,13 @@
+@font-face {
+  font-family: Montserrat;
+  src: url('/fonts/montserrat.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+.public-home,
+.auth-page {
+  --font-display: Montserrat, sans-serif;
+  --font-body: Montserrat, sans-serif;
+  font-family: var(--font-body);
+}
