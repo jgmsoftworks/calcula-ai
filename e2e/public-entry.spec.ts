@@ -63,9 +63,13 @@ test('public plans show the catalog period and link to Stripe with campaign attr
   await page.goto('/?utm_campaign=teste-home#planos');
   const plans = page.getByRole('region', { name: 'O plano certo para o seu momento.' });
   await expect(plans.getByRole('heading', { name: 'Iniciante' })).toBeVisible();
+  await expect(plans.getByText('R$ 4,99', { exact: true })).toBeVisible();
+  await expect(plans.getByText('R$ 58,92', { exact: true })).toBeVisible();
+  await plans.getByRole('button', { name: 'Mensal', exact: true }).click();
   await expect(plans.getByText('R$ 9,90', { exact: true })).toBeVisible();
+  await expect(plans.getByRole('link', { name: 'Assinar Iniciante' })).toHaveAttribute('href', 'https://buy.stripe.com/00wbJ051ydakb4X1m17IY00?utm_campaign=teste-home');
   await plans.getByRole('button', { name: 'Anual', exact: true }).click();
-  await expect(plans.getByText('R$ 59,88', { exact: true })).toBeVisible();
+  await expect(plans.getByText('R$ 59,88 cobrados por ano', { exact: true })).toBeVisible();
 
   const link = plans.getByRole('link', { name: 'Assinar Iniciante' });
   await expect(link).toHaveAttribute('href', 'https://buy.stripe.com/8x25kCalSeeo3Cv8Ot7IY09?utm_campaign=teste-home');
