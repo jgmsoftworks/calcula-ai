@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import useEmblaCarousel from 'embla-carousel-react';
 
@@ -39,7 +39,7 @@ const FEATURES = [
 export function FeatureCarousel() {
   const rootRef = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [focused, setFocused] = useState(false);
   const [interacting, setInteracting] = useState(false);
   const [inView, setInView] = useState(false);
   const [pageVisible, setPageVisible] = useState(true);
@@ -49,7 +49,7 @@ export function FeatureCarousel() {
     align: 'center',
     duration: reducedMotion ? 0 : 38,
   });
-  const running = !paused && inView && pageVisible && !interacting && !reducedMotion;
+  const running = !focused && inView && pageVisible && !interacting && !reducedMotion;
 
   useEffect(() => {
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -74,11 +74,20 @@ export function FeatureCarousel() {
   useEffect(() => {
     if (!carousel) return;
     const update = () => setSelected(carousel.selectedScrollSnap());
-    const startInteraction = () => setPaused(true);
+    const startInteraction = () => setInteracting(true);
+    const endInteraction = () => setInteracting(false);
     update();
-    carousel.on('select', update).on('reInit', update).on('pointerDown', startInteraction);
+    carousel
+      .on('select', update)
+      .on('reInit', update)
+      .on('pointerDown', startInteraction)
+      .on('pointerUp', endInteraction);
     return () => {
-      carousel.off('select', update).off('reInit', update).off('pointerDown', startInteraction);
+      carousel
+        .off('select', update)
+        .off('reInit', update)
+        .off('pointerDown', startInteraction)
+        .off('pointerUp', endInteraction);
     };
   }, [carousel]);
 
@@ -89,7 +98,6 @@ export function FeatureCarousel() {
   }, [carousel, running, selected]);
 
   function goTo(index: number) {
-    setPaused(true);
     carousel?.scrollTo(index, reducedMotion);
   }
 
@@ -101,8 +109,9 @@ export function FeatureCarousel() {
       aria-roledescription="carrossel"
       aria-label="Recursos da Calcula Aí"
       onFocus={(event) => {
-        if (event.target.matches(':focus-visible')) setPaused(true);
+        setFocused(event.target.matches(':focus-visible'));
       }}
+      onBlur={() => setFocused(false)}
       onKeyDown={(event) => {
         if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
           event.preventDefault();
@@ -175,15 +184,6 @@ export function FeatureCarousel() {
         >
           <ChevronRight size={20} />
         </button>
-        {!reducedMotion && (
-          <button
-            type="button"
-            aria-label={paused ? 'Retomar apresentação' : 'Pausar apresentação'}
-            onClick={() => setPaused(!paused)}
-          >
-            {paused ? <Play size={16} /> : <Pause size={16} />}
-          </button>
-        )}
       </div>
       <p className="sr-only" aria-live={!running ? 'polite' : 'off'} aria-atomic="true">
         <span>

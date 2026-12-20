@@ -1,12 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import {
-  ArrowRight,
-  ChevronDown,
-  CakeSlice,
-  ChefHat,
-  MoveRight,
-} from 'lucide-react';
+import { ArrowRight, ChevronDown, ChartPie, Package, Wallet, ChefHat } from 'lucide-react';
 import logo from '@/assets/logo-calculaai-auth.webp';
 import desktopMascotVideo from '@/assets/hero-calculaai-desktop-loop.mp4';
 import mobileMascotVideo from '@/assets/hero-calculaai-mobile-loop.mp4';
@@ -19,76 +13,52 @@ import { planPriceAvailable, precoDoPlano, usePlanos } from '@/hooks/usePlanos';
 import type { Billing, PlanSlug } from '@/hooks/usePlanos';
 import { useVisibleLoopVideo } from '@/hooks/useVisibleLoopVideo';
 import { FeatureCarousel } from './FeatureCarousel';
+import { SaleSimulator } from './SaleSimulator';
 import './PublicHome.css';
 
 const mobileMascots = { src: mobileMascotVideo, media: '(max-width: 800px)' };
 
-function SliceExample() {
-  const { country } = useBusinessRegion();
-  const [price, setPrice] = useState(1800);
-  const format = new Intl.NumberFormat(country === 'PT' ? 'pt-PT' : 'pt-BR', {
-    style: 'currency',
-    currency: country === 'PT' ? 'EUR' : 'BRL',
-  });
-  const money = (cents: number) => format.format(cents / 100);
-  const fee = Math.round(price * 0.05);
-  const remaining = price - 600 - 100 - fee;
-  return (
-    <section className="site-section site-example" id="simulador" aria-labelledby="example-title">
-      <div className="site-wrap site-pair">
-        <div>
-          <p className="site-label">Simule uma venda</p>
-          <h2 id="example-title">
-            Uma fatia de bolo.
-            <br />
-            <span>Quanto sobra?</span>
-          </h2>
-          <p className="site-lead">
-            Mude o preço da fatia e veja quanto fica para pagar as despesas fixas e gerar lucro.
-          </p>
-          <a className="site-text-link" href="#produto">
-            Conhecer o sistema <MoveRight size={18} aria-hidden="true" />
-          </a>
-        </div>
-        <div className="site-receipt">
-          <div className="site-recipe">
-            <CakeSlice aria-hidden="true" /> Bolo de chocolate <small>1 fatia</small>
-          </div>
-          <label htmlFor="slice-price">
-            Preço de venda <strong>{money(price)}</strong>
-          </label>
-          <input
-            type="range"
-            min="800"
-            max="3200"
-            step="50"
-            value={price}
-            id="slice-price"
-            aria-valuetext={money(price)}
-            onChange={(event) => setPrice(Number(event.target.value))}
-          />
-          <dl>
-            <div>
-              <dt>Ingredientes</dt>
-              <dd>{money(600)}</dd>
-            </div>
-            <div>
-              <dt>Embalagem</dt>
-              <dd>{money(100)}</dd>
-            </div>
-            <div>
-              <dt>Taxa de venda (5%)</dt>
-              <dd>{money(fee)}</dd>
-            </div>
-          </dl>
-          <div className="site-result">
-            Sobra por fatia <output htmlFor="slice-price">{money(remaining)}</output>
-          </div>
-          <p>Exemplo ilustrativo, antes das despesas fixas.</p>
-        </div>
-      </div>
-    </section>
+const salesChat =
+  'https://wa.me/556292622545?text=' + encodeURIComponent('Olá! Quero conhecer os planos da Calcula Aí.');
+
+function WhatsAppLink({ contact = false }: { contact?: boolean }) {
+  const [floating, setFloating] = useState(false);
+  useEffect(() => {
+    if (contact) return;
+    const move = () => {
+      const controls = document.elementsFromPoint(window.innerWidth - 40, window.innerHeight - 40);
+      const overlaps = controls.some((element) =>
+        element.closest('.site-receipt, .plans-select-button, .site-feature-controls, .site-faq summary'),
+      );
+      setFloating(window.scrollY > 100 && !overlaps);
+    };
+    move();
+    window.addEventListener('scroll', move, { passive: true });
+    window.addEventListener('resize', move);
+    return () => {
+      window.removeEventListener('scroll', move);
+      window.removeEventListener('resize', move);
+    };
+  }, [contact]);
+  const link = (
+    <a
+      className={`site-chat ${contact ? 'site-chat-contact' : floating ? 'site-chat-floating' : ''}`}
+      aria-label="Falar com um especialista pelo WhatsApp"
+      href={salesChat}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+        <path
+          fillRule="evenodd"
+          d="M12 1a11 11 0 0 0-9.52 16.5L1 23l5.65-1.43A11 11 0 1 0 12 1Zm0 2a9 9 0 1 1-4.69 16.68l-.36-.22-3.11.8.83-3.03-.25-.39A9 9 0 0 1 12 3Z"
+        />
+        <path d="M8.2 6.8c-.5 0-1.6 1.1-1.6 2.6 0 2.8 4.4 7.8 8.2 8 1.7.1 3.1-1.2 2.8-2.6-.1-.4-2.5-1.5-2.9-1.5-.5 0-1.1 1.5-1.6 1.4-1.5-.6-3-2-3.7-3.4-.2-.5 1.1-1.2 1-1.7L9.3 7c-.2-.3-.7-.2-1.1-.2Z" />
+      </svg>
+      {contact && 'Conversar no WhatsApp'}
+    </a>
   );
+  return contact ? link : <span className="site-chat-slot">{link}</span>;
 }
 
 const segments = [
@@ -147,21 +117,21 @@ const questions = [
 
 const guides = [
   [
-    'precificacao-de-alimentos',
-    'Precificação de alimentos',
-    'Parta do custo por porção. Inclua embalagem, despesas e taxas do canal de venda para saber quanto sobra no preço que você pratica.',
+    ChartPie,
+    'CMV médio das receitas',
+    'Dividimos o custo por unidade pelo preço de venda e multiplicamos por 100. Depois, fazemos a média simples dos percentuais das receitas finalizadas com preço válido, sem incluir sub-receitas.',
   ],
   [
-    'ficha-tecnica-de-alimentos',
-    'Ficha técnica de alimentos',
-    'Registre os ingredientes, as quantidades e o rendimento do preparo. Com a ficha, você consegue repetir a receita e acompanhar o custo por porção.',
+    Package,
+    'Controle do estoque',
+    'Registre entradas, saídas e perdas. Confira o saldo de cada ingrediente e veja o histórico das movimentações.',
   ],
   [
-    'cmv-restaurante',
-    'CMV de restaurante',
-    'O custo da mercadoria vendida indica quanto do faturamento foi usado nas mercadorias. Acompanhe o indicador por período para entender o impacto do estoque no resultado.',
+    Wallet,
+    'Cadastro de custos',
+    'Cadastre aluguel, salários e outras despesas mensais. Veja quanto esses gastos representam do seu faturamento.',
   ],
-];
+] as const;
 
 const PAYMENT_LINKS: Record<PlanSlug, Record<Billing, string>> = {
   lite: {
@@ -189,7 +159,7 @@ function paymentUrl(search: string, plan: PlanSlug, billing: Billing) {
 }
 
 function HomeMascots() {
-  const { hostRef, videoRef } = useVisibleLoopVideo(desktopMascotVideo, mobileMascots);
+  const { hostRef, videoRef } = useVisibleLoopVideo(desktopMascotVideo, mobileMascots, true);
 
   return (
     <div className="site-hero-mascots" ref={hostRef}>
@@ -205,6 +175,7 @@ function HomeMascots() {
       </picture>
       <video
         ref={videoRef}
+        autoPlay
         muted
         loop
         playsInline
@@ -316,6 +287,7 @@ export default function PublicHome() {
             <a className="site-extra" href="#perguntas">
               Dúvidas
             </a>
+            <WhatsAppLink />
             <Link className="site-button site-button-outline" to="/auth">
               Entrar
             </Link>
@@ -330,9 +302,9 @@ export default function PublicHome() {
                 <ChefHat size={18} aria-hidden="true" /> Precificação de alimentos
               </p>
               <h1 id="site-title">
-                Você vende bem.
+                Um dos pilares
                 <br />
-                <span>Quanto sobra?</span>
+                <span>da sua doceria.</span>
               </h1>
               <p className="site-lead">
                 Descubra o custo de cada receita, defina seu preço de venda e acompanhe o estoque da sua
@@ -351,13 +323,18 @@ export default function PublicHome() {
           </div>
         </section>
 
-        <ul className="site-wrap site-segments" aria-label="Segmentos atendidos">
-          {segments.map((segment) => (
-            <li key={segment}>{segment}</li>
-          ))}
-        </ul>
-        <SliceExample />
-
+        <div className="site-segments">
+          <div className="segment-track">
+            {[0, 1].map((copy) => (
+              <ul key={copy} aria-hidden={copy === 1} aria-label="Segmentos atendidos">
+                {segments.map((segment) => (
+                  <li key={segment}>{segment}</li>
+                ))}
+              </ul>
+            ))}
+          </div>
+        </div>
+        <SaleSimulator />
         <section id="produto" className="site-section site-soft" aria-labelledby="site-product-title">
           <div className="site-wrap">
             <p className="site-label">O sistema</p>
@@ -388,20 +365,6 @@ export default function PublicHome() {
         </section>
 
         <PublicPlans search={search} />
-
-        <section id="sobre" className="site-section" aria-labelledby="site-about-title">
-          <div className="site-wrap site-grid site-about">
-            <h2 id="site-about-title">Quem faz a Calcula Aí</h2>
-            <div>
-              <h3>Guilherme Gottardi</h3>
-              <p>Cofundador, cozinha e gestão operacional.</p>
-            </div>
-            <div>
-              <h3>Matheus Dorta</h3>
-              <p>Cofundador, administração e desenvolvimento.</p>
-            </div>
-          </div>
-        </section>
 
         <section id="perguntas" className="site-section site-soft" aria-labelledby="site-faq-title">
           <div className="site-wrap site-faq">
@@ -437,11 +400,14 @@ export default function PublicHome() {
 
         <section id="guias" className="site-section" aria-labelledby="site-guides-title">
           <div className="site-wrap">
-            <p className="site-label">Guia rápido</p>
-            <h2 id="site-guides-title">Os números da sua cozinha.</h2>
+            <p className="site-label">Gestão da cozinha</p>
+            <h2 id="site-guides-title">
+              Acompanhe <span>seus resultados.</span>
+            </h2>
             <div className="site-grid">
-              {guides.map(([id, title, text]) => (
-                <article className="site-card" id={id} key={id}>
+              {guides.map(([Icon, title, text]) => (
+                <article className="site-card" key={title}>
+                  <Icon aria-hidden="true" />
                   <h3>{title}</h3>
                   <p>{text}</p>
                 </article>
@@ -452,10 +418,10 @@ export default function PublicHome() {
 
         <section className="site-section site-closing" aria-labelledby="site-cta-title">
           <div className="site-wrap">
-            <h2 id="site-cta-title">Comece pela receita que você mais vende.</h2>
-            <a className="site-button" href="#planos">
-              Ver planos <ArrowRight size={18} aria-hidden="true" />
-            </a>
+            <h2 id="site-cta-title">
+              Fale com nossos <span>especialistas.</span>
+            </h2>
+            <WhatsAppLink contact />
           </div>
         </section>
       </main>
@@ -465,8 +431,7 @@ export default function PublicHome() {
             <img className="site-logo" src={logo} alt="Calcula Aí" width="160" height="50" />
           </a>
           <nav aria-label="Rodapé">
-            <a href="#sobre">Sobre</a>
-            <a href="#guias">Guias</a>
+            <a href="#guias">Indicadores</a>
             <a href="#perguntas">Dúvidas</a>
             <Link to="/termos-de-uso">Termos de Uso</Link>
             <Link to="/politica-de-privacidade">Privacidade</Link>
