@@ -2,8 +2,8 @@ import { test, expect } from '../playwright-fixture';
 
 test('visitors see the public home and can open login', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1, name: 'Você vende bem. Quanto sobra?' })).toBeVisible();
-  await expect(page.locator('form, input[type="file"], iframe')).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 1, name: 'Um dos pilares da sua doceria.' })).toBeVisible();
+  await expect(page.locator('form:not(#simulador form), input[type="file"], iframe')).toHaveCount(0);
   await expect(page.locator('.site-hero-mascots img')).toHaveCount(1);
   await expect(page.getByRole('img', { name: 'Mascotes da Calcula Aí trabalhando na cozinha' })).toBeVisible();
   await expect(page.locator('.public-home')).toHaveCSS('font-family', /Montserrat/);
@@ -28,16 +28,25 @@ test('visitors see the public home and can open login', async ({ page }) => {
   await expect(page.locator('.auth-page')).toHaveCSS('font-family', /Montserrat/);
 });
 
-test('public example shows the contribution per slice before fixed expenses', async ({ page }) => {
+test('public simulator allocates monthly costs and keeps the result local', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Simular uma venda' }).click();
-  const amount = page.locator('#simulador output');
-  await expect(amount).toHaveText('R$ 10,10');
-  const price = page.getByRole('slider', { name: /Preço de venda/ });
-  await price.press('End');
-  await expect(amount).toHaveText('R$ 23,40');
-  await price.press('Home');
-  await expect(amount).toHaveText('R$ 0,60');
+  const form = page.locator('#simulador');
+  await form.getByLabel('Faturamento mensal').fill('30.000,00');
+  await form.getByLabel('Impostos no mês').fill('1800');
+  await form.getByLabel('Salários no mês').fill('6000');
+  await form.getByLabel('Preço de venda por unidade').fill('20');
+  const submit = form.getByRole('button', { name: 'Concluir simulação' });
+  await submit.click();
+  await expect(form.locator('output')).toHaveText('R$ 14,80');
+  await form.getByLabel(/Ingredientes e embalagem/).fill('7,00');
+  await expect(form.locator('output')).toHaveCount(0);
+  await submit.click();
+  await expect(form.locator('output')).toHaveText('R$ 7,80');
+  await form.getByLabel('Faturamento mensal').fill('0');
+  await submit.click();
+  await expect(form.locator('output')).toHaveCount(0);
+  await expect(page.locator('header a[href^="https://wa.me/"]')).toHaveCount(1);
   await expect(page.getByText(/7 dias|teste grátis/i)).toHaveCount(0);
 });
 
@@ -64,6 +73,8 @@ test('hero uses the original robot scene for the viewport and respects reduced m
     expect(scene.width / layout.width).toBeGreaterThan(0.57);
   }
   const video = page.locator('main video');
+  await expect(video).toHaveJSProperty('loop', true);
+  await expect(page.locator('.segment-track')).toHaveCSS('animation-name', 'none');
   await expect(video).not.toHaveAttribute('src', /.+/);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await expect(video).toHaveAttribute('src', new RegExp(`hero-calculaai-${variant}-loop`));
