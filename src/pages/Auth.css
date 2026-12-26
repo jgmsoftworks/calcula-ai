@@ -65,3 +65,37 @@
     margin-bottom: 12px;
   }
 }
+
+/* Keep sign-in and recovery controls readable when the text size is increased. */
+.auth-page .auth-card-body button:not([aria-controls]) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  height: auto;
+  min-height: 44px;
+  max-width: 100%;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.auth-page .auth-preferences select {
+  min-height: 44px;
+  max-width: calc(100vw - 84px);
+  padding-inline: 6px;
+}
+
+@media (max-width: 639px) {
+  .auth-page .auth-form-scroll,
+  .auth-page .auth-card-body {
+    padding: 16px;
+  }
+
+  .auth-page .auth-form-content > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 12px;
+  }
+
+  .auth-page .auth-card-body button[type="submit"],
+  .auth-page .auth-card-body .auth-google-button {
+    min-height: 52px;
+    padding-inline: 12px;
+  }
+}

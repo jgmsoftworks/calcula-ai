@@ -104,9 +104,16 @@ que pertence a outra tentativa. Retentativas reutilizam o mesmo estado. Após o 
 do e-mail de acesso, o payload temporário é removido, assim como o payload da mensagem.
 Esses valores nunca aparecem no endpoint público de confirmação ou nos logs.
 
-A recomendação de troca aparece no e-mail. O perfil contém a seção Segurança da conta,
-com o botão Alterar senha; após salvar, o usuário volta ao perfil. A troca é recomendada,
-sem expiração automática da senha inicial ou bloqueio adicional de navegação.
+O primeiro acesso exige a troca da senha. A partir da base `22d56f2` revisada
+em 26/12/2026, o reprocessamento de uma compra também considera o marcador
+`billing_signup_id` do Auth para preservar o aviso depois da limpeza do e-mail.
+O marcador, por si só, não gera uma nova senha nem reenvia credenciais. A tela de
+retorno orienta quem já concluiu a troca a usar a senha nova. O estado gravado
+no checkout é informativo e não controla a liberação de acesso.
+
+Ao mudar o e-mail ou as telas de entrada, verificar a seleção da senha, os botões
+de exibição, a legibilidade com texto ampliado e a proteção de rotas antes da troca.
+Revisar esse fluxo quando mudar o marcador de acesso ou o transporte de e-mail.
 
 Para contas existentes e ainda não confirmadas, o token de ativação é de uso único e
 tem a validade configurada no Supabase Auth.

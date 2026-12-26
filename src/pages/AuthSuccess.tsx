@@ -72,34 +72,43 @@ export default function AuthSuccess() {
       void queryClient.invalidateQueries({ queryKey: ['user-plan', userId] });
     }
   }, [approved, result?.access_ready, userId, queryClient]);
+  const actionClass = 'w-full min-h-[48px] h-auto whitespace-normal px-3 py-3 text-base leading-snug';
+  const firstAccess = approved && result?.email_sent && result.needs_password_setup;
   const title = result?.status === 'trial' ? 'Seu período de teste começou!' : approved ? 'Pagamento aprovado!' : result?.status === 'failed' ? 'Pagamento não confirmado' : 'Aguardando aprovação do pagamento';
-  return <main className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-muted/30 to-background p-4">
-    <Card className="w-full max-w-lg shadow-xl"><CardContent className="p-8 space-y-6 text-center" aria-live="polite">
+  return <main className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-muted/30 to-background px-3 py-5">
+    <Card className="w-full min-w-0 max-w-lg shadow-xl [overflow-wrap:anywhere]"><CardContent className="px-4 py-6 sm:p-8 space-y-4 text-center" aria-live="polite">
       <p className="font-bold text-xl text-primary">Calcula Aí</p>
       {loading && !result ? <><LoadingSpinner className="h-9 w-9 mx-auto" /><h1 className="text-xl font-semibold">Conferindo sua compra…</h1></> : <>
         {error ? <AlertCircle className="h-12 w-12 mx-auto text-amber-500" /> : approved ? <CheckCircle2 className="h-12 w-12 mx-auto text-green-600" /> : <Clock3 className="h-12 w-12 mx-auto text-primary" />}
-        <h1 className="text-2xl font-bold">{error ? 'Vamos conferir sua compra' : title}</h1>
+        <h1 className="text-2xl font-bold text-balance">{error ? 'Vamos conferir sua compra' : title}</h1>
         {error ? <p>{error}</p> : <>
-          {approved ? <p className="text-muted-foreground">{result.access_ready ? 'Seu plano está vinculado à conta do e-mail usado na compra.' : 'Estamos preparando sua conta. Isso pode levar alguns instantes.'}</p> : <p className="text-muted-foreground">{result?.status === 'failed' ? 'Confira a forma de pagamento. Se você já foi cobrado, fale com nosso suporte.' : 'Assim que a aprovação chegar, vamos preparar seu acesso e avisar por e-mail. Você pode fechar esta página.'}</p>}
-          {result?.email_sent && <div className="rounded-xl bg-muted p-4 space-y-2"><Mail className="h-6 w-6 mx-auto" /><p>Enviamos as orientações para <strong>{result.email_hint}</strong>.</p><p className="text-sm text-muted-foreground">Confira também o spam e a aba de promoções.</p></div>}
-          {approved && result?.needs_password_setup && <p>{localizeText("Confira no e-mail as instruções do primeiro acesso. Entre com a senha temporária recebida por e-mail e crie sua própria senha antes de acessar a plataforma.")}</p>}
-          {approved && !result?.email_sent && <p className="text-sm text-muted-foreground">O e-mail de acesso ainda está sendo preparado. Se demorar, fale com o suporte.</p>}
+          {approved ? (!firstAccess && <p className="text-foreground/85">{result.access_ready ? 'Seu plano está vinculado à conta do e-mail usado na compra.' : 'Estamos preparando sua conta. Isso pode levar alguns instantes.'}</p>) : <p className="text-foreground/85">{result?.status === 'failed' ? 'Confira a forma de pagamento. Se você já foi cobrado, fale com nosso suporte.' : 'Assim que a aprovação chegar, vamos preparar seu acesso e avisar por e-mail. Você pode fechar esta página.'}</p>}
+          {approved && result.email_sent && <div className="rounded-xl bg-muted p-4 space-y-2">
+            <Mail aria-hidden="true" className="h-6 w-6 mx-auto" />
+            <p>Enviamos as orientações para <strong>{result.email_hint}</strong>.</p>
+            <p className="text-base text-foreground/80">Se não encontrar o e-mail, confira o spam e a aba Promoções.</p>
+          </div>}
+          {firstAccess && <section aria-label="Primeiro acesso" className="space-y-2 text-left">
+            <h2 className="font-semibold text-lg">{localizeText('Como entrar pela primeira vez')}</h2>
+            <p>{localizeText('Abra o e-mail da Calcula Aí. Entre com a senha temporária que recebeu e crie a sua. Se já fez a troca, use a senha nova.')}</p>
+          </section>}
+          {approved && !result?.email_sent && <p className="text-base text-foreground/80">O e-mail de acesso ainda está sendo preparado. Se demorar, fale com o suporte.</p>}
         </>}
         <div className="space-y-3">
-          {approved && result?.access_ready && <Button className="w-full" asChild><Link to={user ? '/' : '/auth?mode=login'}>Continuar na Calcula Aí</Link></Button>}
-          {sessionId && <Button variant="outline" className="w-full" disabled={loading} onClick={() => void check()}>{loading ? 'Verificando…' : 'Verificar novamente'}</Button>}
+          {approved && result?.access_ready && <Button className={actionClass} asChild><Link to={user ? '/' : '/auth?mode=login'}>Continuar na Calcula Aí</Link></Button>}
+          {sessionId && <Button variant="outline" className={actionClass} disabled={loading} onClick={() => void check()}>{loading ? 'Verificando…' : 'Verificar novamente'}</Button>}
         </div>
       </>}
-      <p className="text-sm text-muted-foreground">Se você já pagou, não é necessário comprar novamente.</p>
-      {receipt && !consent && <aside aria-label="Medição opcional" className="space-y-2 rounded-xl bg-muted p-4 text-sm">
+      <p className="text-base text-foreground/80">Se você já pagou, não é necessário comprar novamente.</p>
+      {receipt && !consent && <aside aria-label="Medição opcional" className="space-y-2 rounded-xl bg-muted p-3 text-base">
         <p>Podemos informar à Meta o valor desta compra para medir nossos anúncios? A escolha é opcional e não afeta seu acesso.</p>
         <div className="flex flex-wrap justify-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => void rejectAll()}>Recusar</Button>
-          <Button variant="outline" size="sm" onClick={() => void saveCustom(false, true)}>Permitir medição</Button>
+          <Button variant="outline" className={actionClass} onClick={() => void rejectAll()}>Recusar</Button>
+          <Button variant="outline" className={actionClass} onClick={() => void saveCustom(false, true)}>Permitir medição</Button>
         </div>
       </aside>}
-      {receipt && <button type="button" onClick={openPreferences} className="block mx-auto text-sm underline">Preferências de cookies</button>}
-      <a href="mailto:calculaai.adm@gmail.com" className="inline-block text-sm underline">Preciso de ajuda com meu acesso</a>
+      {receipt && <button type="button" onClick={openPreferences} className="block mx-auto min-h-[44px] text-base underline">Preferências de cookies</button>}
+      <a href="mailto:calculaai.adm@gmail.com" className="inline-block py-3 text-base underline">Preciso de ajuda com meu acesso</a>
     </CardContent></Card>
   </main>;
 }

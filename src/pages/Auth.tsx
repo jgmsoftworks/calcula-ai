@@ -40,28 +40,34 @@ interface InputFieldProps {
 
 const InputField = ({ id, label, icon: Icon, type = 'text', placeholder, value, onChange, showPassword, onTogglePassword, required = true, compact = false }: InputFieldProps) => (
   <div className={`min-w-0 group ${compact ? 'space-y-1' : 'space-y-1.5'}`}>
-    <Label htmlFor={id} className="text-sm font-medium">{label}</Label>
+    <Label htmlFor={id} className="text-base font-medium">{label}</Label>
     <div className="relative">
-      <div className="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none">
+      <div className={`absolute inset-y-0 left-0 flex items-center pl-[12px] sm:pl-3.5 pointer-events-none ${type === 'email' ? 'max-[360px]:hidden' : ''}`}>
         <Icon className="h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
       </div>
       <Input
         id={id}
+        name={id}
+        autoComplete={onTogglePassword ? 'current-password' : id === 'email' ? 'username' : 'email'}
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
         type={showPassword !== undefined ? (showPassword ? 'text' : 'password') : type}
         placeholder={placeholder}
         value={value}
         onChange={onChange}
-        className={`pl-11 ${onTogglePassword ? 'pr-11' : ''} ${compact ? 'h-11' : 'h-[52px]'} rounded-[14px] bg-background dark:bg-black border-border/60 focus:border-primary/60 focus:ring-2 focus:ring-primary/15 transition-all text-base md:text-base`}
+        className={`${type === 'email' ? 'max-[360px]:px-[12px]' : ''} pl-[44px] sm:pl-11 py-1 ${onTogglePassword ? 'pr-[52px]' : ''} ${compact ? 'h-11' : 'h-[52px]'} rounded-[14px] bg-background dark:bg-black border-border/60 focus:border-primary/60 focus:ring-2 focus:ring-primary/15 transition-all text-base md:text-base`}
         required={required}
       />
       {onTogglePassword && (
         <button
           type="button"
           onClick={onTogglePassword}
+          aria-controls={id}
           aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
-          className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-muted-foreground hover:text-foreground transition-colors"
+          className="absolute inset-y-0 right-0 flex w-[48px] items-center justify-center rounded-xl text-foreground focus-visible:ring-2 focus-visible:ring-primary"
         >
-          {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          {showPassword ? <EyeOff aria-hidden="true" className="h-5 w-5" /> : <Eye aria-hidden="true" className="h-5 w-5" />}
         </button>
       )}
     </div>
@@ -76,7 +82,7 @@ const GoogleButton = ({ label, onClick, loading, compact = false }: { label: str
       <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
       <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
     </svg>
-    {label}
+    <span className="min-w-0">{label}</span>
   </Button>
 );
 
@@ -246,12 +252,12 @@ const Auth = () => {
       </div>
 
       {/* Display preferences */}
-      <div className="absolute top-4 right-4 z-30 flex items-center gap-2">
+      <div className="auth-preferences absolute top-[16px] right-[16px] z-30 flex items-center gap-[8px]">
         <Button
           type="button"
           variant="ghost"
           size="icon"
-          className="h-9 w-9 rounded-full bg-background/80 dark:bg-black/80 text-foreground backdrop-blur-md"
+          className="h-[44px] w-[44px] rounded-full bg-background/80 dark:bg-black/80 text-foreground backdrop-blur-md"
           aria-label={resolvedTheme === 'dark' ? t('header.lightMode') : t('header.darkMode')}
           onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
         >
@@ -297,7 +303,7 @@ const Auth = () => {
                         <KeyRound className="h-6 w-6 text-primary" />
                       </div>
                       <h3 className="text-lg font-semibold font-display">{t('auth.recoverPassword')}</h3>
-                      <p className="text-sm text-muted-foreground">{t('auth.recoverInstructions')}</p>
+                      <p className="text-base text-muted-foreground">{t('auth.recoverInstructions')}</p>
                     </div>
 
                     <form onSubmit={handleForgotPassword} className="space-y-4">
@@ -326,7 +332,7 @@ const Auth = () => {
                         <GoogleButton label={t('auth.loginWithGoogle')} onClick={handleGoogleLogin} loading={loading} />
 
                         <div className="text-center">
-                          <Button type="button" variant="link" onClick={() => setShowForgotPassword(true)} className="text-primary text-sm h-auto p-0">
+                          <Button type="button" variant="link" onClick={() => setShowForgotPassword(true)} className="text-secondary dark:text-primary text-sm h-auto p-0 underline underline-offset-4">
                             {t('auth.forgotPassword')}
                           </Button>
                         </div>
@@ -341,7 +347,7 @@ const Auth = () => {
                           </div>
                         )}
                       </form>
-                    <Link className="block text-center text-sm font-medium text-primary underline underline-offset-4" to="/#planos">Ainda não assina? Ver planos</Link>
+                    <Link className="flex min-h-[44px] items-center justify-center text-center text-base font-medium text-secondary dark:text-primary underline underline-offset-4" to="/#planos">Ainda não assina? Ver planos</Link>
                   </div>
                 )}
               </CardContent>
@@ -364,7 +370,7 @@ const Auth = () => {
             </div>
 
             <div className="text-center lg:text-left">
-              <ManageCookiesButton />
+              <ManageCookiesButton className="min-h-[44px] text-sm text-muted-foreground underline underline-offset-2" />
             </div>
             <p className="text-center text-[11px] text-muted-foreground/60 lg:text-left">
               {t('auth.copyright')}

@@ -172,6 +172,29 @@ it('new paid buyer gets one account, correct plan and one initial-password email
   assert(f.messages[0].html.includes('Esta senha é temporária'));
   assert(f.rows.billing_emails.find(row => row.key.startsWith('signup:')).payload === null);
 });
+it('checkout and invoice replays keep first-login guidance until Auth clears the signup marker', async () => {
+  const f = fixture();
+  const needsSetup = () => f.rows.billing_checkouts[0].needs_password_setup;
+  await withTransport(f, async () => {
+    await run(f);
+    assert(needsSetup() === true);
+    assert(f.rows.billing_emails.every(row => row.payload === null));
+
+    // Both events fulfill the same checkout, even after the mail payload is gone.
+    await run(f);
+    assert(needsSetup() === true, 'a second event hid the temporary password instructions');
+    f.users[0].last_sign_in_at = '2026-12-26T12:45:00Z';
+    await run(f);
+    assert(needsSetup() === true, 'signing in does not change the password');
+
+    // The Auth trigger removes this marker on an actual password change.
+    delete f.users[0].app_metadata;
+    await run(f);
+    assert(needsSetup() === false, 'completed setup must not be requested again');
+    assert(f.users.length === 1 && f.creations.length === 1 && f.sent === 1 && f.generated === 0);
+    assert(f.rows.billing_emails.every(row => row.payload === null));
+  });
+});
 it('existing buyer keeps account and password; no activation token is generated', async () => {
   const f = fixture({ existingUser: true });
   await withTransport(f, () => run(f));
@@ -313,6 +336,20 @@ it('pending and failed emails never include credentials; approved and trial requ
   }
 });
 
+
+it('puts the initial password in one selectable block without leaking it to the sign-in URL', () => {
+  const password = 'mobile<copy>&only';
+  const message = paymentEmail('approved', 'buyer@example.invalid', 'Profissional', { initialPassword: password });
+  assert(message.html.includes('>mobile&lt;copy&gt;&amp;only</strong>'));
+  assert(message.html.includes('user-select:all'));
+  assert(message.html.includes('href="https://calculaaibr.com/auth?mode=login"'));
+  assert(!message.html.includes(password));
+  for (const body of [message.html, message.text]) {
+    assert(body.includes('Copiar') && body.includes('Colar'));
+  }
+  const existing = paymentEmail('approved', 'buyer@example.invalid', 'Profissional');
+  assert(!existing.html.includes('Sua senha temporária') && !existing.text.includes('Copiar'));
+});
 
 it('billing lock releases after failure and preserves the existing error precedence', async () => {
   const original = new Error('action_failed');

@@ -148,7 +148,10 @@ export async function fulfillCheckout(db: AppDatabaseClient, stripe: Stripe, ses
       const { error } = await db.from('profiles').upsert(values, { onConflict: 'user_id' });
       if (error) throw new Error('billing_profile_update_failed');
     }
-    const { error } = await db.from('billing_checkouts').upsert({ session_id: sessionId, subscription_id: subscriptionId, customer_id: customerId, email, user_id: user?.id ?? previous?.user_id ?? null, plan, status: state, needs_password_setup: needsSetup, updated_at: new Date().toISOString() });
+    // Replays can arrive after the initial email payload is cleared. Auth keeps
+    // the marker until a password change. Use it for the receipt only, never to issue credentials.
+    const needsPasswordSetup = needsSetup || !!user?.app_metadata?.billing_signup_id;
+    const { error } = await db.from('billing_checkouts').upsert({ session_id: sessionId, subscription_id: subscriptionId, customer_id: customerId, email, user_id: user?.id ?? previous?.user_id ?? null, plan, status: state, needs_password_setup: needsPasswordSetup, updated_at: new Date().toISOString() });
     if (error) throw new Error('checkout_state_write_failed');
     await sendPaymentEmail(db, `checkout:${sessionId}:${state}`, async () => ({
       to: email,
