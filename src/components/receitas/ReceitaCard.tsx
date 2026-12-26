@@ -170,13 +170,6 @@ export function ReceitaCard({ receita, onEdit, onDelete, preloadedDetalhes: mark
           <div className="min-w-0">
             <dt className="text-[13px] text-muted-foreground">Custo total</dt>
             <dd className="mt-0.5 break-words text-base font-semibold tabular-nums">{formatMoney(custoTotal)}</dd>
-            {custoTotal > 0 && (
-              <div className="recipe-cost-bar mt-1.5 flex h-1.5 max-w-44 overflow-hidden rounded-full" aria-hidden="true">
-                {costs.map(({ label, value, color }) => value > 0 && (
-                  <span key={label} className={color} style={{ width: `${value / custoTotal * 100}%` }} />
-                ))}
-              </div>
-            )}
           </div>
           {costs.map(({ label, value, color }) => <Detail key={label} label={label} value={formatMoney(value)} color={color} />)}
         </dl>

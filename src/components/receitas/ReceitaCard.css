@@ -21,7 +21,6 @@
 @container recipe-card (width < 620px) {
   .recipe-actions { border-top: 1px solid hsl(var(--border) / .7); padding-top: .5rem; }
   .recipe-costs > :first-child { grid-column: 1 / -1; }
-  .recipe-costs .recipe-cost-bar { max-width: none; }
   .recipe-metrics > :nth-child(3) {
     grid-column: 1 / -1;
     grid-row: 3;

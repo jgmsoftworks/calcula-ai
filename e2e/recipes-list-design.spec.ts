@@ -153,9 +153,9 @@ test('recipe list keeps pricing and recipe actions visible, filters work without
     await expect(card.getByRole('button', { name: `${action} de ${recipe.nome}` })).toBeVisible();
     await expect(card.locator('img')).toHaveCount(0);
   }
-  // A single component fills the bar even when its total is below one real.
-  const bar = page.locator('[data-recipe-id="recipe-3"] .recipe-cost-bar');
-  expect((await bar.locator('span').boundingBox())!.width).toBeCloseTo((await bar.boundingBox())!.width, 0);
+  const totalCost = page.locator('[data-recipe-id="recipe-3"] .recipe-costs > div').filter({ hasText: 'Custo total' });
+  await expect(totalCost.locator('dd')).toHaveText('R$ 0,50');
+  await expect(totalCost.locator('dd ~ *')).toHaveCount(0);
   await search.fill('Recheio');
   await expect(cake).toHaveCount(0);
   await expect(filling).toBeVisible();
