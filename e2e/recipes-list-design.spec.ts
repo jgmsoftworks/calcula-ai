@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import type { Page } from '@playwright/test';
 import { test, expect } from '../playwright-fixture';
 
 const types = [{ id: 'cake', nome: 'Bolos' }, { id: 'filling', nome: 'Recheios' }];
@@ -20,7 +22,7 @@ const recipes = [
   { ...makeRecipe('recipe-5', 'Bolo com prejuízo', 5), preco_venda: 20 },
 ];
 
-test('recipe list keeps pricing and recipe actions visible, filters work without horizontal overflow', async ({ page }, testInfo) => {
+async function setupRecipes(page: Page) {
   let editorReads = 0;
   let catalogReads = 0;
   await page.route('**/mock-receitas/bolo.svg', route => route.fulfill({
@@ -65,6 +67,45 @@ test('recipe list keeps pricing and recipe actions visible, filters work without
     }
     await route.fulfill({ status: 200, headers, contentType: 'application/json', body: JSON.stringify(data) });
   });
+  return { editorReads: () => editorReads, catalogReads: () => catalogReads };
+}
+
+test('downloads a recipe PDF without a product photo or company logo', async ({ page }) => {
+  await setupRecipes(page);
+  const recipe = recipes[2];
+  let exportCount = 0;
+  await page.route('**/rest/v1/rpc/consume_pdf_export', route => {
+    exportCount++;
+    return route.fulfill({ json: { allowed: true } });
+  });
+  await page.route('**/rest/v1/profiles?*', route => route.fulfill({ json: { nome_fantasia: 'Doceria Primavera', logo_empresa_url: null } }));
+  await page.route('**/rest/v1/receitas?*', route => {
+    if (new URL(route.request().url()).searchParams.get('id') !== `eq.${recipe.id}`) return route.fallback();
+    return route.fulfill({ json: { ...recipe, tipos_produto: types[0],
+      receita_ingredientes: [{ quantidade: 100, produtos: { nome: 'Farinha', unidade_uso: 'g' } }],
+      receita_sub_receitas: [], receita_embalagens: [] } });
+  });
+  await page.route('**/rest/v1/receita_passos_preparo?*', route => route.fulfill({ json: [{ ordem: 1, descricao: 'Peneire a farinha.' }] }));
+  await page.goto('/e2e/fixtures/movement-design.html?recipes');
+  // The export hook also checks the user directly with the SDK, outside AuthContext.
+  await page.evaluate(async id => {
+    const path = '/src/integrations/supabase/client.ts';
+    const { supabase } = await import(path);
+    supabase.auth.getUser = async () => ({ data: { user: { id } }, error: null });
+  }, recipe.user_id);
+  const downloading = page.waitForEvent('download');
+  await page.locator(`[data-recipe-id="${recipe.id}"]`).getByRole('button', { name: 'Baixar PDF' }).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toMatch(/^ficha-tecnica-bolo-sem-preço-\d{4}-\d{2}-\d{2}\.pdf$/);
+  const pdf = await readFile(await download.path(), 'latin1');
+  expect(pdf).toMatch(/^%PDF-/);
+  expect(pdf).toMatch(/\/Type\s*\/Page\b/);
+  expect(pdf).toMatch(/%%EOF\s*$/);
+  expect(exportCount).toBe(1);
+});
+
+test('recipe list keeps pricing and recipe actions visible, filters work without horizontal overflow', async ({ page }, testInfo) => {
+  const { editorReads, catalogReads } = await setupRecipes(page);
   if (testInfo.project.name === 'desktop') await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/e2e/fixtures/movement-design.html?recipes');
   const toolbar = page.getByRole('group', { name: 'Buscar, filtrar e gerenciar receitas' });
@@ -147,7 +188,7 @@ test('recipe list keeps pricing and recipe actions visible, filters work without
   await expect(dialog.locator('img')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
-  expect(editorReads).toBe(0);
+  expect(editorReads()).toBe(0);
   for (const [recipe, action] of [[recipes[1], 'Trocar foto'], [recipes[2], 'Adicionar foto']] as const) {
     const card = page.locator(`[data-recipe-id="${recipe.id}"]`);
     await expect(card.getByRole('button', { name: `${action} de ${recipe.nome}` })).toBeVisible();
@@ -165,11 +206,11 @@ test('recipe list keeps pricing and recipe actions visible, filters work without
   await page.getByRole('option', { name: 'Bolos', exact: true }).click();
   await expect(cake).toBeVisible();
   await expect(filling).toHaveCount(0);
-  const beforeCatalog = catalogReads;
+  const beforeCatalog = catalogReads();
   await page.getByRole('button', { name: 'Editar', exact: true }).first().click();
   await expect(page.getByRole('heading', { name: 'Editar Receita', exact: true })).toBeVisible();
-  expect(editorReads).toBe(1);
-  expect(catalogReads).toBe(beforeCatalog);
+  expect(editorReads()).toBe(1);
+  expect(catalogReads()).toBe(beforeCatalog);
   if (testInfo.project.name === 'desktop') {
     await page.getByRole('tab', { name: /Precificação/ }).click();
   } else {
@@ -178,7 +219,7 @@ test('recipe list keeps pricing and recipe actions visible, filters work without
   }
   await expect(page.getByText('41,33%', { exact: true })).toBeVisible();
   await expect(page.getByText('Equilíbrio: 48,33%', { exact: true })).toBeVisible();
-  expect(catalogReads).toBe(beforeCatalog);
+  expect(catalogReads()).toBe(beforeCatalog);
   const assertNoOverflow = async () => {
     expect(await page.evaluate(() => {
       const main = document.querySelector('main')!;
