@@ -285,7 +285,21 @@ export function ListaReceitas() {
         </div>
         {loading ? (
           <div className="space-y-4" aria-hidden="true">
-            {Array.from({ length: 4 }, (_, index) => <div key={index} className="space-y-4 rounded-xl border bg-card p-4 sm:p-6"><div className="flex items-center gap-3"><Skeleton className="h-12 w-12 shrink-0" /><Skeleton className="h-4 w-1/3" /></div><Skeleton className="h-3 w-2/3" /><Skeleton className="h-16 w-full" /><Skeleton className="h-3 w-3/4" /></div>)}
+            {Array.from({ length: 4 }, (_, index) => (
+              <div key={index} className="recipe-card min-w-0 rounded-2xl border bg-card p-4 sm:p-6">
+                <div className="recipe-card-body">
+                  <Skeleton className="recipe-photo rounded-xl" />
+                  <div className="recipe-heading space-y-3 self-center">
+                    <Skeleton className="h-5 w-3/4" />
+                    <Skeleton className="h-4 w-1/2" />
+                  </div>
+                  <Skeleton className="recipe-actions h-10 sm:w-48" />
+                  <Skeleton className="recipe-details h-11" />
+                  <Skeleton className="recipe-metrics h-20 rounded-xl" />
+                  <Skeleton className="recipe-costs h-16" />
+                </div>
+              </div>
+            ))}
           </div>
         ) : receitas.length === 0 ? (
           <div className="text-center py-12 text-muted-foreground">

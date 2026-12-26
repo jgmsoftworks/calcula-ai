@@ -43,7 +43,7 @@ export const RECEITA_CUSTO_SELECT = `
 `;
 // Avoid downloading edit-only fields and the sub-recipe's own markup join for every row.
 const RECEITA_LISTA_SELECT = `
-    id, user_id, numero_sequencial, nome, tipo_produto_id, rendimento_valor, rendimento_unidade,
+    id, user_id, numero_sequencial, nome, imagem_url, tipo_produto_id, rendimento_valor, rendimento_unidade,
     tempo_preparo_total, tempo_preparo_mao_obra, markup_id, preco_venda,
     tipo_produto:tipos_produto(id, nome), markup:markups(id, nome, tipo, margem_lucro),
     ingredientes:receita_ingredientes(quantidade, produto:produtos(custo_unitario, unidade_uso, fator_conversao)),

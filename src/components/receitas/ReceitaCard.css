@@ -1,0 +1,79 @@
+.recipe-card { container: recipe-card / inline-size; }
+
+.recipe-card-body {
+  display: grid;
+  grid-template-columns: clamp(5.5rem, 28cqi, 7.5rem) minmax(0, 1fr);
+  grid-template-areas:
+    "photo name"
+    "metrics metrics"
+    "details details"
+    "costs costs"
+    "actions actions";
+  gap: 1rem;
+}
+
+.recipe-photo { grid-area: photo; width: 100%; aspect-ratio: 1; align-self: center; }
+.recipe-heading { grid-area: name; }
+.recipe-actions { grid-area: actions; }
+.recipe-details { grid-area: details; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.recipe-metrics { grid-area: metrics; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.recipe-costs { grid-area: costs; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@container recipe-card (width < 620px) {
+  .recipe-actions { border-top: 1px solid hsl(var(--border) / .7); padding-top: .5rem; }
+  .recipe-costs > :first-child { grid-column: 1 / -1; }
+  .recipe-costs .recipe-cost-bar { max-width: none; }
+  .recipe-metrics > :nth-child(3) {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    border-top: 1px solid hsl(var(--primary) / .13);
+    padding-top: .5rem;
+  }
+  .recipe-metrics [data-cmv-status] { display: flex; align-items: center; gap: .5rem; }
+}
+
+@container recipe-card (width < 910px) {
+  .recipe-details svg { display: none; }
+}
+
+@container recipe-card (min-width: 320px) {
+  .recipe-details { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@container recipe-card (min-width: 620px) {
+  .recipe-card-body {
+    grid-template-columns: 6rem minmax(0, 1fr) auto;
+    grid-template-areas:
+      "photo name actions"
+      "details details details"
+      "metrics metrics metrics"
+      "costs costs costs";
+  }
+  .recipe-details { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .recipe-metrics, .recipe-costs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .recipe-metrics > :not(:first-child) {
+    padding-left: clamp(.625rem, 1.6cqi, 1.5rem);
+    border-left: 1px solid hsl(var(--primary) / .13);
+  }
+}
+
+@container recipe-card (620px <= width < 760px) {
+  .recipe-costs { grid-template-columns: repeat(4, minmax(0, 1fr)) 9.5rem; }
+  .recipe-metrics .tabular-nums { font-size: 1rem; }
+}
+
+@container recipe-card (min-width: 910px) {
+  .recipe-card-body {
+    grid-template-columns: clamp(11rem, 18cqi, 13rem) minmax(0, 1fr) auto;
+    grid-template-areas:
+      "photo name actions"
+      "photo details details"
+      "photo metrics metrics"
+      "costs costs costs";
+    column-gap: 1.5rem;
+  }
+  .recipe-photo { align-self: stretch; aspect-ratio: auto; }
+  .recipe-details { grid-template-columns: minmax(0, 1.25fr) repeat(4, minmax(0, 1fr)) minmax(6.5rem, .875fr); }
+}
