@@ -521,7 +521,14 @@ export function ReceitaForm({ receita, onClose, backLabel = 'Voltar para receita
                 receita={receitaCompleta}
                 formData={formData}
                 onFormChange={handleFormChange}
-                onUpdate={loadReceitaCompleta}
+                onUpdate={() => {
+                  // A foto é salva em Geral mesmo se o usuário voltar sem salvar o resto da ficha.
+                  if (receita) {
+                    void queryClient.invalidateQueries({ queryKey: ['receitas-lista', receita.user_id] });
+                    void queryClient.invalidateQueries({ queryKey: ['receita-editor', receita.user_id, receita.id], refetchType: 'none' });
+                  }
+                  void loadReceitaCompleta();
+                }}
                 onTabChange={setActiveTab}
                 mode={isCreating ? 'create' : 'edit'}
                 tempPassos={tempPassos}

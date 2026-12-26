@@ -20,17 +20,20 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('recipe page queries', () => {
   it('fetches only the requested page with a stable order and owner filter', async () => {
-    fetchMock.mockResolvedValue(response([{ id: 'recipe' }], 382));
+    fetchMock.mockResolvedValue(response([{ id: 'recipe', imagem_url: '/bolo.jpg' }], 382));
     const result = await fetchReceitasPage('owner', {}, 2);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     const params = urlAt(0).searchParams;
     expect(params.get('limit')).toBe('24');
     expect(params.get('offset')).toBe('24');
     expect(params.get('user_id')).toBe('eq.owner');
     expect(params.get('order')).toBe('numero_sequencial.desc,id.desc');
     expect(params.get('select')).toContain('margem_lucro');
+    expect(params.get('select')).toContain('imagem_url');
     expect(params.get('select')).not.toContain('observacoes');
     expect(result.total).toBe(382);
     expect(result.receitas).toHaveLength(1);
+    expect(result.receitas[0].imagem_url).toBe('/bolo.jpg');
   });
 
   it('applies search, type and sub-recipe exclusion before pagination, preserving null markups', async () => {

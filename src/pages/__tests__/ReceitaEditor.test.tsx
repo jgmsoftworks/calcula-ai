@@ -41,8 +41,11 @@ vi.mock('@/hooks/useReceitas', () => ({ useReceitas: () => ({ ...mocks, loading:
 // Keep these tests focused on route changes, hydration and save/return behavior.
 // Individual tab widgets do not need to be mounted to exercise the editor lifecycle.
 vi.mock('@/components/receitas/GeralTab', () => ({
-  GeralTab: ({ formData, onFormChange }: { formData: { nome: string }; onFormChange: (field: string, value: string) => void }) => (
-    <label>Nome da Receita *<input value={formData.nome} onChange={event => onFormChange('nome', event.target.value)} /></label>
+  GeralTab: ({ formData, onFormChange, onUpdate }: { formData: { nome: string }; onFormChange: (field: string, value: string) => void; onUpdate: () => void }) => (
+    <>
+      <label>Nome da Receita *<input value={formData.nome} onChange={event => onFormChange('nome', event.target.value)} /></label>
+      <button onClick={onUpdate}>Confirmar foto</button>
+    </>
   ),
 }));
 vi.mock('@/components/receitas/IngredientesTab', () => ({
@@ -195,6 +198,20 @@ describe('recipe editor navigation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Próximo' }));
     expect(await screen.findByText('Farinha de teste')).toBeInTheDocument();
     await waitFor(() => expect(mocks.from).toHaveBeenCalledWith('produtos'));
+  });
+
+  it('refreshes the photo on return even if only the image was saved in Geral', async () => {
+    openPage('/receitas?busca=Bolo');
+    fireEvent.click(await screen.findByRole('button', { name: 'Adicionar foto de Bolo de teste' }));
+    const confirm = await screen.findByRole('button', { name: 'Confirmar foto' });
+    const updated = { ...recipe, imagem_url: '/bolo.jpg' };
+    mocks.fetchReceitaCompleta.mockResolvedValue(updated);
+    mocks.fetchReceitasPage.mockResolvedValue({ receitas: [updated], total: 1 });
+    fireEvent.click(confirm);
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar para receitas' }));
+    expect(await screen.findByAltText(recipe.nome)).toHaveAttribute('src', updated.imagem_url);
+    expect(screen.getByPlaceholderText('Buscar receita')).toHaveValue('Bolo');
+    expect(mocks.saveReceitaCompleta).not.toHaveBeenCalled();
   });
 
   it('loads a direct edit URL and returns to the list after saving', async () => {

@@ -12,9 +12,10 @@ const makeRecipe = (id: string, nome: string, index: number, isSub = false) => (
   embalagens: [], mao_obra: [{ valor_total: 2 }], sub_receitas: [],
 });
 const recipes = [
-  makeRecipe('recipe-1', 'Bolo gelado de abacaxi com coco e creme', 2),
-  makeRecipe('recipe-2', 'Recheio de chocolate', 1, true),
-  { ...makeRecipe('recipe-3', 'Bolo sem preço', 3), preco_venda: 0 },
+  { ...makeRecipe('recipe-1', 'Bolo gelado de abacaxi com coco e creme', 2), imagem_url: '/mock-receitas/bolo.svg' },
+  { ...makeRecipe('recipe-2', 'Recheio de chocolate', 1, true), imagem_url: '/mock-receitas/indisponivel.svg' },
+  { ...makeRecipe('recipe-3', 'Bolo sem preço', 3), preco_venda: 0, imagem_url: null,
+    ingredientes: [{ quantidade: 1, produto: { custo_unitario: 0.5, unidade_uso: null, fator_conversao: null } }], mao_obra: [] },
   { ...makeRecipe('recipe-4', 'Bolo abaixo da meta', 4), preco_venda: 28 },
   { ...makeRecipe('recipe-5', 'Bolo com prejuízo', 5), preco_venda: 20 },
 ];
@@ -22,6 +23,11 @@ const recipes = [
 test('recipe list keeps pricing and recipe actions visible, filters work without horizontal overflow', async ({ page }, testInfo) => {
   let editorReads = 0;
   let catalogReads = 0;
+  await page.route('**/mock-receitas/bolo.svg', route => route.fulfill({
+    contentType: 'image/svg+xml',
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><circle cx="80" cy="80" r="60" fill="gold"/></svg>',
+  }));
+  await page.route('**/mock-receitas/indisponivel.svg', route => route.fulfill({ status: 404 }));
   await page.route('**/rest/v1/**', async route => {
     const url = new URL(route.request().url());
     const table = url.pathname.split('/').pop();
@@ -132,6 +138,24 @@ test('recipe list keeps pricing and recipe actions visible, filters work without
     return main.scrollWidth <= main.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 1;
   })).toBeTruthy();
   await page.screenshot({ path: testInfo.outputPath('recipe-list.png'), animations: 'disabled' });
+  const photo = firstCard.getByAltText(recipes[0].nome, { exact: true });
+  await expect(photo).toHaveAttribute('loading', 'lazy');
+  await expect(photo).toHaveJSProperty('naturalWidth', 160);
+  await firstCard.getByRole('button', { name: `Ampliar foto de ${recipes[0].nome}` }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.locator('img')).toHaveAttribute('src', '/mock-receitas/bolo.svg');
+  await expect(dialog.locator('img')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  expect(editorReads).toBe(0);
+  for (const [recipe, action] of [[recipes[1], 'Trocar foto'], [recipes[2], 'Adicionar foto']] as const) {
+    const card = page.locator(`[data-recipe-id="${recipe.id}"]`);
+    await expect(card.getByRole('button', { name: `${action} de ${recipe.nome}` })).toBeVisible();
+    await expect(card.locator('img')).toHaveCount(0);
+  }
+  const totalCost = page.locator('[data-recipe-id="recipe-3"] .recipe-costs > div').filter({ hasText: 'Custo total' });
+  await expect(totalCost.locator('dd')).toHaveText('R$ 0,50');
+  await expect(totalCost.locator('dd ~ *')).toHaveCount(0);
   await search.fill('Recheio');
   await expect(cake).toHaveCount(0);
   await expect(filling).toBeVisible();
@@ -165,6 +189,10 @@ test('recipe list keeps pricing and recipe actions visible, filters work without
   await page.screenshot({ path: testInfo.outputPath('recipe-edit-pricing.png'), animations: 'disabled' });
   await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
   await expect(add).toBeVisible();
+  await page.getByRole('button', { name: `Adicionar foto de ${recipes[2].nome}` }).click();
+  await expect(page.getByPlaceholder('Nome da receita', { exact: true })).toHaveValue(recipes[2].nome);
+  await expect(page.getByText('Clique para adicionar', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
   await add.click();
   await expect(page.getByRole('heading', { name: 'Nova Receita', exact: true })).toBeVisible();
   const name = page.getByPlaceholder('Nome da receita', { exact: true });

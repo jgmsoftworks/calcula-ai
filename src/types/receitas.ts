@@ -142,7 +142,7 @@ export type ReceitaEmEdicao = Partial<Omit<ReceitaCompleta, keyof ComponentesEmE
 
 /** Only data displayed by the list and exported to Excel; never an editor snapshot. */
 export type ReceitaResumo = Pick<ReceitaComDados,
-  'id' | 'user_id' | 'numero_sequencial' | 'nome' | 'tipo_produto' | 'tipo_produto_id' |
+  'id' | 'user_id' | 'numero_sequencial' | 'nome' | 'imagem_url' | 'tipo_produto' | 'tipo_produto_id' |
   'rendimento_valor' | 'rendimento_unidade' | 'tempo_preparo_total' | 'tempo_preparo_mao_obra' |
   'markup_id' | 'markup' | 'preco_venda' | 'total_ingredientes' | 'total_embalagens' |
   'total_sub_receitas' | 'custo_ingredientes' | 'custo_embalagens' | 'custo_mao_obra' | 'custo_sub_receitas'
