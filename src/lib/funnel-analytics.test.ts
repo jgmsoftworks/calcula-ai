@@ -31,6 +31,8 @@ it('analytics failure cannot interrupt saving or checkout', () => {
 });
 it('deduplicates verified payment events', () => {
   persistConsent({ ...DEFAULT_DENY, analytics: true });
-  trackVerifiedPurchase('session-a'); trackVerifiedPurchase('session-a');
+  trackVerifiedPurchase('opaque', 81588); trackVerifiedPurchase('opaque', 81588);
+  expect(gtag).toHaveBeenCalledWith('event', 'purchase', expect.objectContaining({ transaction_id: 'opaque', value: 815.88, currency: 'BRL' }));
   expect(gtag.mock.calls.filter(c => c[1] === 'purchase')).toHaveLength(1);
 });
+

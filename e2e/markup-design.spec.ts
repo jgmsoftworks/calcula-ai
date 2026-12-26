@@ -27,6 +27,10 @@ test('despesas e markups mantêm seus controles acessíveis sem rolagem horizont
     const request = route.request();
     const url = new URL(request.url());
     const table = url.pathname.split('/').pop();
+    // This fixture represents a returning user. The home test exercises the first visit.
+    if (table === 'user_configurations' && url.searchParams.get('type') === 'eq.calculeco_welcome_v1') {
+      return route.fulfill({ json: { configuration: { seen: true } } });
+    }
     let data: unknown = [];
     if (table === 'get_my_access') data = { can_access: true, reason: 'active', server_now: new Date().toISOString(), access_mode: 'legacy', plan: 'Empresarial', trial_ends_at: null, subscription_status: 'active', is_admin: false, has_subscription: true };
     if (table === 'despesas_fixas') data = expenses;

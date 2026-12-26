@@ -25,6 +25,10 @@ test('recipe list keeps pricing and recipe actions visible, filters work without
   await page.route('**/rest/v1/**', async route => {
     const url = new URL(route.request().url());
     const table = url.pathname.split('/').pop();
+    // This fixture represents a returning user. The home test exercises the first visit.
+    if (table === 'user_configurations' && url.searchParams.get('type') === 'eq.calculeco_welcome_v1') {
+      return route.fulfill({ json: { configuration: { seen: true } } });
+    }
     let data: unknown = [];
     const headers: Record<string, string> = {
       'access-control-allow-origin': '*',
