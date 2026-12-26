@@ -23,9 +23,27 @@ export function paymentEmail(kind: EmailKind, email: string, plan: string, optio
   const button = setupLink ? 'Definir minha senha e acessar' : 'Entrar na Calcula Aí';
   const access = kind === 'approved' || kind === 'trial';
   const changeAdvice = 'Esta senha é temporária. Ao entrar pela primeira vez, você precisará criar sua própria senha para acessar a plataforma.';
-  const recoveryAdvice = 'Se precisar recuperar o acesso, use “Esqueci minha senha” na tela de entrada.';
-  const text = `${titles[kind]}\n\n${message}\n\n${access ? `Seu login: ${email}\n${initialPassword ? `Senha inicial: ${initialPassword}\n\n${changeAdvice}\n` : ''}${button}: ${link}\n\n${recoveryAdvice}\n\n` : ''}Suporte: calculaai.adm@gmail.com`;
-  const html = `<div style="background:#f4f7fb;padding:32px 16px;font-family:Arial,sans-serif;color:#19263d"><div style="max-width:540px;margin:auto;background:white;border-radius:16px;padding:32px"><p style="font-size:23px;font-weight:bold;color:#2563eb">Calcula Aí</p><h1 style="font-size:24px;line-height:1.3">${escape(titles[kind])}</h1><p style="line-height:1.7">${escape(message)}</p>${access ? `<p>Seu login: <strong>${escape(email)}</strong></p>${initialPassword ? `<p>Senha inicial: <strong style="font-family:monospace;word-break:break-all">${escape(initialPassword)}</strong></p><p style="background:#eff6ff;padding:16px;border-radius:8px;line-height:1.6">${changeAdvice}</p>` : ''}<p style="margin:28px 0"><a href="${escape(link)}" style="background:#2563eb;color:#fff;padding:14px 20px;border-radius:8px;text-decoration:none;display:inline-block">${button}</a></p><p style="font-size:13px;color:#64748b">${recoveryAdvice}</p>` : ''}<p style="font-size:13px;color:#64748b">Precisa de ajuda? <a href="mailto:calculaai.adm@gmail.com">Fale com o suporte</a>.</p></div></div>`;
+  const recoveryAdvice = 'Se precisar recuperar o acesso, use “Esqueceu sua senha?” na tela de entrada.';
+  const copyAdvice = 'No celular, toque e segure a senha. Selecione a senha inteira e toque em Copiar. Na tela de entrada, toque e segure o campo Senha e escolha Colar.';
+  const text = `${titles[kind]}\n\n${message}\n\n${access ? `Seu login: ${email}\n${initialPassword ? `Senha inicial: ${initialPassword}\n\n${copyAdvice}\n\n${changeAdvice}\n` : ''}${button}: ${link}\n\n${recoveryAdvice}\n\n` : ''}Suporte: calculaai.adm@gmail.com`;
+  // Keep the password selectable as one text node. Mail clients do not run clipboard scripts.
+  const html = `<div lang="pt-BR" style="background:#f4f7fb;padding:18px 6px;font:16px/1.5 Arial,sans-serif;color:#19263d">
+    <div style="max-width:540px;margin:auto;background:#fff;border-radius:16px;padding:20px 12px;overflow-wrap:anywhere">
+      <p style="font-size:21px;font-weight:bold;color:#1d4ed8;margin:0">Calcula Aí</p>
+      <h1 style="font-size:23px;line-height:1.25;margin:16px 0">${escape(titles[kind])}</h1>
+      <p>${escape(message)}</p>
+      ${access ? `
+        <p>Seu login<br><strong style="word-break:break-all">${escape(email)}</strong></p>
+        ${initialPassword ? `
+          <p style="margin:16px 0 4px;font-weight:bold">Sua senha temporária</p>
+          <strong dir="ltr" style="display:block;background:#eff6ff;padding:14px 4px;border-radius:8px;color:#102959;font:700 16px/1.5 monospace;text-align:center;word-break:break-all;-webkit-user-select:all;user-select:all">${escape(initialPassword)}</strong>
+          <p>${copyAdvice}</p>` : ''}
+        <p style="margin:20px 0"><a href="${escape(link)}" style="background:#1d4ed8;color:#fff;padding:15px 12px;border-radius:10px;text-decoration:none;display:block;text-align:center;font-size:18px;font-weight:bold">${button}</a></p>
+        ${initialPassword ? `<p>${changeAdvice}</p>` : ''}
+        <p style="color:#42526b">${recoveryAdvice}</p>` : ''}
+      <p style="color:#42526b">Precisa de ajuda? <a style="color:#1d4ed8" href="mailto:calculaai.adm@gmail.com">Fale com o suporte</a>.</p>
+    </div>
+  </div>`;
   return { subject: titles[kind], html, text };
 }
 

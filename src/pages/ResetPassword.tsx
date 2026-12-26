@@ -1,15 +1,61 @@
 import { localizeText } from '@/i18n/localizeText';
 import { useTranslation as usePortugalTranslation } from 'react-i18next';
 import { useState, useEffect } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Lock, ArrowRight, CheckCircle } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+
+function PasswordField({ id, value, onChange }: {
+  id: 'password' | 'confirmPassword';
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const [visible, setVisible] = useState(false);
+  const first = id === 'password';
+  const label = first ? localizeText('Nova Senha') : localizeText('Confirmar Senha');
+  const hint = first ? 'Use pelo menos 8 caracteres.' : 'Digite a mesma senha novamente.';
+  const action = visible ? 'Ocultar' : 'Mostrar';
+  const Icon = visible ? EyeOff : Eye;
+
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id} className="block text-base font-semibold leading-snug">{label}</Label>
+      <p id={id + '-hint'} className="text-base leading-snug text-foreground/80">{hint}</p>
+      <div className="relative">
+        <Input
+          id={id}
+          name={id}
+          type={visible ? 'text' : 'password'}
+          autoComplete="new-password"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          aria-describedby={id + '-hint'}
+          minLength={8}
+          value={value}
+          onChange={event => onChange(event.target.value)}
+          className="h-auto min-h-[52px] pl-3 pr-[52px] text-base md:text-base"
+          required
+        />
+        <button
+          type="button"
+          aria-label={action + (first ? ' nova senha' : ' confirmação de senha')}
+          aria-controls={id}
+          onClick={() => setVisible(current => !current)}
+          className="absolute inset-y-0 right-0 flex w-[48px] items-center justify-center rounded-xl text-foreground focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <Icon aria-hidden="true" className="h-5 w-5" />
+        </button>
+      </div>
+    </div>
+  );
+}
 
 const ResetPassword = () => {
   usePortugalTranslation();
@@ -122,94 +168,39 @@ const ResetPassword = () => {
 
       <div className="absolute inset-0 bg-gradient-to-br from-background/60 via-background/40 to-background/80 backdrop-blur-sm"></div>
 
-      <div className="relative z-10 flex items-center justify-center min-h-screen p-4">
-        <div className="w-full max-w-md space-y-8 animate-fade-in">
+      <div className="relative z-10 flex items-center justify-center min-h-screen p-[16px]">
+        <div className="w-full min-w-0 max-w-md space-y-5 animate-fade-in [overflow-wrap:anywhere]">
           
-          <div className="text-center space-y-4">
+          <div className="text-center space-y-3">
             <img 
               src="/lovable-uploads/4b01991e-20ff-46b8-bab0-32a10b4650a6.png" 
               alt="CalculaAi Logo" 
               className="h-16 w-auto mx-auto"
             />
-            <h1 className="text-3xl font-bold bg-gradient-to-r from-primary via-secondary to-accent bg-clip-text text-transparent">
+            <h1 className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-primary via-secondary to-accent bg-clip-text text-transparent">
               {isSetup ? 'Defina sua senha' : 'Redefinir Senha'}
             </h1>
-            <p className="text-muted-foreground">
+            <p className="text-base text-foreground/80">
               {temporary ? 'Troque a senha temporária recebida por e-mail para acessar a Calcula Aí.' : isSetup ? 'Sua conta está pronta. Crie sua senha pessoal para começar.' : 'Digite sua nova senha abaixo'}
             </p>
           </div>
 
           <Card className="card-premium shadow-2xl border-0 backdrop-blur-2xl bg-card/80">
-            <CardHeader className="text-center space-y-2">
-              <div className="mx-auto w-12 h-12 bg-gradient-primary rounded-full flex items-center justify-center">
-                <Lock className="h-6 w-6 text-white" />
-              </div>
-              <CardTitle className="text-xl font-semibold">{localizeText("Nova Senha")}</CardTitle>
-              <CardDescription>{localizeText("Crie uma senha segura para sua conta")}</CardDescription>
-            </CardHeader>
+            <CardContent className="p-[18px] sm:p-6">
+              <form onSubmit={handleResetPassword} className="space-y-5">
+                <PasswordField id="password" value={password} onChange={setPassword} />
+                <PasswordField id="confirmPassword" value={confirmPassword} onChange={setConfirmPassword} />
 
-            <CardContent className="p-6">
-              <form onSubmit={handleResetPassword} className="space-y-4">
-                <div className="space-y-2 group">
-                  <Label htmlFor="password" className="text-base font-medium">{localizeText("Nova Senha")}</Label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
-                      <Lock className="h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                    </div>
-                    <Input
-                      id="password"
-                      type="password"
-                      autoComplete="new-password"
-                      minLength={8}
-                      placeholder="Mínimo 8 caracteres"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="pl-12 h-12 input-premium"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2 group">
-                  <Label htmlFor="confirmPassword" className="text-base font-medium">{localizeText("Confirmar Senha")}</Label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
-                      <CheckCircle className="h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                    </div>
-                    <Input
-                      id="confirmPassword"
-                      type="password"
-                      autoComplete="new-password"
-                      minLength={8}
-                      placeholder="Digite novamente"
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      className="pl-12 h-12 input-premium"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <Button 
-                  type="submit" 
+                <Button
+                  type="submit"
                   disabled={loading}
-                  className="w-full h-12 button-premium shadow-glow text-base font-semibold hover:scale-105 transition-all duration-300" 
+                  className="h-auto min-h-[52px] w-full whitespace-normal text-balance px-3 py-3 text-base font-semibold shadow-glow"
                   variant="gradient"
                 >
-                  {loading ? (
-                    <div className="flex items-center space-x-2">
-                      <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                      <span>Redefinindo...</span>
-                    </div>
-                  ) : (
-                    <div className="flex items-center space-x-2">
-                      <span>{isSetup ? 'Salvar senha e acessar' : 'Redefinir Senha'}</span>
-                      <ArrowRight className="h-4 w-4" />
-                    </div>
-                  )}
+                  {loading ? 'Redefinindo...' : isSetup ? 'Salvar senha e acessar' : 'Redefinir Senha'}
                 </Button>
               </form>
-              {temporary && <Button type="button" className="w-full mt-3" variant="ghost" disabled={loading} onClick={async () => { await signOut(); navigate('/auth', { replace: true }); }}>Sair da conta</Button>}
+              {temporary && <Button type="button" className="mt-3 h-auto min-h-[48px] w-full whitespace-normal text-base" variant="ghost" disabled={loading} onClick={async () => { await signOut(); navigate('/auth', { replace: true }); }}>Sair da conta</Button>}
             </CardContent>
           </Card>
         </div>
