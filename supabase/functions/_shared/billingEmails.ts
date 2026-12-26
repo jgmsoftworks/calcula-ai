@@ -25,7 +25,7 @@ export function paymentEmail(kind: EmailKind, email: string, plan: string, optio
   const access = kind === 'approved' || kind === 'trial';
   const changeAdvice = 'Esta senha é temporária. Ao entrar pela primeira vez, você precisará criar sua própria senha para acessar a plataforma.';
   const recoveryAdvice = 'Se precisar recuperar o acesso, use “Esqueceu sua senha?” na tela de entrada.';
-  const copyAdvice = 'No celular, toque e segure a senha. Selecione a senha inteira e toque em Copiar. Na tela de entrada, segure o campo Senha e toque em Colar.';
+  const copyAdvice = 'Segure a senha e toque em Copiar. Na tela de entrada, segure o campo Senha e toque em Colar.';
   const text = `${titles[kind]}\n\n${message}\n\n${access ? `Seu login: ${email}\n${initialPassword ? `Senha inicial: ${initialPassword}\n\n${copyAdvice}\n\n${changeAdvice}\n` : ''}${button}: ${link}\n\n${recoveryAdvice}\n\n` : ''}Suporte: calculaai.adm@gmail.com`;
   const approved = kind === 'approved';
   const preheader = approved && initialPassword
@@ -65,9 +65,12 @@ export function paymentEmail(kind: EmailKind, email: string, plan: string, optio
                 <strong style="display:block;font-size:17px;color:#182240;overflow-wrap:anywhere;word-break:break-all">${escape(email)}</strong>
               </td></tr>
               ${initialPassword ? `<tr><td style="padding:14px 1% 0;border-top:1px solid #dfe5fb">
-                <div style="margin:0 4% 7px;font-size:15px;color:#475479">Sua senha temporária</div>
+                <div style="margin:0 4% 7px;font-size:15px;color:#475479">
+                  <span style="display:inline-block;padding-right:10px">Sua senha temporária</span>
+                  <span style="display:inline-block;color:#2c4dc7;font-weight:700">Segure a senha e toque em Copiar</span>
+                </div>
                 <strong dir="ltr" style="display:block;padding:12px 3px;border:1px solid #cdd7fc;background:#ffffff;border-radius:10px;font-family:'Courier New',monospace;font-size:16px;line-height:1.5;font-weight:700;letter-spacing:-0.45px;text-align:center;color:#182240;overflow-wrap:anywhere;word-break:break-all;-webkit-user-select:all;user-select:all">${escape(initialPassword)}</strong>
-                <p style="margin:10px 4% 15px;color:#364264;font-size:16px;line-height:1.55">Toque e segure a senha. Selecione a senha inteira e toque em <b style="color:#2c4dc7">Copiar</b>. Na tela de entrada, segure o campo Senha e toque em <b style="color:#2c4dc7">Colar</b>.</p>
+                <p style="margin:10px 4% 15px;color:#364264;font-size:16px;line-height:1.55">Na tela de entrada, segure o campo Senha e toque em <b style="color:#2c4dc7">Colar</b>.</p>
               </td></tr>` : ''}
             </table>
           </td></tr>

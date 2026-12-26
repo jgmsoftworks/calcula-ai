@@ -358,6 +358,7 @@ it('keeps the brand assets public and credentials out of links and notification 
   assert(html.includes('src="https://calculaaibr.com/assets/logo-calculaai.png" alt="Calcula Aí"'));
   assert(html.includes('src="https://calculaivendas.com/images/chefs-planos.webp"'));
   assert(html.includes('Pagamento aprovado') && html.includes('Profissional'));
+  assert([html, text].every(body => body.includes('Segure a senha e toque em Copiar')));
   assert(text.includes('Sua conta foi criada. Entre com o e-mail usado no pagamento e a senha abaixo.'));
   assert(html.split(password).length === 2 && text.split(password).length === 2);
   const preview = html.slice(0, html.indexOf('<table'));
