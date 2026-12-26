@@ -14,7 +14,7 @@ function cents(value: string) {
   const raw = value.trim().replace(/[\s\u00a0]/g, '');
   if (!/^(?:\d{1,9}|\d{1,3}(?:\.\d{3}){1,2})(?:,\d{1,2})?$/.test(raw) && !/^\d{1,9}\.\d{1,2}$/.test(raw))
     return NaN;
-  const normalized = /^\d+\.\d{1,2}$/.test(raw) ? raw : raw.replaceAll('.', '').replace(',', '.');
+  const normalized = /^\d+\.\d{1,2}$/.test(raw) ? raw : raw.replace(/\./g, '').replace(',', '.');
   return Math.round(Number(normalized) * 100);
 }
 
