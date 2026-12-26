@@ -17,7 +17,7 @@ describe('Meta StartTrial', () => {
       pixels.push(url);
       return new Response(null, { status: 204 });
     }));
-    consent.mockReturnValue({ marketing: true });
+    consent.mockReturnValue({ marketing: true, version: '2.0.0' });
     rpc.mockResolvedValue({ data: eventId, error: null });
   });
   it('sends only a consented, server-provisioned trial, with a fixed public URL', async () => {
@@ -39,11 +39,17 @@ describe('Meta StartTrial', () => {
     expect(rpc).toHaveBeenCalledTimes(1);
     expect(pixels).toHaveLength(0);
   });
+  it('does not treat paid purchase consent as permission for StartTrial', async () => {
+    consent.mockReturnValue({ marketing: true, version: '3.0.0' });
+    await trackNewTrial('paid-buyer');
+    expect(rpc).not.toHaveBeenCalled();
+    expect(pixels).toHaveLength(0);
+  });
   it('honors denial before and during the claim', async () => {
     consent.mockReturnValueOnce({ marketing: false });
     await trackNewTrial('denied');
     expect(rpc).not.toHaveBeenCalled();
-    consent.mockReturnValueOnce({ marketing: true }).mockReturnValueOnce({ marketing: false });
+    consent.mockReturnValueOnce({ marketing: true, version: '2.0.0' }).mockReturnValueOnce({ marketing: false });
     await trackNewTrial('revoked');
     expect(pixels).toHaveLength(0);
   });
@@ -54,3 +60,4 @@ describe('Meta StartTrial', () => {
     expect(rpc).toHaveBeenCalledWith('meta_trial_delivery', { p_user: 'account', p_proof: 'email-proof', p_received: null });
   });
 });
+

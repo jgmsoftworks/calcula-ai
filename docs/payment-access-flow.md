@@ -113,3 +113,19 @@ tem a validade configurada no Supabase Auth.
 O cliente o consome ao enviar o formulário de senha. Links expirados podem ser
 substituídos por recuperação de senha. Não registrar tokens ou payloads de e-mail
 em logs, nem expor essas tabelas a usuários do app.
+
+
+## Medição da venda em 25/12/2026
+
+A função de consulta usa o total efetivamente pago na Stripe em centavos. Somente uma
+assinatura ativa com checkout completo e pago em BRL no modo de produção gera o
+recibo de medição. O identificador é derivado da sessão no servidor. A tela de
+retorno verifica novamente a liberação, com limite de seis consultas adicionais.
+
+Na volta ao aplicativo, a permissão de marketing permite o evento Purchase no
+Pixel da Meta. A permissão de análise permite purchase no GA4. O consentimento
+antigo para início de teste não vale para a compra. Não há garantia de evento
+se a pessoa fechar o checkout antes do retorno, recusar ou bloquear o rastreamento.
+Conciliar receitas na Stripe e acessos no aplicativo. O webhook independe dos
+eventos do navegador. Rever esta integração ao alterar domínio, consentimento,
+moeda ou provedor de pagamento.

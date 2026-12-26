@@ -2,7 +2,7 @@ import type { AppDatabaseClient } from './database.ts';
 import type Stripe from 'npm:stripe@22.6.0';
 import { afterEach, beforeEach, it, vi } from 'vitest';
 vi.stubGlobal('Deno', { env: { get: (name: string) => process.env[name], set: (name: string, value: string) => { process.env[name] = value; }, delete: (name: string) => { delete process.env[name]; } } });
-import { checkoutState, subscriptionEnd, invoiceSubscription, maskedEmail } from './billingRules.ts';
+import { purchaseReceipt, checkoutState, subscriptionEnd, invoiceSubscription, maskedEmail } from './billingRules.ts';
 import { paymentEmail, sendPaymentEmail } from './billingEmails.ts';
 import { fulfillCheckout, withBillingLock, initialBillingPassword } from './billing.ts';
 import nodemailer from 'npm:nodemailer@10.0.13';
@@ -169,7 +169,7 @@ it('new paid buyer gets one account, correct plan and one initial-password email
   assert(f.sent === 1 && f.mail.payload === null);
   assert(f.creations.length === 1 && f.generated === 0);
   assert(f.messages[0].text.includes(`Senha inicial: ${f.creations[0].password}`));
-  assert(f.messages[0].html.includes('Perfil do negócio → Segurança da conta → Alterar senha'));
+  assert(f.messages[0].html.includes('Esta senha é temporária'));
   assert(f.rows.billing_emails.find(row => row.key.startsWith('signup:')).payload === null);
 });
 it('existing buyer keeps account and password; no activation token is generated', async () => {
@@ -298,7 +298,7 @@ it('Auth creation failure cannot send credentials or grant a plan', async () => 
   await withTransport(f, () => rejects(() => run(f), 'billing_account_creation_failed'));
   assert(f.sent === 0 && f.rows.profiles.length === 0 && f.rows.billing_checkouts.length === 0);
 });
-it('pending and failed emails never include credentials; approved and trial give profile instructions', () => {
+it('pending and failed emails never include credentials; approved and trial require a new password on first sign-in', () => {
   for (const kind of ['pending', 'failed'] as const) {
     const message = paymentEmail(kind, 'buyer@example.invalid', 'Iniciante', { initialPassword: 'test-password-only' });
     assert(!message.text.includes('test-password-only') && !message.html.includes('test-password-only'));
@@ -306,7 +306,10 @@ it('pending and failed emails never include credentials; approved and trial give
   for (const kind of ['approved', 'trial'] as const) {
     const message = paymentEmail(kind, 'buyer@example.invalid', 'Iniciante', { initialPassword: 'test-password-only' });
     assert(message.text.includes('Seu login: buyer@example.invalid') && message.text.includes('Senha inicial: test-password-only'));
-    assert(message.text.includes('Perfil do negócio → Segurança da conta → Alterar senha'));
+    for (const body of [message.text, message.html]) {
+      assert(body.includes('Esta senha é temporária'));
+      assert(body.includes('Ao entrar pela primeira vez, você precisará criar sua própria senha'));
+    }
   }
 });
 
@@ -326,4 +329,19 @@ it('billing lock releases after failure and preserves the existing error precede
   try { await withBillingLock({ rpc: () => ({ data: 'claimed', error: null }) }, 'fixture', async () => { throw undefined; }); }
   catch (error) { propagated = true; assert(error === undefined); }
   assert(propagated, 'undefined rejection must still propagate');
+});
+
+
+it('reports only real paid subscriptions and never shares the Checkout session ID', async () => {
+  const session = { id: 'cs_live_syntheticSessionABC123', livemode: true, mode: 'subscription',
+    payment_status: 'paid', amount_total: 43188, currency: 'brl' };
+  const first = await purchaseReceipt(session, 'approved');
+  assert(first?.currency === 'BRL' && first.cents === 43188 && /^[0-9a-f]{64}$/.test(first.eventId));
+  assert(!JSON.stringify(first).includes(session.id));
+  assert((await purchaseReceipt(session, 'approved'))?.eventId === first?.eventId);
+  for (const state of ['pending', 'trial', 'failed'] as const) assert(await purchaseReceipt(session, state) === null);
+  for (const patch of [{ livemode: false }, { id: 'cs_test_simulated' }, { payment_status: 'unpaid' },
+    { amount_total: 0 }, { amount_total: null }, { currency: 'usd' }, { mode: 'setup' }]) {
+    assert(await purchaseReceipt({ ...session, ...patch }, 'approved') === null);
+  }
 });

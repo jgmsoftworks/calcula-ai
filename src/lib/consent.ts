@@ -8,7 +8,7 @@
  */
 
 export const LEGAL_CONSENT_VERSION = '1.0.0';
-export const CONSENT_VERSION = '2.0.0';
+export const CONSENT_VERSION = '3.0.0';
 export const CONSENT_STORAGE_KEY = 'calculaai_cookie_consent_v1';
 export const ANON_ID_KEY = 'calculaai_anon_id';
 
@@ -36,6 +36,8 @@ export function getStoredConsent(): CookieConsent | null {
     const raw = localStorage.getItem(CONSENT_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as CookieConsent;
+    // Preserve a previous refusal. An older opt-in covered a different event.
+    if (parsed.version === '2.0.0' && parsed.marketing === false) return parsed;
     if (parsed.version !== CONSENT_VERSION) return null; // força re-consent em mudança de versão
     return parsed;
   } catch {
@@ -98,7 +100,11 @@ export function applyConsentToGtag(consent: CookieConsent): void {
     s.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
     document.head.appendChild(s);
     w.gtag('js', new Date());
-    w.gtag('config', GA_ID, { anonymize_ip: true });
+    w.gtag('config', GA_ID, {
+      anonymize_ip: true,
+      ...(window.location.pathname === '/auth/success'
+        ? { page_location: 'https://calculaaibr.com/auth/success' } : {}),
+    });
     w.__ga4_loaded__ = true;
   }
 }

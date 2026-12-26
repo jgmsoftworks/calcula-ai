@@ -1,6 +1,6 @@
 import { localizeText } from '@/i18n/localizeText';
 import { useTranslation as usePortugalTranslation } from 'react-i18next';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, Clock3, Mail, AlertCircle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -8,15 +8,21 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { trackVerifiedPurchase } from '@/lib/funnel-analytics';
+import { trackMetaPurchase, type PurchaseReceipt } from '@/lib/meta-purchase';
+import { useCookieConsent } from '@/hooks/useCookieConsent';
 import { useAuth } from '@/hooks/useAuth';
 import { useQueryClient } from '@tanstack/react-query';
 interface PaymentStatus {
+  receipt?: PurchaseReceipt | null;
   status: 'pending' | 'approved' | 'trial' | 'failed';
   access_ready: boolean; email_sent: boolean; email_hint: string; needs_password_setup: boolean;
 }
 export default function AuthSuccess() {
   usePortugalTranslation();
   const { user } = useAuth();
+  const { consent, openPreferences, rejectAll, saveCustom } = useCookieConsent();
+  const retries = useRef(0);
+  const request = useRef(0);
   const userId = user?.id;
   const queryClient = useQueryClient();
   const [params] = useSearchParams();
@@ -24,18 +30,40 @@ export default function AuthSuccess() {
   const [result, setResult] = useState<PaymentStatus | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const check = useCallback(async () => {
-    if (!sessionId) { setError('Este link não contém a confirmação da compra. Confira o e-mail usado no pagamento.'); return; }
+  const check = useCallback(async (background = false) => {
+    if (!sessionId) { setLoading(false); setError('Este link não contém a confirmação da compra. Confira o e-mail usado no pagamento.'); return; }
+    const current = ++request.current;
     setLoading(true); setError('');
     try {
       const { data, error: requestError } = await supabase.functions.invoke('process-stripe-payment', { body: { session_id: sessionId } });
+      if (current !== request.current) return;
       if (requestError || data?.error || !data?.status) throw new Error('Não foi possível verificar o pagamento agora. Tente novamente em instantes.');
       setResult(data);
-      if (data.status === 'approved') trackVerifiedPurchase(sessionId);
-    } catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível verificar agora.'); }
-    finally { setLoading(false); }
+    } catch (err) { if (!background && current === request.current) setError(err instanceof Error ? err.message : 'Não foi possível verificar agora.'); }
+    finally { if (current === request.current) setLoading(false); }
   }, [sessionId]);
-  useEffect(() => { void check(); }, [check]);
+  useEffect(() => {
+    setResult(null);
+    retries.current = 0;
+    void check();
+    return () => { request.current++; };
+  }, [check]);
+  // The browser can return before the signed webhook or the mail transport finishes.
+  useEffect(() => {
+    if (!result || loading || error || retries.current >= 6 || result.status === 'failed' ||
+        (result.status !== 'pending' && result.access_ready && result.email_sent)) return;
+    const timer = window.setTimeout(() => {
+      retries.current++;
+      void check(true);
+    }, Math.min(2000 * (retries.current + 1), 10000));
+    return () => window.clearTimeout(timer);
+  }, [check, result, loading, error]);
+  const receipt = result?.status === 'approved' ? result.receipt : null;
+  useEffect(() => {
+    if (!receipt) return;
+    if (consent?.analytics) trackVerifiedPurchase(receipt.eventId, receipt.cents);
+    if (consent?.marketing) void trackMetaPurchase(receipt);
+  }, [receipt, consent]);
   const approved = result?.status === 'approved' || result?.status === 'trial';
   useEffect(() => {
     if (approved && result?.access_ready && userId) {
@@ -62,6 +90,14 @@ export default function AuthSuccess() {
         </div>
       </>}
       <p className="text-sm text-muted-foreground">Se você já pagou, não é necessário comprar novamente.</p>
+      {receipt && !consent && <aside aria-label="Medição opcional" className="space-y-2 rounded-xl bg-muted p-4 text-sm">
+        <p>Podemos informar à Meta o valor desta compra para medir nossos anúncios? A escolha é opcional e não afeta seu acesso.</p>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => void rejectAll()}>Recusar</Button>
+          <Button variant="outline" size="sm" onClick={() => void saveCustom(false, true)}>Permitir medição</Button>
+        </div>
+      </aside>}
+      {receipt && <button type="button" onClick={openPreferences} className="block mx-auto text-sm underline">Preferências de cookies</button>}
       <a href="mailto:calculaai.adm@gmail.com" className="inline-block text-sm underline">Preciso de ajuda com meu acesso</a>
     </CardContent></Card>
   </main>;

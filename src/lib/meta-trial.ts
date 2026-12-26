@@ -11,8 +11,9 @@ const trialDb = supabase as unknown as TrialRpc;
 const inFlight = new Map<string, Promise<void>>();
 
 export function canTrackTrial() {
+  const prior = getStoredConsent();
   return ['calculaaibr.com', 'www.calculaaibr.com'].includes(window.location.hostname)
-    && getStoredConsent()?.marketing === true;
+    && prior?.version === '2.0.0' && prior.marketing === true;
 }
 
 // Meta can complete the tracking request with an empty response. An image
@@ -53,3 +54,4 @@ export function trackNewTrial(userId: string, proof: string | null = null): Prom
   inFlight.set(key, task);
   return task;
 }
+

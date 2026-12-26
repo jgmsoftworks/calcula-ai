@@ -1,5 +1,5 @@
 import { billingDb, billingStripe, checkoutState, objectId } from '../_shared/billing.ts';
-import { maskedEmail } from '../_shared/billingRules.ts';
+import { maskedEmail, purchaseReceipt } from '../_shared/billingRules.ts';
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });
 Deno.serve(async req => {
@@ -26,7 +26,8 @@ Deno.serve(async req => {
     const fulfilled = ['approved','trial'].includes(state) && !!checkout?.user_id;
     // A checkout ID proves purchase context, never identity. No credentials or
     // full personal data, account creation, or email sending on this endpoint.
-    return json({ success: fulfilled, status: state, access_ready: fulfilled,
+    const receipt = await purchaseReceipt(session, state).catch(() => null);
+    return json({ receipt, success: fulfilled, status: state, access_ready: fulfilled,
       email_sent: !!email?.sent_at,
       email_hint: maskedEmail(checkout?.email ?? session.customer_details?.email ?? '***@***'),
       needs_password_setup: checkout?.needs_password_setup ?? true, plan: checkout?.plan ?? null });
@@ -36,3 +37,4 @@ Deno.serve(async req => {
     return json({ error: 'Não foi possível verificar agora. Se você já pagou, não compre novamente.' }, 503);
   }
 });
+

@@ -76,7 +76,7 @@ function CookiePreferencesDialog() {
             <div className="space-y-1">
               <p className="text-sm font-semibold">Marketing</p>
               <p className="text-xs text-muted-foreground">
-                Permite enviar à Meta o início do teste gratuito para medir os anúncios da Calcula Aí.
+                Permite informar à Meta a compra confirmada, o valor e a moeda para medir nossos anúncios.
               </p>
             </div>
             <Switch checked={marketing} onCheckedChange={setMarketing} aria-label="Cookies de marketing" />

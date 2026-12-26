@@ -10,10 +10,13 @@ export function trackFunnel(event: string, payload: Record<string, string | numb
   } catch { return false; } // Metrics must never break a user action.
 }
 // Only called after the existing server function has verified payment_status=paid.
-export function trackVerifiedPurchase(sessionId: string) {
-  const key = `calculaai_purchase_${sessionId}`;
+export function trackVerifiedPurchase(eventId: string, cents?: number) {
+  const key = `calculaai_purchase_${eventId}`;
   try { if (sessionStorage.getItem(key)) return; } catch { /* optional storage */ }
-  if (trackFunnel('purchase', { transaction_id: sessionId })) {
+  if (trackFunnel('purchase', {
+    transaction_id: eventId, page_location: 'https://calculaaibr.com/auth/success',
+    ...(cents ? { currency: 'BRL', value: cents / 100 } : {}),
+  })) {
     try { sessionStorage.setItem(key, '1'); } catch { /* optional storage */ }
   }
 }

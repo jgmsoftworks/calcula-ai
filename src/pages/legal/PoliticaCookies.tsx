@@ -49,10 +49,10 @@ export default function PoliticaCookies() {
 
       <h3>3. Marketing (opcionais)</h3>
       <p>
-        Com sua autorização, enviamos à Meta o início do teste gratuito e um identificador aleatório do evento
+        Com sua autorização, enviamos à Meta a compra confirmada, o valor, a moeda e um identificador do evento
         para medir nossos anúncios. O navegador também transmite dados técnicos da conexão, como IP e
         navegador, e pode enviar cookies da Meta conforme suas configurações. Não incluímos seu nome,
-        e-mail, telefone ou conteúdo de receitas no evento.
+        e-mail, telefone, código da sessão de pagamento ou conteúdo de receitas no evento.
       </p>
 
       <h2>Transferência internacional</h2>
