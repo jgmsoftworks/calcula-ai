@@ -351,6 +351,35 @@ it('puts the initial password in one selectable block without leaking it to the 
   assert(!existing.html.includes('Sua senha temporária') && !existing.text.includes('Copiar'));
 });
 
+it('keeps the brand assets public and credentials out of links and notification previews', () => {
+  const email = 'sample@example.invalid';
+  const password = 'sample-copy-only!';
+  const { html, subject, text } = paymentEmail('approved', email, 'Profissional', { initialPassword: password });
+  assert(html.includes('src="https://calculaaibr.com/assets/logo-calculaai.png" alt="Calcula Aí"'));
+  assert(html.includes('src="https://calculaivendas.com/images/chefs-planos.webp"'));
+  assert(html.includes('Pagamento aprovado') && html.includes('Profissional'));
+  assert([html, text].every(body => body.includes('Segure a senha e toque em Copiar')));
+  assert(text.includes('Sua conta foi criada. Entre com o e-mail usado no pagamento e a senha abaixo.'));
+  assert(html.split(password).length === 2 && text.split(password).length === 2);
+  const preview = html.slice(0, html.indexOf('<table'));
+  const addresses = html.match(/(?:src|href)="[^"]*"/g) ?? [];
+  assert(addresses.length === 4);
+  for (const value of [subject, preview, ...addresses]) {
+    assert(!value.includes(password) && !value.includes(email));
+  }
+  assert(!/<script|onclick=|javascript:/i.test(html));
+});
+
+it('only approved checkouts get a success badge and only new logins get password instructions', () => {
+  for (const kind of ['failed', 'pending', 'trial'] as const) {
+    assert(!paymentEmail(kind, 'buyer@example.invalid', 'Profissional').html.includes('Pagamento aprovado'));
+  }
+  const setupLink = 'https://calculaaibr.com/reset-password#token_hash=sample&type=invite';
+  const activation = paymentEmail('approved', 'buyer@example.invalid', 'Iniciante', { setupLink });
+  assert(activation.html.includes('href="https://calculaaibr.com/reset-password#token_hash=sample&amp;type=invite"'));
+  assert(!activation.html.includes('Copiar') && !activation.text.includes('Senha inicial'));
+});
+
 it('billing lock releases after failure and preserves the existing error precedence', async () => {
   const original = new Error('action_failed');
   for (const releaseError of [null, { message: 'release failed' }]) {
