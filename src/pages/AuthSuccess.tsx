@@ -22,7 +22,7 @@ export default function AuthSuccess() {
   const { user } = useAuth();
   const { consent, openPreferences, rejectAll, saveCustom } = useCookieConsent();
   const retries = useRef(0);
-  const request = useRef(0);
+  const request = useRef({ sequence: 0 });
   const userId = user?.id;
   const queryClient = useQueryClient();
   const [params] = useSearchParams();
@@ -32,21 +32,22 @@ export default function AuthSuccess() {
   const [error, setError] = useState('');
   const check = useCallback(async (background = false) => {
     if (!sessionId) { setLoading(false); setError('Este link não contém a confirmação da compra. Confira o e-mail usado no pagamento.'); return; }
-    const current = ++request.current;
+    const current = ++request.current.sequence;
     setLoading(true); setError('');
     try {
       const { data, error: requestError } = await supabase.functions.invoke('process-stripe-payment', { body: { session_id: sessionId } });
-      if (current !== request.current) return;
+      if (current !== request.current.sequence) return;
       if (requestError || data?.error || !data?.status) throw new Error('Não foi possível verificar o pagamento agora. Tente novamente em instantes.');
       setResult(data);
-    } catch (err) { if (!background && current === request.current) setError(err instanceof Error ? err.message : 'Não foi possível verificar agora.'); }
-    finally { if (current === request.current) setLoading(false); }
+    } catch (err) { if (!background && current === request.current.sequence) setError(err instanceof Error ? err.message : 'Não foi possível verificar agora.'); }
+    finally { if (current === request.current.sequence) setLoading(false); }
   }, [sessionId]);
   useEffect(() => {
+    const pending = request.current;
     setResult(null);
     retries.current = 0;
     void check();
-    return () => { request.current++; };
+    return () => { pending.sequence++; };
   }, [check]);
   // The browser can return before the signed webhook or the mail transport finishes.
   useEffect(() => {
