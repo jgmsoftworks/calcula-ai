@@ -16,8 +16,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { formatBRL } from '@/lib/formatters';
-import { Activity, CreditCard, Link as LinkIcon, Settings, FileText, RefreshCw, Ban, RotateCcw, AlertTriangle } from 'lucide-react';
+import { Activity, CreditCard, Link as LinkIcon, Settings, FileText, RefreshCw, Ban, RotateCcw, AlertTriangle, Megaphone } from 'lucide-react';
 
+import { SalesOrigins } from '@/components/admin/SalesOrigins';
 import { AdminFinancialPanel } from '@/components/admin/AdminFinancialPanel';
 import type { StripeDashboardData } from '@/lib/adminFinancial';
 
@@ -66,9 +67,10 @@ export default function AdminStripe() {
         <p className="text-muted-foreground">Gerencie assinaturas, links e configurações sem sair do sistema.</p>
       </div>
 
-      <Tabs defaultValue="dashboard" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2 md:grid-cols-5 h-auto">
+      <Tabs defaultValue={new URLSearchParams(window.location.search).get('aba') === 'origem' ? 'origem' : 'dashboard'} className="space-y-6">
+        <TabsList className="grid w-full grid-cols-2 md:grid-cols-3 xl:grid-cols-6 h-auto">
           <TabsTrigger value="dashboard"><Activity className="w-4 h-4 mr-2"/>Dashboard</TabsTrigger>
+          <TabsTrigger value="origem" className="px-1 text-xs sm:text-sm"><Megaphone className="hidden sm:inline w-4 h-4 mr-2"/>Origem das vendas</TabsTrigger>
           <TabsTrigger value="subs"><CreditCard className="w-4 h-4 mr-2"/>Assinaturas</TabsTrigger>
           <TabsTrigger value="links"><LinkIcon className="w-4 h-4 mr-2"/>Payment Links</TabsTrigger>
           <TabsTrigger value="settings"><Settings className="w-4 h-4 mr-2"/>Configurações</TabsTrigger>
@@ -76,6 +78,7 @@ export default function AdminStripe() {
         </TabsList>
 
         <TabsContent value="dashboard"><DashboardTab /></TabsContent>
+        <TabsContent value="origem"><SalesOrigins key={user?.id} /></TabsContent>
         <TabsContent value="subs"><SubscriptionsTab /></TabsContent>
         <TabsContent value="links"><PaymentLinksTab /></TabsContent>
         <TabsContent value="settings"><SettingsTab /></TabsContent>
