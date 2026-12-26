@@ -22,6 +22,10 @@ test('stock reports share one menu destination and expose all four views', async
   await page.route('**/rest/v1/**', async route => {
     const url = new URL(route.request().url());
     const table = url.pathname.split('/').pop();
+    // This fixture represents a returning user. The home test exercises the first visit.
+    if (table === 'user_configurations' && url.searchParams.get('type') === 'eq.calculeco_welcome_v1') {
+      return route.fulfill({ json: { configuration: { seen: true } } });
+    }
     let data: unknown = [];
     if (table === 'get_my_access') data = { can_access: true, reason: 'active', server_now: new Date().toISOString(), access_mode: 'legacy', plan: 'Empresarial', is_admin: false, has_subscription: true };
     if (table === 'produtos') data = stock;

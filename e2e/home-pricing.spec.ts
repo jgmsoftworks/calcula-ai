@@ -59,6 +59,10 @@ test('home compares recipe margins, simulates another markup and opens the price
   });
 
   await page.goto('/e2e/fixtures/movement-design.html?home');
+  const welcome = page.getByRole('dialog', { name: /bem-vindo à Calcula Aí/i });
+  await expect(welcome).toBeVisible();
+  await welcome.getByRole('button', { name: 'Fechar boas-vindas' }).click();
+  await expect(welcome).toBeHidden();
   const review = page.getByRole('link', { name: 'Revisar preço de Torta de limão' });
   await expect(page.getByRole('heading', { name: 'Receitas abaixo da meta' })).toBeVisible();
   await expect(review).toContainText('15,79');
