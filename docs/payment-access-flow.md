@@ -129,3 +129,21 @@ se a pessoa fechar o checkout antes do retorno, recusar ou bloquear o rastreamen
 Conciliar receitas na Stripe e acessos no aplicativo. O webhook independe dos
 eventos do navegador. Rever esta integração ao alterar domínio, consentimento,
 moeda ou provedor de pagamento.
+
+## Origem das vendas no painel Stripe (26/12/2026)
+
+Em `/admin/stripe?aba=origem`, a ação administrativa `sales_origin` de
+`stripe-admin-dashboard` consulta os checkouts concluídos da conta atual.
+Conta uma vez por assinatura com pagamento inicial positivo em BRL, em produção.
+A data é a criação do checkout em Brasília. O valor bruto não desconta estornos
+e não inclui renovações. Consulte até 31 dias de cada vez. Em caso de aviso
+de consulta parcial (mais de 1.000 sessões), reduza o intervalo.
+
+A página de vendas envia o ID do anúncio como `client_reference_id=meta_<id>`
+ao Payment Link após consentimento de marketing. A origem informada pelo link é
+editável e serve apenas para análise. Nunca a use para identificar o titular,
+autorizar o acesso ou confirmar um pagamento. A consulta independe do retorno
+ao site e do Pixel. Sem referência válida, a venda aparece sem atribuição.
+Os títulos são os dos dois criativos de pizzaria conferidos nos rascunhos da
+Meta em 26/12/2026. Revise os rótulos em SalesOrigins ao trocar criativos.
+Novos IDs aparecem automaticamente pelo número.

@@ -3,6 +3,7 @@ import type Stripe from 'https://esm.sh/stripe@18.5.0';
 import { handlePreflight, jsonResponse, requireAdmin } from '../_shared/stripeAdmin.ts';
 import { collectFinancialMetrics } from '../_shared/collectFinancialMetrics.ts';
 import { currencyScale } from '../_shared/financialMetrics.ts';
+import { collectSalesOrigins, salesPeriod } from '../_shared/salesOrigins.ts';
 
 async function collectAccount(stripe: Stripe, label: string, now: number) {
   try {
@@ -34,12 +35,21 @@ async function collectAccount(stripe: Stripe, label: string, now: number) {
   }
 }
 
-serve(async req => {
+async function dashboard(req: Request) {
   const preflight = handlePreflight(req);
   if (preflight) return preflight;
   if (!['GET', 'POST'].includes(req.method)) return jsonResponse({ error: 'Método não permitido' }, 405);
   try {
     const { stripe, stripeLegacy, supabase } = await requireAdmin(req);
+    if (req.method === 'POST' && req.body) {
+      const body = await req.json().catch(() => null);
+      if (body?.action === 'sales_origin') {
+        const period = salesPeriod(body.from, body.to);
+        if (!period) return jsonResponse({ error: 'Informe um período válido de até 31 dias.' }, 400);
+        const report = await collectSalesOrigins(params => stripe.checkout.sessions.list(params), period);
+        return jsonResponse(report);
+      }
+    }
     const { data, error } = await supabase.from('stripe_settings').select('value').eq('key', 'legacy_enabled').maybeSingle();
     if (error) throw error;
     const legacyEnabled = data?.value === 'true';
@@ -48,15 +58,19 @@ serve(async req => {
       collectAccount(stripe, 'Atual', now),
       legacyEnabled && stripeLegacy ? collectAccount(stripeLegacy, 'Legada', now) : Promise.resolve(null),
     ]);
-    const response = jsonResponse({ current, legacy, legacyEnabled,
+    return jsonResponse({ current, legacy, legacyEnabled,
       scopeNote: legacyEnabled
         ? (stripeLegacy ? 'Contas Stripe atual e legada apresentadas separadamente.' : 'Conta legada habilitada, mas conexão ausente; ela não está incluída.')
         : 'Conta Stripe atual. Conta legada não habilitada; pagamentos externos não incluídos.' });
-    response.headers.set('Cache-Control', 'private, no-store');
-    return response;
   } catch (error) {
     if (error instanceof Response) return error;
     console.error('[stripe-admin-dashboard] reporting_unavailable');
     return jsonResponse({ error: 'Não foi possível consultar os dados financeiros.' }, 503);
   }
+}
+
+serve(async req => {
+  const response = await dashboard(req);
+  response.headers.set('Cache-Control', 'private, no-store');
+  return response;
 });
